@@ -70,6 +70,14 @@ _ParentReadingFeedbackItemDto _$ParentReadingFeedbackItemDtoFromJson(
   retell: json['retell'] == null
       ? null
       : ParentRetellBriefDto.fromJson(json['retell'] as Map<String, dynamic>),
+  listeningInteractions:
+      (json['listeningInteractions'] as List<dynamic>?)
+          ?.map(
+            (e) =>
+                ParentListeningFeedbackDto.fromJson(e as Map<String, dynamic>),
+          )
+          .toList() ??
+      const <ParentListeningFeedbackDto>[],
 );
 
 Map<String, dynamic> _$ParentReadingFeedbackItemDtoToJson(
@@ -103,6 +111,7 @@ Map<String, dynamic> _$ParentReadingFeedbackItemDtoToJson(
   'wordsCollected': instance.wordsCollected,
   'readingMode': instance.readingMode,
   'retell': instance.retell,
+  'listeningInteractions': instance.listeningInteractions,
 };
 
 _ConversationAnswerDto _$ConversationAnswerDtoFromJson(
@@ -125,6 +134,191 @@ Map<String, dynamic> _$ConversationAnswerDtoToJson(
   'answerText': instance.answerText,
   'sceneIndex': instance.sceneIndex,
   'answeredAt': instance.answeredAt?.toIso8601String(),
+};
+
+_ParentListeningFeedbackDto _$ParentListeningFeedbackDtoFromJson(
+  Map<String, dynamic> json,
+) => _ParentListeningFeedbackDto(
+  interactionId: (json['interactionId'] as num?)?.toInt() ?? 0,
+  targetAge: (json['targetAge'] as num?)?.toInt(),
+  type: json['type'] as String? ?? '',
+  prompt: json['prompt'] as String?,
+  choiceCount: (json['choiceCount'] as num?)?.toInt() ?? 0,
+  graded: json['graded'] as bool? ?? false,
+  choices:
+      (json['choices'] as List<dynamic>?)
+          ?.map(
+            (e) => ParentListeningChoiceDto.fromJson(e as Map<String, dynamic>),
+          )
+          .toList() ??
+      const <ParentListeningChoiceDto>[],
+  taps:
+      (json['taps'] as List<dynamic>?)
+          ?.map(
+            (e) => ParentListeningTapDto.fromJson(e as Map<String, dynamic>),
+          )
+          .toList() ??
+      const <ParentListeningTapDto>[],
+  verdict: json['verdict'] as String?,
+  reasonText: json['reasonText'] as String?,
+  freeText: json['freeText'] as String?,
+  hasFreeVoice: json['hasFreeVoice'] as bool? ?? false,
+  placements:
+      (json['placements'] as List<dynamic>?)
+          ?.map(
+            (e) =>
+                ParentListeningPlacementDto.fromJson(e as Map<String, dynamic>),
+          )
+          .toList() ??
+      const <ParentListeningPlacementDto>[],
+  keptSentences:
+      (json['keptSentences'] as List<dynamic>?)
+          ?.map((e) => e as String)
+          .toList() ??
+      const <String>[],
+  steps:
+      (json['steps'] as Map<String, dynamic>?)?.map(
+        (k, e) => MapEntry(k, e as String?),
+      ) ??
+      const <String, String?>{},
+  wordStatuses:
+      (json['wordStatuses'] as List<dynamic>?)
+          ?.map((e) => e as String)
+          .toList() ??
+      const <String>[],
+  unclearWords:
+      (json['unclearWords'] as List<dynamic>?)
+          ?.map((e) => e as String)
+          .toList() ??
+      const <String>[],
+  speaker: json['speaker'] as String?,
+  lines:
+      (json['lines'] as List<dynamic>?)
+          ?.map(
+            (e) => ParentListeningLineDto.fromJson(e as Map<String, dynamic>),
+          )
+          .toList() ??
+      const <ParentListeningLineDto>[],
+);
+
+Map<String, dynamic> _$ParentListeningFeedbackDtoToJson(
+  _ParentListeningFeedbackDto instance,
+) => <String, dynamic>{
+  'interactionId': instance.interactionId,
+  'targetAge': instance.targetAge,
+  'type': instance.type,
+  'prompt': instance.prompt,
+  'choiceCount': instance.choiceCount,
+  'graded': instance.graded,
+  'choices': instance.choices,
+  'taps': instance.taps,
+  'verdict': instance.verdict,
+  'reasonText': instance.reasonText,
+  'freeText': instance.freeText,
+  'hasFreeVoice': instance.hasFreeVoice,
+  'placements': instance.placements,
+  'keptSentences': instance.keptSentences,
+  'steps': instance.steps,
+  'wordStatuses': instance.wordStatuses,
+  'unclearWords': instance.unclearWords,
+  'speaker': instance.speaker,
+  'lines': instance.lines,
+};
+
+_ParentListeningChoiceDto _$ParentListeningChoiceDtoFromJson(
+  Map<String, dynamic> json,
+) => _ParentListeningChoiceDto(
+  selectedOptionId: (json['selectedOptionId'] as num?)?.toInt(),
+  answerText: json['answerText'] as String?,
+  isMatch: json['isMatch'] as bool?,
+  answeredAt: json['answeredAt'] == null
+      ? null
+      : DateTime.parse(json['answeredAt'] as String),
+  truth: json['truth'] as bool?,
+  actionTargetOptionId: (json['actionTargetOptionId'] as num?)?.toInt(),
+  orderedOptionIds: (json['orderedOptionIds'] as List<dynamic>?)
+      ?.map((e) => (e as num).toInt())
+      .toList(),
+);
+
+Map<String, dynamic> _$ParentListeningChoiceDtoToJson(
+  _ParentListeningChoiceDto instance,
+) => <String, dynamic>{
+  'selectedOptionId': instance.selectedOptionId,
+  'answerText': instance.answerText,
+  'isMatch': instance.isMatch,
+  'answeredAt': instance.answeredAt?.toIso8601String(),
+  'truth': instance.truth,
+  'actionTargetOptionId': instance.actionTargetOptionId,
+  'orderedOptionIds': instance.orderedOptionIds,
+};
+
+_ParentListeningTapDto _$ParentListeningTapDtoFromJson(
+  Map<String, dynamic> json,
+) => _ParentListeningTapDto(
+  x: (json['x'] as num?)?.toDouble() ?? 0.0,
+  y: (json['y'] as num?)?.toDouble() ?? 0.0,
+  isMatch: json['isMatch'] as bool?,
+  answeredAt: json['answeredAt'] == null
+      ? null
+      : DateTime.parse(json['answeredAt'] as String),
+);
+
+Map<String, dynamic> _$ParentListeningTapDtoToJson(
+  _ParentListeningTapDto instance,
+) => <String, dynamic>{
+  'x': instance.x,
+  'y': instance.y,
+  'isMatch': instance.isMatch,
+  'answeredAt': instance.answeredAt?.toIso8601String(),
+};
+
+_ParentListeningPlacementDto _$ParentListeningPlacementDtoFromJson(
+  Map<String, dynamic> json,
+) => _ParentListeningPlacementDto(
+  edgeIndex: (json['edgeIndex'] as num?)?.toInt() ?? 0,
+  cardOptionId: (json['cardOptionId'] as num?)?.toInt() ?? 0,
+  cardText: json['cardText'] as String?,
+  matched: json['matched'] as bool?,
+);
+
+Map<String, dynamic> _$ParentListeningPlacementDtoToJson(
+  _ParentListeningPlacementDto instance,
+) => <String, dynamic>{
+  'edgeIndex': instance.edgeIndex,
+  'cardOptionId': instance.cardOptionId,
+  'cardText': instance.cardText,
+  'matched': instance.matched,
+};
+
+_ParentListeningLineDto _$ParentListeningLineDtoFromJson(
+  Map<String, dynamic> json,
+) => _ParentListeningLineDto(
+  optionId: (json['optionId'] as num?)?.toInt() ?? 0,
+  text: json['text'] as String? ?? '',
+  wordStatuses:
+      (json['wordStatuses'] as List<dynamic>?)
+          ?.map((e) => e as String)
+          .toList() ??
+      const <String>[],
+  unclearWords:
+      (json['unclearWords'] as List<dynamic>?)
+          ?.map((e) => e as String)
+          .toList() ??
+      const <String>[],
+  recordedAt: json['recordedAt'] == null
+      ? null
+      : DateTime.parse(json['recordedAt'] as String),
+);
+
+Map<String, dynamic> _$ParentListeningLineDtoToJson(
+  _ParentListeningLineDto instance,
+) => <String, dynamic>{
+  'optionId': instance.optionId,
+  'text': instance.text,
+  'wordStatuses': instance.wordStatuses,
+  'unclearWords': instance.unclearWords,
+  'recordedAt': instance.recordedAt?.toIso8601String(),
 };
 
 _ParentReadAloudSummaryDto _$ParentReadAloudSummaryDtoFromJson(

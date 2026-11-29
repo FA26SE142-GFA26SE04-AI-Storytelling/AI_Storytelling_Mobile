@@ -8,6 +8,7 @@ import '../../../core/widgets/tt_network_image.dart';
 import '../../../core/widgets/tt_toast.dart';
 import '../../../models/child_profile_dto.dart';
 import '../../../models/parent_reading_feedback_dto.dart';
+import 'learning_listening_part.dart';
 import 'learning_providers.dart';
 import 'learning_summary_card.dart';
 import 'learning_widgets.dart';
@@ -93,6 +94,12 @@ class _SessionBody extends StatelessWidget {
           icon: Icons.forum_rounded,
           title: 'Bé trả lời',
           child: _AnswersPart(answers: item.conversationAnswers),
+        ),
+      if (item.listeningInteractions.isNotEmpty)
+        _Part(
+          icon: Icons.hearing_rounded,
+          title: 'Tương tác khi nghe',
+          child: LearningListeningPart(items: item.listeningInteractions),
         ),
       if (item.retell != null)
         _RetellPart(child: child, item: item, audio: audio),

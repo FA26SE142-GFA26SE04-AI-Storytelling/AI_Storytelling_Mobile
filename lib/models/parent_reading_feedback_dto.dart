@@ -37,6 +37,9 @@ abstract class ParentReadingFeedbackItemDto with _$ParentReadingFeedbackItemDto 
     @Default(<ParentCollectedWordDto>[]) List<ParentCollectedWordDto> wordsCollected,
     String? readingMode,
     ParentRetellBriefDto? retell,
+    /// Con đã làm gì ở từng tương tác khi nghe (tuổi 6–9); Backend cũ không có.
+    @Default(<ParentListeningFeedbackDto>[])
+    List<ParentListeningFeedbackDto> listeningInteractions,
   }) = _ParentReadingFeedbackItemDto;
 
   factory ParentReadingFeedbackItemDto.fromJson(Map<String, dynamic> json) =>
@@ -57,6 +60,97 @@ abstract class ConversationAnswerDto with _$ConversationAnswerDto {
 
   factory ConversationAnswerDto.fromJson(Map<String, dynamic> json) =>
       _$ConversationAnswerDtoFromJson(json);
+}
+
+/// Một tương tác khi nghe của lần đọc (phụ huynh xem; bé không thấy kết quả).
+@freezed
+abstract class ParentListeningFeedbackDto with _$ParentListeningFeedbackDto {
+  const factory ParentListeningFeedbackDto({
+    @Default(0) int interactionId,
+    int? targetAge,
+    @Default('') String type,
+    String? prompt,
+    @Default(0) int choiceCount,
+    /// false: loại không chấm đúng sai (phiên tòa, "nếu… thì…", đoán tranh tuổi 6).
+    @Default(false) bool graded,
+    @Default(<ParentListeningChoiceDto>[]) List<ParentListeningChoiceDto> choices,
+    @Default(<ParentListeningTapDto>[]) List<ParentListeningTapDto> taps,
+    /// CharacterTrial: reasonable | notYet | couldBeBetter.
+    String? verdict,
+    String? reasonText,
+    String? freeText,
+    @Default(false) bool hasFreeVoice,
+    @Default(<ParentListeningPlacementDto>[])
+    List<ParentListeningPlacementDto> placements,
+    @Default(<String>[]) List<String> keptSentences,
+    /// CharacterLetter: { sound, trace } = tried | skipped.
+    @Default(<String, String?>{}) Map<String, String?> steps,
+    @Default(<String>[]) List<String> wordStatuses,
+    @Default(<String>[]) List<String> unclearWords,
+    String? speaker,
+    @Default(<ParentListeningLineDto>[]) List<ParentListeningLineDto> lines,
+  }) = _ParentListeningFeedbackDto;
+
+  factory ParentListeningFeedbackDto.fromJson(Map<String, dynamic> json) =>
+      _$ParentListeningFeedbackDtoFromJson(json);
+}
+
+/// Một lần chọn; truth: TrueFalse; actionTargetOptionId: FollowAction/CauseEffect.
+@freezed
+abstract class ParentListeningChoiceDto with _$ParentListeningChoiceDto {
+  const factory ParentListeningChoiceDto({
+    int? selectedOptionId,
+    String? answerText,
+    bool? isMatch,
+    DateTime? answeredAt,
+    bool? truth,
+    int? actionTargetOptionId,
+    List<int>? orderedOptionIds,
+  }) = _ParentListeningChoiceDto;
+
+  factory ParentListeningChoiceDto.fromJson(Map<String, dynamic> json) =>
+      _$ParentListeningChoiceDtoFromJson(json);
+}
+
+@freezed
+abstract class ParentListeningTapDto with _$ParentListeningTapDto {
+  const factory ParentListeningTapDto({
+    @Default(0.0) double x,
+    @Default(0.0) double y,
+    bool? isMatch,
+    DateTime? answeredAt,
+  }) = _ParentListeningTapDto;
+
+  factory ParentListeningTapDto.fromJson(Map<String, dynamic> json) =>
+      _$ParentListeningTapDtoFromJson(json);
+}
+
+@freezed
+abstract class ParentListeningPlacementDto with _$ParentListeningPlacementDto {
+  const factory ParentListeningPlacementDto({
+    @Default(0) int edgeIndex,
+    @Default(0) int cardOptionId,
+    String? cardText,
+    bool? matched,
+  }) = _ParentListeningPlacementDto;
+
+  factory ParentListeningPlacementDto.fromJson(Map<String, dynamic> json) =>
+      _$ParentListeningPlacementDtoFromJson(json);
+}
+
+/// Đọc luân phiên: kết quả từng lượt con đọc (chỉ trạng thái từng chữ).
+@freezed
+abstract class ParentListeningLineDto with _$ParentListeningLineDto {
+  const factory ParentListeningLineDto({
+    @Default(0) int optionId,
+    @Default('') String text,
+    @Default(<String>[]) List<String> wordStatuses,
+    @Default(<String>[]) List<String> unclearWords,
+    DateTime? recordedAt,
+  }) = _ParentListeningLineDto;
+
+  factory ParentListeningLineDto.fromJson(Map<String, dynamic> json) =>
+      _$ParentListeningLineDtoFromJson(json);
 }
 
 @freezed
