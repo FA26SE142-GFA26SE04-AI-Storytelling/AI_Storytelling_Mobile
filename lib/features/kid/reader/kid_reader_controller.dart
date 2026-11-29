@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/network/api_exception.dart';
 import '../../../models/child_interaction_dto.dart';
+import '../../../models/child_read_aloud_dto.dart';
 import '../../../models/child_reading_dto.dart';
 import '../../../models/reading_time_dto.dart';
 import '../data/kid_reading_repository.dart';
@@ -607,18 +608,12 @@ class KidReaderController extends Notifier<KidReaderState> {
 
   Future<ListeningAttemptResult> attemptInteraction({
     required int interactionId,
-    int? optionId,
-    String? answer,
-    List<int>? orderedOptionIds,
+    ListeningAttemptRequest request = const ListeningAttemptRequest(),
   }) async {
-    final sid = state.sessionId;
-    if (sid == null) throw StateError('Chưa có phiên đọc');
     final result = await _repo.attemptInteraction(
-      sid.toString(),
+      _sid,
       interactionId,
-      optionId: optionId,
-      answer: answer,
-      orderedOptionIds: orderedOptionIds,
+      request,
     );
     if (!_disposed) {
       _safeSetState(state.copyWith(
@@ -626,6 +621,30 @@ class KidReaderController extends Notifier<KidReaderState> {
       ));
     }
     return result;
+  }
+
+  /// CharacterLetter: ghi bước đọc âm/vẽ chữ sau khi đã chọn chữ.
+  Future<void> saveListeningSteps(
+    int interactionId, {
+    required String sound,
+    required String trace,
+  }) => _repo.saveListeningSteps(_sid, interactionId, sound: sound, trace: trace);
+
+  /// Mic chấm mềm của tương tác lúc nghe (RolePlay, CharacterLetter, SentenceBuilder, AlternateReading).
+  Future<ReadAloudResult> interactionReadAloud(
+    int interactionId,
+    String filePath, {
+    int? lineId,
+  }) => _repo.readAloudPractice(_sid, interactionId, filePath: filePath, lineId: lineId);
+
+  /// CharacterTrial/WhatIf: lưu câu bé nói.
+  Future<void> interactionFreeAnswer(int interactionId, String filePath) =>
+      _repo.freeAnswer(_sid, interactionId, filePath: filePath);
+
+  String get _sid {
+    final sid = state.sessionId;
+    if (sid == null) throw StateError('Chưa có phiên đọc');
+    return sid.toString();
   }
 
   bool isInteractionPending(ReadingScene scene) {

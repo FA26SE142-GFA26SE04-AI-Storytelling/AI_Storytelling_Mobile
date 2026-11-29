@@ -110,13 +110,26 @@ abstract class KidReadingRepository {
     String? audioPath,
   });
 
-  /// Trẻ trả lời một tương tác lúc nghe. Chỉ truyền trường cần thiết: Checkpoint/PicturePrediction truyền optionId; FillBlank truyền answer; EventOrdering truyền orderedOptionIds; RolePlay không truyền gì (body rỗng).
+  /// Trẻ trả lời một tương tác lúc nghe; [request] chỉ điền trường của đúng loại (RolePlay: rỗng).
   Future<ListeningAttemptResult> attemptInteraction(
     String sessionId,
+    int interactionId,
+    ListeningAttemptRequest request,
+  );
+
+  /// CharacterLetter: ghi bước đọc âm/vẽ chữ ("tried" | "skipped"); gọi SAU khi đã gửi attempt chọn chữ.
+  Future<void> saveListeningSteps(
+    String sessionId,
     int interactionId, {
-    int? optionId,
-    String? answer,
-    List<int>? orderedOptionIds,
+    required String sound,
+    required String trace,
+  });
+
+  /// CharacterTrial/WhatIf: lưu câu bé nói (WAV); xong thì gửi attempt freeVoice = true.
+  Future<void> freeAnswer(
+    String sessionId,
+    int interactionId, {
+    required String filePath,
   });
 
   /// Trẻ đọc to một đoạn; filePath là file WAV đã ghi âm.
@@ -126,11 +139,13 @@ abstract class KidReadingRepository {
     required String filePath,
   });
 
-  /// Trẻ luyện đọc to câu sau cảnh cuối; filePath là file WAV đã ghi âm.
+  /// Trẻ luyện đọc to (câu sau cảnh cuối, hoặc mic của RolePlay/CharacterLetter/SentenceBuilder/AlternateReading);
+  /// filePath là file WAV; [lineId] chỉ cho AlternateReading.
   Future<ReadAloudResult> readAloudPractice(
     String sessionId,
     int interactionId, {
     required String filePath,
+    int? lineId,
   });
 }
 
@@ -570,22 +585,52 @@ class ApiKidReadingRepository implements KidReadingRepository {
   @override
   Future<ListeningAttemptResult> attemptInteraction(
     String sessionId,
-    int interactionId, {
-    int? optionId,
-    String? answer,
-    List<int>? orderedOptionIds,
-  }) => _childCall(() async {
+    int interactionId,
+    ListeningAttemptRequest request,
+  ) => _childCall(() async {
     final response = await dio.post<dynamic>(
       '/child/reading/sessions/$sessionId/interactions/$interactionId/attempts',
-      data: {
-        'optionId': ?optionId,
-        'answer': ?answer,
-        'orderedOptionIds': ?orderedOptionIds,
-      },
+      data: request.toJson(),
       options: _childOptions(_token),
     );
     final data = _unwrap(response) as Map<String, dynamic>;
     return ListeningAttemptResult.fromJson(data);
+  });
+
+  @override
+  Future<void> saveListeningSteps(
+    String sessionId,
+    int interactionId, {
+    required String sound,
+    required String trace,
+  }) => _childCall(() async {
+    final response = await dio.patch<dynamic>(
+      '/child/reading/sessions/$sessionId/listening/$interactionId/steps',
+      data: {'sound': sound, 'trace': trace},
+      options: _childOptions(_token),
+    );
+    _unwrap(response);
+  });
+
+  @override
+  Future<void> freeAnswer(
+    String sessionId,
+    int interactionId, {
+    required String filePath,
+  }) => _childCall(() async {
+    final formData = FormData.fromMap({
+      'Audio': await MultipartFile.fromFile(
+        filePath,
+        filename: 'free-answer.wav',
+        contentType: DioMediaType('audio', 'wav'),
+      ),
+    });
+    final response = await dio.post<dynamic>(
+      '/child/reading/sessions/$sessionId/free-answer/$interactionId',
+      data: formData,
+      options: _childOptions(_token),
+    );
+    _unwrap(response);
   });
 
   @override
@@ -615,6 +660,7 @@ class ApiKidReadingRepository implements KidReadingRepository {
     String sessionId,
     int interactionId, {
     required String filePath,
+    int? lineId,
   }) => _childCall(() async {
     final formData = FormData.fromMap({
       'Audio': await MultipartFile.fromFile(
@@ -622,6 +668,7 @@ class ApiKidReadingRepository implements KidReadingRepository {
         filename: 'practice.wav',
         contentType: DioMediaType('audio', 'wav'),
       ),
+      'LineId': ?lineId,
     });
     final response = await dio.post<dynamic>(
       '/child/reading/sessions/$sessionId/read-aloud-practice/$interactionId',

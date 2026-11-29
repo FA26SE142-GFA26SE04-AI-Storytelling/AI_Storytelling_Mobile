@@ -19,6 +19,10 @@ class KidReaderAudio {
   Stream<bool> get playingStream =>
       _isDisposed ? const Stream<bool>.empty() : _player.playingStream;
 
+  /// Vị trí đang phát của URL hiện tại, để chữ sáng theo mốc thời gian từng chữ.
+  Stream<Duration> get positionStream =>
+      _isDisposed ? const Stream<Duration>.empty() : _player.positionStream;
+
   /// Trạng thái đang phát hay không tại thời điểm hiện tại.
   bool get isPlaying => !_isDisposed && _player.playing;
 

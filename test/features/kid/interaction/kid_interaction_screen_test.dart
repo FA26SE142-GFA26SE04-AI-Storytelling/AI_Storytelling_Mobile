@@ -1,947 +1,350 @@
 import 'package:flutter/material.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-import 'package:ai_storytelling_mobile/core/theme/app_theme.dart';
-import 'package:ai_storytelling_mobile/features/kid/interaction/kid_interaction_screen.dart';
+import 'package:ai_storytelling_mobile/core/network/api_exception.dart';
 import 'package:ai_storytelling_mobile/models/child_interaction_dto.dart';
 
-Widget _buildApp({required Widget home}) {
-  return ProviderScope(
-    child: MaterialApp(
-      theme: AppTheme.light(),
-      home: home,
-    ),
-  );
-}
+import 'kid_interaction_test_kit.dart';
 
-Future<void> _pumpScreen(WidgetTester tester, Widget screen) async {
-  await tester.pumpWidget(_buildApp(home: screen));
-  await tester.pump();
-  await tester.pump(const Duration(milliseconds: 350));
-}
-
-Future<void> _pumpAction(WidgetTester tester) async {
-  await tester.pump();
-  await tester.pump(const Duration(milliseconds: 350));
-}
-
-Future<void> _settleFeedback(WidgetTester tester) async {
-  await tester.pump(const Duration(milliseconds: 500));
-}
-
-Future<void> _usePhoneSize(WidgetTester tester) async {
-  await tester.binding.setSurfaceSize(const Size(390, 844));
-  addTearDown(() => tester.binding.setSurfaceSize(null));
-}
+const _r = ListeningAttemptResult.new;
 
 void main() {
-  group('Nhóm 1 — gửi đúng body (đếm tham số của onAttempt)', () {
-    testWidgets('a) Checkpoint: tap option id=2 calls onAttempt with optionId == 2, answer == null, orderedOptionIds == null', (tester) async {
-      await _usePhoneSize(tester);
-      int? capturedOptionId;
-      String? capturedAnswer;
-      List<int>? capturedOrderedOptionIds;
-
-      final interaction = ReadingInteraction(
-        id: 101,
-        type: 'Checkpoint',
-        prompt: 'Câu hỏi kiểm tra?',
-        options: const [
-          InteractionOption(id: 1, text: 'Đáp án 1'),
-          InteractionOption(id: 2, text: 'Đáp án 2'),
-          InteractionOption(id: 3, text: 'Đáp án 3'),
-        ],
-      );
-
-      await _pumpScreen(
-        tester,
-        KidInteractionScreen(
-          interaction: interaction,
-          onAttempt: ({optionId, answer, orderedOptionIds}) {
-            capturedOptionId = optionId;
-            capturedAnswer = answer;
-            capturedOrderedOptionIds = orderedOptionIds;
-            return Future.value(
-              const ListeningAttemptResult(
-                interactionId: 101,
-                type: 'Checkpoint',
-                matched: true,
-              ),
-            );
-          },
-          onPlayAudio: (_) {},
-        ),
-      );
-
-      final optionFinder = find.text('Đáp án 2');
-      await tester.ensureVisible(optionFinder);
-      await tester.tap(optionFinder);
-      await _pumpAction(tester);
-
-      expect(capturedOptionId, 2);
-      expect(capturedAnswer, isNull);
-      expect(capturedOrderedOptionIds, isNull);
+  group('khung sân khấu', () {
+    testWidgets('mở: tự đọc hướng dẫn + câu hỏi; Bỏ qua dừng tiếng và đóng (resume)', (tester) async {
+      final audio = FakeAudio();
+      final opened = await openStage(tester, const ReadingInteraction(
+        id: 1, type: 'Checkpoint', prompt: 'Ai đang khóc?',
+        audioUrls: {'prompt': 'p.mp3'},
+        options: [InteractionOption(id: 1, text: 'Thỏ', audioUrl: 'o1.mp3')],
+      ), fake: FakeActions(), audio: audio);
+      expect(audio.played, ['p.mp3', 'o1.mp3']);
+      expect(find.text('Ai đang khóc?'), findsOneWidget);
+      await tapText(tester, 'BỎ QUA');
+      expect(audio.stops, greaterThan(0));
+      expect(opened.popped?.resume, isTrue);
     });
 
-    testWidgets('b) PicturePrediction: tap a card calls onAttempt with correct optionId and null answer', (tester) async {
-      await _usePhoneSize(tester);
-      int? capturedOptionId;
-      String? capturedAnswer;
-      List<int>? capturedOrderedOptionIds;
-
-      final interaction = ReadingInteraction(
-        id: 102,
-        type: 'PicturePrediction',
-        prompt: 'Đoán tranh tiếp theo?',
-        options: const [
-          InteractionOption(id: 10, text: 'Bức tranh A'),
-          InteractionOption(id: 20, text: 'Bức tranh B'),
-        ],
-      );
-
-      await _pumpScreen(
-        tester,
-        KidInteractionScreen(
-          interaction: interaction,
-          onAttempt: ({optionId, answer, orderedOptionIds}) {
-            capturedOptionId = optionId;
-            capturedAnswer = answer;
-            capturedOrderedOptionIds = orderedOptionIds;
-            return Future.value(
-              const ListeningAttemptResult(
-                interactionId: 102,
-                type: 'PicturePrediction',
-                matched: true,
-              ),
-            );
-          },
-          onPlayAudio: (_) {},
-        ),
-      );
-
-      final cardFinder = find.text('Bức tranh B');
-      await tester.ensureVisible(cardFinder);
-      await tester.tap(cardFinder);
-      await _pumpAction(tester);
-
-      expect(capturedOptionId, 20);
-      expect(capturedAnswer, isNull);
-      expect(capturedOrderedOptionIds, isNull);
-    });
-
-    testWidgets('c) RolePlay: tap "Em nói xong rồi" calls onAttempt with all null parameters', (tester) async {
-      await _usePhoneSize(tester);
-      int? capturedOptionId = -1;
-      String? capturedAnswer = 'init';
-      List<int>? capturedOrderedOptionIds = [-1];
-
-      final interaction = const ReadingInteraction(
-        id: 103,
-        type: 'RolePlay',
-        prompt: 'Hãy nói theo nhân vật',
-        characterName: 'Thỏ Trắng',
-        modelSentence: 'Xin chào các bạn!',
-      );
-
-      await _pumpScreen(
-        tester,
-        KidInteractionScreen(
-          interaction: interaction,
-          onAttempt: ({optionId, answer, orderedOptionIds}) {
-            capturedOptionId = optionId;
-            capturedAnswer = answer;
-            capturedOrderedOptionIds = orderedOptionIds;
-            return Future.value(
-              const ListeningAttemptResult(
-                interactionId: 103,
-                type: 'RolePlay',
-                matched: true,
-              ),
-            );
-          },
-          onPlayAudio: (_) {},
-        ),
-      );
-
-      final doneBtnFinder = find.text('Em nói xong rồi');
-      await tester.ensureVisible(doneBtnFinder);
-      await tester.tap(doneBtnFinder);
-      await _pumpAction(tester);
-
-      expect(capturedOptionId, isNull);
-      expect(capturedAnswer, isNull);
-      expect(capturedOrderedOptionIds, isNull);
-    });
-
-    testWidgets('d) FillBlank: input "cây" into TextField and tap "Xong" calls onAttempt with answer == "cây"', (tester) async {
-      await _usePhoneSize(tester);
-      int? capturedOptionId = -1;
-      String? capturedAnswer;
-      List<int>? capturedOrderedOptionIds = [-1];
-
-      final interaction = const ReadingInteraction(
-        id: 104,
-        type: 'FillBlank',
-        prompt: 'Điền từ còn thiếu',
-        maskedSentence: 'Con chim hót trên ___ cao.',
-        hint: 'Loài thực vật thân gỗ',
-      );
-
-      await _pumpScreen(
-        tester,
-        KidInteractionScreen(
-          interaction: interaction,
-          onAttempt: ({optionId, answer, orderedOptionIds}) {
-            capturedOptionId = optionId;
-            capturedAnswer = answer;
-            capturedOrderedOptionIds = orderedOptionIds;
-            return Future.value(
-              const ListeningAttemptResult(
-                interactionId: 104,
-                type: 'FillBlank',
-                matched: true,
-              ),
-            );
-          },
-          onPlayAudio: (_) {},
-        ),
-      );
-
-      final textFieldFinder = find.byType(TextField);
-      await tester.ensureVisible(textFieldFinder);
-      await tester.enterText(textFieldFinder, 'cây');
-      await tester.pump();
-
-      final doneBtnFinder = find.text('Xong');
-      await tester.ensureVisible(doneBtnFinder);
-      await tester.tap(doneBtnFinder);
-      await _pumpAction(tester);
-
-      expect(capturedAnswer, 'cây');
-      expect(capturedOptionId, isNull);
-      expect(capturedOrderedOptionIds, isNull);
-      // Không có audio câu thì không hiện nút "Nghe câu".
-      expect(find.text('Nghe câu'), findsNothing);
-    });
-
-    testWidgets('d) FillBlank: "Nghe câu" plays audioUrls[text]', (tester) async {
-      await _usePhoneSize(tester);
-      final played = <String>[];
-      const interaction = ReadingInteraction(
-        id: 105,
-        type: 'FillBlank',
-        prompt: 'Điền từ còn thiếu',
-        maskedSentence: 'Con chim hót trên ___ cao.',
-        audioUrls: {'text': 'https://cdn.test/sentence.mp3', 'hint': 'https://cdn.test/hint.mp3'},
-      );
-
-      await _pumpScreen(
-        tester,
-        KidInteractionScreen(
-          interaction: interaction,
-          onAttempt: ({optionId, answer, orderedOptionIds}) => Future.value(
-            const ListeningAttemptResult(interactionId: 105, type: 'FillBlank', matched: true),
-          ),
-          onPlayAudio: played.add,
-        ),
-      );
-
-      final listenFinder = find.text('Nghe câu');
-      await tester.ensureVisible(listenFinder);
-      await tester.tap(listenFinder);
-      await tester.pump();
-
-      expect(played, contains('https://cdn.test/sentence.mp3'));
-    });
-
-    testWidgets('e) EventOrdering: tap cards in order 3, 1, 2 and tap "Xong" calls onAttempt with orderedOptionIds == [3, 1, 2]', (tester) async {
-      await _usePhoneSize(tester);
-      List<int>? capturedOrderedOptionIds;
-
-      final interaction = ReadingInteraction(
-        id: 105,
-        type: 'EventOrdering',
-        prompt: 'Xếp theo thứ tự xảy ra',
-        options: const [
-          InteractionOption(id: 1, text: 'Sự kiện 1'),
-          InteractionOption(id: 2, text: 'Sự kiện 2'),
-          InteractionOption(id: 3, text: 'Sự kiện 3'),
-        ],
-      );
-
-      await _pumpScreen(
-        tester,
-        KidInteractionScreen(
-          interaction: interaction,
-          onAttempt: ({optionId, answer, orderedOptionIds}) {
-            capturedOrderedOptionIds = orderedOptionIds;
-            return Future.value(
-              const ListeningAttemptResult(
-                interactionId: 105,
-                type: 'EventOrdering',
-                matched: true,
-              ),
-            );
-          },
-          onPlayAudio: (_) {},
-        ),
-      );
-
-      final card3 = find.text('Sự kiện 3');
-      await tester.ensureVisible(card3);
-      await tester.tap(card3);
-      await tester.pump();
-
-      final card1 = find.text('Sự kiện 1');
-      await tester.ensureVisible(card1);
-      await tester.tap(card1);
-      await tester.pump();
-
-      final card2 = find.text('Sự kiện 2');
-      await tester.ensureVisible(card2);
-      await tester.tap(card2);
-      await tester.pump();
-
-      final doneBtnFinder = find.text('Xong');
-      await tester.ensureVisible(doneBtnFinder);
-      await tester.tap(doneBtnFinder);
-      await _pumpAction(tester);
-
-      expect(capturedOrderedOptionIds, [3, 1, 2]);
-    });
-
-    testWidgets('e) EventOrdering: deselecting an item shifts remaining item orders', (tester) async {
-      await _usePhoneSize(tester);
-      List<int>? capturedOrderedOptionIds;
-
-      final interaction = ReadingInteraction(
-        id: 105,
-        type: 'EventOrdering',
-        prompt: 'Xếp theo thứ tự xảy ra',
-        options: const [
-          InteractionOption(id: 1, text: 'Sự kiện 1'),
-          InteractionOption(id: 2, text: 'Sự kiện 2'),
-          InteractionOption(id: 3, text: 'Sự kiện 3'),
-        ],
-      );
-
-      await _pumpScreen(
-        tester,
-        KidInteractionScreen(
-          interaction: interaction,
-          onAttempt: ({optionId, answer, orderedOptionIds}) {
-            capturedOrderedOptionIds = orderedOptionIds;
-            return Future.value(
-              const ListeningAttemptResult(
-                interactionId: 105,
-                type: 'EventOrdering',
-                matched: true,
-              ),
-            );
-          },
-          onPlayAudio: (_) {},
-        ),
-      );
-
-      final card3 = find.text('Sự kiện 3');
-      final card1 = find.text('Sự kiện 1');
-      final card2 = find.text('Sự kiện 2');
-      final doneBtnFinder = find.text('Xong');
-
-      // Select 3, 1, 2
-      await tester.ensureVisible(card3);
-      await tester.tap(card3);
-      await tester.pump();
-
-      await tester.ensureVisible(card1);
-      await tester.tap(card1);
-      await tester.pump();
-
-      await tester.ensureVisible(card2);
-      await tester.tap(card2);
-      await tester.pump();
-
-      // Deselect 1 -> remaining list collapses: 3 is #1, 2 becomes #2
-      await tester.ensureVisible(card1);
-      await tester.tap(card1);
-      await tester.pump();
-
-      // Number badge '3' should be gone because only 2 items are selected
-      expect(find.text('3'), findsNothing);
-
-      // Reselect 1 -> 1 becomes #3
-      await tester.ensureVisible(card1);
-      await tester.tap(card1);
-      await tester.pump();
-
-      await tester.ensureVisible(doneBtnFinder);
-      await tester.tap(doneBtnFinder);
-      await _pumpAction(tester);
-
-      expect(capturedOrderedOptionIds, [3, 2, 1]);
-    });
-  });
-
-  group('Nhóm 2 — kết quả hiển thị', () {
-    testWidgets('f) matched == true displays check_circle_rounded icon in feedback bar', (tester) async {
-      await _usePhoneSize(tester);
-      final interaction = ReadingInteraction(
-        id: 201,
-        type: 'Checkpoint',
-        prompt: 'Câu hỏi?',
-        options: const [
-          InteractionOption(id: 1, text: 'Đáp án A'),
-        ],
-      );
-
-      await _pumpScreen(
-        tester,
-        KidInteractionScreen(
-          interaction: interaction,
-          onAttempt: ({optionId, answer, orderedOptionIds}) {
-            return Future.value(
-              const ListeningAttemptResult(
-                interactionId: 201,
-                matched: true,
-              ),
-            );
-          },
-          onPlayAudio: (_) {},
-        ),
-      );
-
-      final optFinder = find.text('Đáp án A');
-      await tester.ensureVisible(optFinder);
-      await tester.tap(optFinder);
-      await _pumpAction(tester);
-
-      expect(find.byIcon(Icons.check_circle_rounded), findsWidgets);
-    });
-
-    testWidgets('f) matched == false displays cancel_rounded icon in feedback bar', (tester) async {
-      await _usePhoneSize(tester);
-      final interaction = ReadingInteraction(
-        id: 202,
-        type: 'Checkpoint',
-        prompt: 'Câu hỏi?',
-        options: const [
-          InteractionOption(id: 1, text: 'Đáp án A'),
-        ],
-      );
-
-      await _pumpScreen(
-        tester,
-        KidInteractionScreen(
-          interaction: interaction,
-          onAttempt: ({optionId, answer, orderedOptionIds}) {
-            return Future.value(
-              const ListeningAttemptResult(
-                interactionId: 202,
-                matched: false,
-              ),
-            );
-          },
-          onPlayAudio: (_) {},
-        ),
-      );
-
-      final optFinder = find.text('Đáp án A');
-      await tester.ensureVisible(optFinder);
-      await tester.tap(optFinder);
-      await _pumpAction(tester);
-
-      expect(find.byIcon(Icons.cancel_rounded), findsOneWidget);
-    });
-
-    testWidgets('f) matched == null displays star_rounded icon in feedback bar', (tester) async {
-      await _usePhoneSize(tester);
-      final interaction = const ReadingInteraction(
-        id: 203,
-        type: 'RolePlay',
-        prompt: 'Đóng vai nhân vật',
-        characterName: 'Gấu',
-        modelSentence: 'Chào bạn!',
-      );
-
-      await _pumpScreen(
-        tester,
-        KidInteractionScreen(
-          interaction: interaction,
-          onAttempt: ({optionId, answer, orderedOptionIds}) {
-            return Future.value(
-              const ListeningAttemptResult(
-                interactionId: 203,
-                matched: null,
-              ),
-            );
-          },
-          onPlayAudio: (_) {},
-        ),
-      );
-
-      final doneBtnFinder = find.text('Em nói xong rồi');
-      await tester.ensureVisible(doneBtnFinder);
-      await tester.tap(doneBtnFinder);
-      await _pumpAction(tester);
-
-      expect(find.byIcon(Icons.star_rounded), findsWidgets);
-    });
-
-    testWidgets('g) After result, feedback bar has "Đọc tiếp" and tapping it pops with resume == true', (tester) async {
-      await _usePhoneSize(tester);
-      KidInteractionResult? popResult;
-
-      await tester.pumpWidget(
-        ProviderScope(
-          child: MaterialApp(
-            theme: AppTheme.light(),
-            home: Builder(
-              builder: (context) => Scaffold(
-                body: Center(
-                  child: ElevatedButton(
-                    onPressed: () async {
-                      popResult = await Navigator.of(context).push<KidInteractionResult>(
-                        MaterialPageRoute(
-                          builder: (_) => KidInteractionScreen(
-                            interaction: const ReadingInteraction(
-                              id: 204,
-                              type: 'Checkpoint',
-                              options: [
-                                InteractionOption(id: 1, text: 'Chọn tôi'),
-                              ],
-                            ),
-                            onAttempt: ({optionId, answer, orderedOptionIds}) {
-                              return Future.value(
-                                const ListeningAttemptResult(
-                                  interactionId: 204,
-                                  matched: true,
-                                ),
-                              );
-                            },
-                            onPlayAudio: (_) {},
-                          ),
-                        ),
-                      );
-                    },
-                    child: const Text('Mở tương tác'),
-                  ),
-                ),
-              ),
-            ),
-          ),
-        ),
-      );
-
-      final openBtn = find.text('Mở tương tác');
-      await tester.ensureVisible(openBtn);
-      await tester.tap(openBtn);
-      await _pumpAction(tester);
-
-      final optFinder = find.text('Chọn tôi');
-      await tester.ensureVisible(optFinder);
-      await tester.tap(optFinder);
-      await _pumpAction(tester);
-      await _settleFeedback(tester);
-
-      final continueBtn = find.text('Đọc tiếp');
-      await tester.ensureVisible(continueBtn);
-      expect(continueBtn, findsOneWidget);
-      await tester.tap(continueBtn);
-      await _pumpAction(tester);
-
-      expect(popResult, isNotNull);
-      expect(popResult?.resume, isTrue);
-    });
-
-    testWidgets('h) Close button (Icons.close_rounded, tooltip "Để sau") pops with resume == true', (tester) async {
-      await _usePhoneSize(tester);
-      KidInteractionResult? popResult;
-
-      await tester.pumpWidget(
-        ProviderScope(
-          child: MaterialApp(
-            theme: AppTheme.light(),
-            home: Builder(
-              builder: (context) => Scaffold(
-                body: Center(
-                  child: ElevatedButton(
-                    onPressed: () async {
-                      popResult = await Navigator.of(context).push<KidInteractionResult>(
-                        MaterialPageRoute(
-                          builder: (_) => KidInteractionScreen(
-                            interaction: const ReadingInteraction(
-                              id: 205,
-                              type: 'Checkpoint',
-                              options: [
-                                InteractionOption(id: 1, text: 'Lựa chọn'),
-                              ],
-                            ),
-                            onAttempt: ({optionId, answer, orderedOptionIds}) {
-                              return Future.value(
-                                const ListeningAttemptResult(interactionId: 205),
-                              );
-                            },
-                            onPlayAudio: (_) {},
-                          ),
-                        ),
-                      );
-                    },
-                    child: const Text('Mở tương tác'),
-                  ),
-                ),
-              ),
-            ),
-          ),
-        ),
-      );
-
-      final openBtn = find.text('Mở tương tác');
-      await tester.ensureVisible(openBtn);
-      await tester.tap(openBtn);
-      await _pumpAction(tester);
-
-      expect(find.byTooltip('Để sau'), findsOneWidget);
-      final closeBtn = find.byIcon(Icons.close_rounded);
-      await tester.ensureVisible(closeBtn);
-      await tester.tap(closeBtn);
-      await _pumpAction(tester);
-
-      expect(popResult, isNotNull);
-      expect(popResult?.resume, isTrue);
-    });
-
-    testWidgets('i2) Back gesture pops with resume == true', (tester) async {
-      await _usePhoneSize(tester);
-      KidInteractionResult? popResult;
-
-      await tester.pumpWidget(
-        ProviderScope(
-          child: MaterialApp(
-            theme: AppTheme.light(),
-            home: Builder(
-              builder: (context) => Scaffold(
-                body: Center(
-                  child: ElevatedButton(
-                    onPressed: () async {
-                      popResult = await Navigator.of(context).push<KidInteractionResult>(
-                        MaterialPageRoute(
-                          builder: (_) => KidInteractionScreen(
-                            interaction: const ReadingInteraction(
-                              id: 205,
-                              type: 'Checkpoint',
-                              options: [
-                                InteractionOption(id: 1, text: 'Lựa chọn'),
-                              ],
-                            ),
-                            onAttempt: ({optionId, answer, orderedOptionIds}) {
-                              return Future.value(
-                                const ListeningAttemptResult(interactionId: 205),
-                              );
-                            },
-                            onPlayAudio: (_) {},
-                          ),
-                        ),
-                      );
-                    },
-                    child: const Text('Mở tương tác'),
-                  ),
-                ),
-              ),
-            ),
-          ),
-        ),
-      );
-
-      final openBtn = find.text('Mở tương tác');
-      await tester.ensureVisible(openBtn);
-      await tester.tap(openBtn);
-      await _pumpAction(tester);
-
+    testWidgets('nút đóng và nút Back đều dừng tiếng + resume', (tester) async {
+      final audio = FakeAudio();
+      var opened = await openStage(tester, const ReadingInteraction(id: 1, type: 'Checkpoint'),
+          fake: FakeActions(), audio: audio);
+      await tester.tap(find.byTooltip('Để sau'));
+      await settle(tester);
+      expect(opened.popped?.resume, isTrue);
+      expect(audio.stops, 1);
+
+      opened = await openStage(tester, const ReadingInteraction(id: 1, type: 'Checkpoint'),
+          fake: FakeActions(), audio: audio);
       await tester.binding.handlePopRoute();
-      await _pumpAction(tester);
-
-      expect(popResult, isNotNull);
-      expect(popResult?.resume, isTrue);
+      await settle(tester);
+      expect(opened.popped?.resume, isTrue);
+      expect(audio.stops, 2);
     });
 
-    testWidgets('i) EventOrdering matched: false, revealed: false, replaySceneIndexes: [1] shows "Nghe lại cảnh 2" and "Xếp lại", tapping replay pops with replaySceneIndex == 1', (tester) async {
-      await _usePhoneSize(tester);
-      KidInteractionResult? popResult;
-
-      final interaction = ReadingInteraction(
-        id: 206,
-        type: 'EventOrdering',
-        options: const [
-          InteractionOption(id: 1, text: 'Cảnh A'),
-        ],
-      );
-
-      await tester.pumpWidget(
-        ProviderScope(
-          child: MaterialApp(
-            theme: AppTheme.light(),
-            home: Builder(
-              builder: (context) => Scaffold(
-                body: Center(
-                  child: ElevatedButton(
-                    onPressed: () async {
-                      popResult = await Navigator.of(context).push<KidInteractionResult>(
-                        MaterialPageRoute(
-                          builder: (_) => KidInteractionScreen(
-                            interaction: interaction,
-                            onAttempt: ({optionId, answer, orderedOptionIds}) {
-                              return Future.value(
-                                const ListeningAttemptResult(
-                                  interactionId: 206,
-                                  type: 'EventOrdering',
-                                  matched: false,
-                                  revealed: false,
-                                  replaySceneIndexes: [1],
-                                ),
-                              );
-                            },
-                            onPlayAudio: (_) {},
-                          ),
-                        ),
-                      );
-                    },
-                    child: const Text('Mở tương tác'),
-                  ),
-                ),
-              ),
-            ),
-          ),
-        ),
-      );
-
-      final openBtn = find.text('Mở tương tác');
-      await tester.ensureVisible(openBtn);
-      await tester.tap(openBtn);
-      await _pumpAction(tester);
-
-      final cardA = find.text('Cảnh A');
-      await tester.ensureVisible(cardA);
-      await tester.tap(cardA);
-      await tester.pump();
-
-      final doneBtn = find.text('Xong');
-      await tester.ensureVisible(doneBtn);
-      await tester.tap(doneBtn);
-      await _pumpAction(tester);
-      await _settleFeedback(tester);
-
-      final replayBtn = find.text('Nghe lại cảnh 2');
-      final retryBtn = find.text('Xếp lại');
-      await tester.ensureVisible(replayBtn);
-      expect(replayBtn, findsOneWidget);
-      await tester.ensureVisible(retryBtn);
-      expect(retryBtn, findsOneWidget);
-
-      await tester.tap(replayBtn);
-      await _pumpAction(tester);
-
-      expect(popResult, isNotNull);
-      expect(popResult?.replaySceneIndex, 1);
-    });
-
-    testWidgets('j) EventOrdering matched: false, revealed: true, correctOrderOptionIds: [2, 1, 3] shows order "1. <text of option 2>"', (tester) async {
-      await _usePhoneSize(tester);
-      final interaction = ReadingInteraction(
-        id: 207,
-        type: 'EventOrdering',
-        prompt: 'Xếp thứ tự',
-        options: const [
-          InteractionOption(id: 1, text: 'Sự việc đầu'),
-          InteractionOption(id: 2, text: 'Sự việc giữa'),
-          InteractionOption(id: 3, text: 'Sự việc cuối'),
-        ],
-      );
-
-      await _pumpScreen(
-        tester,
-        KidInteractionScreen(
-          interaction: interaction,
-          onAttempt: ({optionId, answer, orderedOptionIds}) {
-            return Future.value(
-              const ListeningAttemptResult(
-                interactionId: 207,
-                type: 'EventOrdering',
-                matched: false,
-                revealed: true,
-                correctOrderOptionIds: [2, 1, 3],
-              ),
-            );
-          },
-          onPlayAudio: (_) {},
-        ),
-      );
-
-      final card1 = find.text('Sự việc đầu');
-      await tester.ensureVisible(card1);
-      await tester.tap(card1);
-      await tester.pump();
-
-      final card2 = find.text('Sự việc giữa');
-      await tester.ensureVisible(card2);
-      await tester.tap(card2);
-      await tester.pump();
-
-      final card3 = find.text('Sự việc cuối');
-      await tester.ensureVisible(card3);
-      await tester.tap(card3);
-      await tester.pump();
-
-      final doneBtn = find.text('Xong');
-      await tester.ensureVisible(doneBtn);
-      await tester.tap(doneBtn);
-      await _pumpAction(tester);
-
-      expect(find.text('1. Sự việc giữa'), findsOneWidget);
-      expect(find.text('2. Sự việc đầu'), findsOneWidget);
-      expect(find.text('3. Sự việc cuối'), findsOneWidget);
-    });
-
-    testWidgets('k) onAttempt throws error -> does not crash, tester.takeException() is null, and option can be tapped again', (tester) async {
-      await _usePhoneSize(tester);
-      var callCount = 0;
-
-      final interaction = ReadingInteraction(
-        id: 208,
-        type: 'Checkpoint',
-        prompt: 'Thử lại khi có lỗi',
-        options: const [
-          InteractionOption(id: 1, text: 'Thử chạm'),
-        ],
-      );
-
-      await _pumpScreen(
-        tester,
-        KidInteractionScreen(
-          interaction: interaction,
-          onAttempt: ({optionId, answer, orderedOptionIds}) {
-            callCount++;
-            if (callCount == 1) {
-              return Future.error(Exception('Mạng bị ngắt'));
-            }
-            return Future.value(
-              const ListeningAttemptResult(
-                interactionId: 208,
-                matched: true,
-              ),
-            );
-          },
-          onPlayAudio: (_) {},
-        ),
-      );
-
-      // First attempt fails with error
-      final optFinder = find.text('Thử chạm');
-      await tester.ensureVisible(optFinder);
-      await tester.tap(optFinder);
-      await _pumpAction(tester);
-
+    testWidgets('lỗi mạng: không crash, hiện toast, chọn lại được', (tester) async {
+      final fake = FakeActions(results: [_r(interactionId: 1, matched: true, feedback: 'Giỏi!')])
+        ..failWith = Exception('net');
+      await openStage(tester, const ReadingInteraction(
+        id: 1, type: 'Checkpoint', options: [InteractionOption(id: 7, text: 'Mèo')],
+      ), fake: fake);
+      await tapText(tester, 'Mèo');
       expect(tester.takeException(), isNull);
-      expect(callCount, 1);
-
-      // Button is still clickable again
-      await tester.ensureVisible(optFinder);
-      await tester.tap(optFinder);
-      await _pumpAction(tester);
-
-      expect(tester.takeException(), isNull);
-      expect(callCount, 2);
+      expect(find.textContaining('máy chưa gửi được'), findsOneWidget);
+      await tapText(tester, 'Mèo');
+      expect(fake.requests, [{'optionId': 7}, {'optionId': 7}]);
+      expect(find.text('ĐỌC TIẾP'), findsOneWidget);
     });
   });
 
-  group('Nhóm 3 — không tràn màn hình', () {
-    const surfaceSizes = <String, Size>{
-      '320x640': Size(320, 640),
-      '390x844': Size(390, 844),
-      '1024x768': Size(1024, 768),
+  group('tuổi 6', () {
+    testWidgets('Checkpoint Literal: tranh + chọn lại 1 lần, rồi lộ đáp án; không có chữ "sai"', (tester) async {
+      final fake = FakeActions(results: [
+        _r(interactionId: 1, matched: false, canRetry: true, feedback: 'Bé nhìn lại tranh nhé.'),
+        _r(interactionId: 1, matched: false, revealed: true, correctOptionId: 3, feedback: 'Bạn Thỏ khóc đó.'),
+      ]);
+      await openStage(tester, const ReadingInteraction(
+        id: 1, type: 'Checkpoint', kind: 'Literal', maxChoices: 2, prompt: 'Ai đang khóc?',
+        options: [
+          InteractionOption(id: 1, text: 'Mèo', imageUrl: 'a.png'),
+          InteractionOption(id: 2, text: 'Chó', imageUrl: 'b.png'),
+          InteractionOption(id: 3, text: 'Thỏ', imageUrl: 'c.png'),
+        ],
+      ), fake: fake, pictureUrl: 'scene.png');
+      await tapText(tester, 'Chó');
+      expect(fake.requests.last, {'optionId': 2});
+      expect(find.text('Bé nhìn lại tranh nhé.'), findsOneWidget);
+      expect(find.text('ĐỌC TIẾP'), findsNothing);
+      // Thẻ đã chọn bị khoá: chạm lại không gửi.
+      await tapText(tester, 'Chó');
+      expect(fake.requests, hasLength(1));
+      await tapText(tester, 'Mèo');
+      expect(fake.requests.last, {'optionId': 1});
+      expect(find.text('ĐỌC TIẾP'), findsOneWidget);
+      expect(find.textContaining('sai'), findsNothing);
+      expect(find.byIcon(Icons.cancel_rounded), findsNothing);
+    });
+
+    testWidgets('PicturePrediction tuổi 6 không chấm: sao + Đọc tiếp', (tester) async {
+      final fake = FakeActions(results: [_r(interactionId: 2, feedback: 'Mình cùng nghe tiếp nhé!')]);
+      await openStage(tester, const ReadingInteraction(
+        id: 2, type: 'PicturePrediction', graded: false, prompt: 'Chuyện gì xảy ra tiếp?',
+        options: [InteractionOption(id: 10, text: 'Ngủ'), InteractionOption(id: 20, text: 'Chạy')],
+      ), fake: fake);
+      await tapText(tester, 'Chạy');
+      expect(fake.requests.last, {'optionId': 20});
+      expect(find.byIcon(Icons.star_rounded), findsWidgets);
+      expect(find.text('ĐỌC TIẾP'), findsOneWidget);
+    });
+
+    testWidgets('RolePlay tuổi 6: mic chấm mềm, đọc lại khi chưa rõ, rồi gửi attempt rỗng', (tester) async {
+      final fake = FakeActions(
+        results: [_r(interactionId: 3, feedback: 'Em nói hay quá!')],
+        readResults: [readResult(retry: 1), readResult()],
+      );
+      final recorder = FakeRecorder();
+      await openStage(tester, const ReadingInteraction(
+        id: 3, type: 'RolePlay', maxVoiceRetries: 2, characterName: 'Thỏ', modelSentence: 'Chào bạn',
+        modelAudioUrl: 'm.mp3', instruction: 'Em hãy nghe mẫu rồi nói theo câu này nhé!',
+      ), fake: fake, recorder: recorder);
+      await tapText(tester, 'Nói');
+      await tapText(tester, 'Dừng');
+      expect(fake.reads, ['fake.wav']);
+      expect(find.text('Mình nghe chưa rõ, mình đọc lại nhé.'), findsOneWidget);
+      expect(fake.calls, isEmpty);
+      await tapText(tester, 'Nói lại');
+      await tapText(tester, 'Dừng');
+      expect(fake.reads, hasLength(2));
+      expect(fake.requests, [<String, dynamic>{}]);
+      expect(find.text('ĐỌC TIẾP'), findsOneWidget);
+    });
+
+    testWidgets('RolePlay truyện cũ (không có maxVoiceRetries): "Em nói xong rồi"', (tester) async {
+      final fake = FakeActions(results: [_r(interactionId: 3)]);
+      await openStage(tester, const ReadingInteraction(id: 3, type: 'RolePlay', modelSentence: 'Chào'), fake: fake);
+      await tapText(tester, 'Em nói xong rồi');
+      expect(fake.requests, [<String, dynamic>{}]);
+    });
+
+    testWidgets('CharacterLetter: chọn chữ → mic (Bỏ qua) → vẽ (Bỏ qua) → steps gửi SAU attempt', (tester) async {
+      final fake = FakeActions(results: [_r(interactionId: 4, matched: true, feedback: 'Đúng rồi!')]);
+      await openStage(tester, const ReadingInteraction(
+        id: 4, type: 'CharacterLetter', maxChoices: 2, maxVoiceRetries: 2, characterImageUrl: 'tho.png',
+        nameUnits: ['T', null, 'ỏ'], maskedName: 'T_ỏ',
+        letterOptions: [
+          InteractionLetterOption(id: 41, text: 'h', soundAudioUrl: 'h.mp3'),
+          InteractionLetterOption(id: 42, text: 'm'),
+          InteractionLetterOption(id: 43, text: 'n'),
+        ],
+      ), fake: fake);
+      expect(find.text('?'), findsOneWidget);
+      await tapText(tester, 'h');
+      expect(fake.requests.last, {'optionId': 41});
+      expect(find.text('Nói'), findsOneWidget);
+      await tapText(tester, 'Bỏ qua', first: true);
+      expect(find.text('Vẽ lại'), findsOneWidget);
+      await tapText(tester, 'Bỏ qua', first: true);
+      expect(fake.calls, ['attempt', 'steps:skipped:skipped']);
+      expect(find.text('ĐỌC TIẾP'), findsOneWidget);
+    });
+
+    testWidgets('CharacterLetter: vẽ theo nét → steps trace = tried', (tester) async {
+      final fake = FakeActions(results: [_r(interactionId: 4, matched: false, revealed: true, correctOptionId: 41)]);
+      await openStage(tester, const ReadingInteraction(
+        id: 4, type: 'CharacterLetter', nameUnits: ['T', null],
+        letterOptions: [InteractionLetterOption(id: 41, text: 'h'), InteractionLetterOption(id: 42, text: 'm')],
+      ), fake: fake);
+      await tapText(tester, 'm');
+      await tapText(tester, 'Bỏ qua', first: true); // mic
+      final pad = find.byType(CustomPaint).last;
+      await tester.ensureVisible(pad);
+      final c = tester.getCenter(pad);
+      final g = await tester.startGesture(c - const Offset(0, 80));
+      for (var i = 0; i < 16; i++) {
+        await g.moveBy(const Offset(0, 10));
+      }
+      await g.up();
+      await tester.pump();
+      await tapText(tester, 'Xong');
+      expect(fake.calls.last, 'steps:skipped:tried');
+    });
+
+    testWidgets('WhoSaidIt: chọn lại 1 lần rồi đúng', (tester) async {
+      final fake = FakeActions(results: [
+        _r(interactionId: 5, matched: false, canRetry: true, feedback: 'Bé nghe lại nhé.'),
+        _r(interactionId: 5, matched: true, feedback: 'Đúng rồi!'),
+      ]);
+      await openStage(tester, const ReadingInteraction(
+        id: 5, type: 'WhoSaidIt', speakerLine: 'Tớ đói quá!', audioUrls: {'text': 't.mp3'},
+        speakers: [InteractionSpeaker(id: 51, name: 'Thỏ'), InteractionSpeaker(id: 52, name: 'Gấu')],
+      ), fake: fake);
+      expect(find.text('Tớ đói quá!'), findsOneWidget);
+      await tapText(tester, 'Gấu');
+      expect(find.text('ĐỌC TIẾP'), findsNothing);
+      await tapText(tester, 'Thỏ');
+      expect(fake.requests, [{'optionId': 52}, {'optionId': 51}]);
+      expect(find.text('ĐỌC TIẾP'), findsOneWidget);
+    });
+  });
+
+  group('tuổi 7', () {
+    testWidgets('PictureSearch: gửi x,y 0–1; hết lượt hiện khung vật đúng', (tester) async {
+      final fake = FakeActions(results: [
+        _r(interactionId: 6, matched: false, revealed: true,
+            revealHotspot: const ListeningHotspot(x: 0.1, y: 0.1, w: 0.2, h: 0.2), feedback: 'Cái nón ở đây nè.'),
+      ]);
+      await openStage(tester, const ReadingInteraction(id: 6, type: 'PictureSearch', prompt: 'Tìm cái nón đỏ', searchTarget: 'cái nón đỏ'),
+          fake: fake);
+      final pic = find.byType(AspectRatio).first;
+      await tester.tapAt(tester.getCenter(pic));
+      await settle(tester);
+      final req = fake.requests.single;
+      expect((req['x'] as double), closeTo(0.5, 0.02));
+      expect((req['y'] as double), closeTo(0.5, 0.02));
+      expect(find.text('Cái nón ở đây nè.'), findsOneWidget);
+      expect(find.text('ĐỌC TIẾP'), findsOneWidget);
+    });
+
+    testWidgets('TrueFalse: 2 câu lần lượt, xong khi completed', (tester) async {
+      final fake = FakeActions(results: [
+        _r(interactionId: 7, matched: true, optionId: 71, feedback: 'Giỏi!'),
+        _r(interactionId: 7, matched: true, optionId: 72, completed: true),
+      ]);
+      await openStage(tester, const ReadingInteraction(id: 7, type: 'TrueFalse', statements: [
+        InteractionCard(id: 71, text: 'Thỏ đội nón xanh'),
+        InteractionCard(id: 72, text: 'Gấu ngủ trưa'),
+      ]), fake: fake);
+      await tester.tap(find.byIcon(Icons.check_rounded));
+      await settle(tester);
+      expect(fake.requests.last, {'optionId': 71, 'truth': true});
+      expect(find.text('ĐỌC TIẾP'), findsNothing);
+      await tapText(tester, 'Câu tiếp');
+      expect(find.text('Gấu ngủ trưa'), findsOneWidget);
+      await tester.tap(find.byIcon(Icons.close_rounded).last);
+      await settle(tester);
+      expect(fake.requests.last, {'optionId': 72, 'truth': false});
+      expect(find.text('ĐỌC TIẾP'), findsOneWidget);
+    });
+
+    testWidgets('FollowAction: chạm vật rồi chạm đích; kéo thả cũng gửi', (tester) async {
+      final fake = FakeActions(results: [
+        _r(interactionId: 8, matched: false, canRetry: true, feedback: 'Bé thử lại nhé.'),
+        _r(interactionId: 8, matched: true),
+      ]);
+      await openStage(tester, const ReadingInteraction(
+        id: 8, type: 'FollowAction', prompt: 'Cất nón vào giỏ',
+        actionItems: [InteractionActionItem(id: 81, name: 'Nón'), InteractionActionItem(id: 82, name: 'Cà rốt')],
+        actionTarget: InteractionActionItem(id: 89, name: 'Cái giỏ'),
+      ), fake: fake);
+      await tapText(tester, 'Cà rốt');
+      await tapText(tester, 'Cái giỏ');
+      expect(fake.requests.last, {'optionId': 82, 'targetOptionId': 89});
+      final from = tester.getCenter(find.text('Nón'));
+      final to = tester.getCenter(find.text('Cái giỏ'));
+      final g = await tester.startGesture(from);
+      await g.moveBy(const Offset(0, -20));
+      await g.moveTo(to);
+      await g.up();
+      await settle(tester);
+      expect(fake.requests.last, {'optionId': 81, 'targetOptionId': 89});
+      expect(find.text('ĐỌC TIẾP'), findsOneWidget);
+    });
+
+    testWidgets('EventOrdering: chạm thẻ 2 lần để vào ô trống, Xong gửi thứ tự; chưa đúng → Nghe lại cảnh', (tester) async {
+      final fake = FakeActions(results: [
+        _r(interactionId: 9, matched: false, replaySceneIndexes: [1], feedback: 'Mình nghe lại nhé.'),
+      ]);
+      final opened = await openStage(tester, const ReadingInteraction(id: 9, type: 'EventOrdering', options: [
+        InteractionOption(id: 1, text: 'Đầu'), InteractionOption(id: 2, text: 'Giữa'), InteractionOption(id: 3, text: 'Cuối'),
+      ]), fake: fake);
+      for (final t in ['Cuối', 'Đầu']) {
+        await tapText(tester, t);
+        await tapText(tester, t);
+      }
+      // Chạm-chọn-rồi-chạm-ô: chọn "Giữa" rồi chạm ô số 3.
+      await tapText(tester, 'Giữa');
+      await tapText(tester, '3');
+      await tapText(tester, 'Xong');
+      expect(fake.requests.last, {'orderedOptionIds': [3, 1, 2]});
+      expect(find.text('ĐỌC TIẾP'), findsNothing);
+      await tapText(tester, 'Nghe lại cảnh 2');
+      expect(opened.popped?.replaySceneIndex, 1);
+    });
+
+    testWidgets('SentenceBuilder: ghép lại 1 lần, rồi đọc to (Bỏ qua) → Đọc tiếp', (tester) async {
+      final audio = FakeAudio();
+      final fake = FakeActions(results: [
+        _r(interactionId: 10, matched: false, canRetry: true, feedback: 'Nghe lạ quá, mình thử lại nhé.'),
+        _r(interactionId: 10, matched: true, sentenceAudioUrl: 's.mp3'),
+      ], readResults: [readResult()]);
+      await openStage(tester, const ReadingInteraction(id: 10, type: 'SentenceBuilder', maxVoiceRetries: 2, slotCount: 2,
+          wordCards: [InteractionCard(id: 101, text: 'chạy nhanh', audioUrl: 'w1.mp3'), InteractionCard(id: 102, text: 'con thỏ')]),
+          fake: fake, audio: audio);
+      Future<void> place(String t) async {
+        await tapText(tester, t);
+        await tapText(tester, t);
+      }
+      await place('chạy nhanh');
+      expect(audio.played, contains('w1.mp3'));
+      await place('con thỏ');
+      await tapText(tester, 'Ghép xong');
+      expect(fake.requests.last, {'orderedOptionIds': [101, 102]});
+      expect(find.text('Nghe lạ quá, mình thử lại nhé.'), findsOneWidget);
+      await place('con thỏ');
+      await place('chạy nhanh');
+      await tapText(tester, 'Ghép xong');
+      expect(fake.requests.last, {'orderedOptionIds': [102, 101]});
+      expect(audio.played, contains('s.mp3'));
+      expect(find.text('Nói'), findsOneWidget);
+      expect(find.text('ĐỌC TIẾP'), findsNothing);
+      await tapText(tester, 'Bỏ qua', first: true);
+      expect(find.text('ĐỌC TIẾP'), findsOneWidget);
+    });
+  });
+
+  group('không tràn chữ', () {
+    final samples = <String, ReadingInteraction>{
+      'Checkpoint': const ReadingInteraction(id: 1, type: 'Checkpoint', kind: 'Literal',
+          prompt: 'Ai đang khóc thật to ở bên bờ sông vào buổi chiều hôm ấy?',
+          options: [InteractionOption(id: 1, text: 'Bạn Thỏ con có đôi tai rất dài', imageUrl: 'x'),
+            InteractionOption(id: 2, text: 'Gấu', imageUrl: 'y'), InteractionOption(id: 3, text: 'Mèo', imageUrl: 'z')]),
+      'CharacterLetter': const ReadingInteraction(id: 4, type: 'CharacterLetter', nameUnits: ['Ng', 'ư', null, 'a', ' ', 'v', 'ằ', 'n', 'g'],
+          letterOptions: [InteractionLetterOption(id: 1, text: 'nh'), InteractionLetterOption(id: 2, text: 'ng'), InteractionLetterOption(id: 3, text: 'th')]),
+      'WhoSaidIt': const ReadingInteraction(id: 5, type: 'WhoSaidIt', speakerLine: 'Tớ đói bụng quá, ai cho tớ một củ cà rốt thật to không?',
+          speakers: [InteractionSpeaker(id: 1, name: 'Thỏ Trắng'), InteractionSpeaker(id: 2, name: 'Gấu Nâu'), InteractionSpeaker(id: 3, name: 'Sóc Nhỏ')]),
+      'TrueFalse': const ReadingInteraction(id: 7, type: 'TrueFalse', statements: [InteractionCard(id: 1, text: 'Thỏ đội chiếc nón màu xanh lá cây khi đi chợ')]),
+      'FollowAction': const ReadingInteraction(id: 8, type: 'FollowAction', prompt: 'Bé giúp thỏ nhé: cất nón vào giỏ',
+          actionItems: [InteractionActionItem(id: 1, name: 'Cái nón đỏ'), InteractionActionItem(id: 2, name: 'Củ cà rốt'), InteractionActionItem(id: 3, name: 'Bông hoa')],
+          actionTarget: InteractionActionItem(id: 9, name: 'Cái giỏ mây')),
+      'EventOrdering': const ReadingInteraction(id: 9, type: 'EventOrdering', options: [
+        InteractionOption(id: 1, text: 'Thỏ ra khỏi nhà đi tìm bạn', imageUrl: 'a'),
+        InteractionOption(id: 2, text: 'Thỏ gặp Gấu ở bìa rừng', imageUrl: 'b'),
+        InteractionOption(id: 3, text: 'Hai bạn cùng về nhà ăn bánh', imageUrl: 'c')]),
+      'SentenceBuilder': const ReadingInteraction(id: 10, type: 'SentenceBuilder', wordCards: [
+        InteractionCard(id: 1, text: 'con thỏ'), InteractionCard(id: 2, text: 'chạy nhanh'),
+        InteractionCard(id: 3, text: 'về nhà'), InteractionCard(id: 4, text: 'buổi chiều')]),
+      'PictureSearch': const ReadingInteraction(id: 6, type: 'PictureSearch', prompt: 'Tìm cái nón đỏ', searchTarget: 'cái nón đỏ'),
+      'RolePlay': const ReadingInteraction(id: 3, type: 'RolePlay', maxVoiceRetries: 2, characterName: 'Thỏ',
+          modelSentence: 'Chào các bạn, hôm nay tớ đi chơi nhé!'),
     };
-
-    final interactions = <String, ReadingInteraction>{
-      'Checkpoint_nhieu_option_text_dai': ReadingInteraction(
-        id: 301,
-        type: 'Checkpoint',
-        prompt: 'Theo em, tại sao Chú Thỏ Trắng lại quyết định giúp đỡ bạn Rùa qua suối vào một ngày trời mưa bão lớn?',
-        options: const [
-          InteractionOption(
-            id: 1,
-            text: 'Vì Chú Thỏ Trắng rất tốt bụng và luôn sẵn lòng giúp đỡ tất cả muôn loài trong khu rừng sâu thẳm.',
-          ),
-          InteractionOption(
-            id: 2,
-            text: 'Vì Chú Thỏ muốn bạn Rùa chỉ cho mình con đường ngắn nhất và an toàn nhất để trở về hang.',
-          ),
-          InteractionOption(
-            id: 3,
-            text: 'Vì Thỏ muốn cùng bạn Rùa thi xem ai bơi qua suối nhanh hơn trong lúc nước chảy xiết.',
-          ),
-          InteractionOption(
-            id: 4,
-            text: 'Một câu trả lời rất dài khác nhằm kiểm tra bố cục hiển thị văn bản không bị lỗi giao diện.',
-          ),
-        ],
-      ),
-      'PicturePrediction_4_option': ReadingInteraction(
-        id: 302,
-        type: 'PicturePrediction',
-        prompt: 'Em hãy quan sát và đoán xem sự việc tiếp theo là gì?',
-        options: const [
-          InteractionOption(id: 1, text: 'Tranh 1: Thỏ và Rùa gặp nhau'),
-          InteractionOption(id: 2, text: 'Tranh 2: Cùng nhau bắc cầu gỗ'),
-          InteractionOption(id: 3, text: 'Tranh 3: Qua suối an toàn'),
-          InteractionOption(id: 4, text: 'Tranh 4: Vui vẻ chia sẻ cà rốt'),
-        ],
-      ),
-      'EventOrdering_4_option': ReadingInteraction(
-        id: 303,
-        type: 'EventOrdering',
-        prompt: 'Em hãy sắp xếp các sự việc sau theo đúng thứ tự xảy ra trong câu chuyện nhé:',
-        options: const [
-          InteractionOption(id: 1, text: 'Thỏ và Rùa thức dậy thật sớm bên bờ suối xanh mát'),
-          InteractionOption(id: 2, text: 'Hai bạn cùng nhau tìm kiếm cành cây khô để dựng cầu'),
-          InteractionOption(id: 3, text: 'Cẩn thận từng bước bước qua dòng nước đang chảy róc rách'),
-          InteractionOption(id: 4, text: 'Đến được bờ bên kia an toàn và tiếp tục hành trình'),
-        ],
-      ),
-      'FillBlank_co_hint': const ReadingInteraction(
-        id: 304,
-        type: 'FillBlank',
-        prompt: 'Bé hãy điền từ ngữ còn thiếu vào chỗ trống để hoàn thành câu văn:',
-        maskedSentence: 'Mùa thu về, những chiếc lá bàng chuyển sang màu đỏ rực rỡ và rơi rụng đầy trên khắp các con đường làng quê.',
-        hint: 'Gợi ý: Từ này bắt đầu bằng chữ L, nói về một bộ phận của cây cối.',
-      ),
-    };
-
-    for (final sizeEntry in surfaceSizes.entries) {
-      for (final interEntry in interactions.entries) {
-        testWidgets('Responsive ${sizeEntry.key} - ${interEntry.key}', (tester) async {
-          await tester.binding.setSurfaceSize(sizeEntry.value);
-          tester.view.devicePixelRatio = 1.0;
-          addTearDown(() async {
-            await tester.binding.setSurfaceSize(null);
-            tester.view.resetDevicePixelRatio();
-          });
-
-          await _pumpScreen(
-            tester,
-            KidInteractionScreen(
-              interaction: interEntry.value,
-              onAttempt: ({optionId, answer, orderedOptionIds}) {
-                return Future.value(
-                  ListeningAttemptResult(interactionId: interEntry.value.id),
-                );
-              },
-              onPlayAudio: (_) {},
-            ),
-          );
-
+    for (final size in const [Size(360, 640), Size(390, 844), Size(1024, 1366)]) {
+      for (final e in samples.entries) {
+        testWidgets('${e.key} @ ${size.width.toInt()}x${size.height.toInt()}', (tester) async {
+          await openStage(tester, e.value, fake: FakeActions(), size: size);
           expect(tester.takeException(), isNull);
         });
       }
     }
+  });
+
+  testWidgets('TrueFalse mở lại giữa chừng: câu 1 đã xong (400) thì sang câu 2, không báo lỗi', (tester) async {
+    final fake = FakeActions(results: [_r(interactionId: 7, matched: true, completed: true)])
+      ..failWith = ApiException(statusCode: 400, message: 'LISTENING_ANSWER_INVALID');
+    await openStage(tester, const ReadingInteraction(id: 7, type: 'TrueFalse', statements: [
+      InteractionCard(id: 71, text: 'Câu một'), InteractionCard(id: 72, text: 'Câu hai'),
+    ]), fake: fake);
+    await tester.tap(find.byIcon(Icons.check_rounded));
+    await settle(tester);
+    expect(find.text('Câu hai'), findsOneWidget);
+    expect(find.textContaining('máy chưa gửi được'), findsNothing);
   });
 }

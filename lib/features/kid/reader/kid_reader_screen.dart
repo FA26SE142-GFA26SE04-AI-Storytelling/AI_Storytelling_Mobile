@@ -256,18 +256,24 @@ class _KidReaderScreenState extends ConsumerState<KidReaderScreen>
       _cancelAloud();
       final r = await Navigator.of(context).push<KidInteractionResult>(
         PageRouteBuilder<KidInteractionResult>(
-          opaque: true,
+          // Nền sân khấu hơi trong suốt để thấy trang truyện phía sau.
+          opaque: false,
           transitionDuration: const Duration(milliseconds: 300),
           pageBuilder: (_, _, _) => KidInteractionScreen(
             interaction: it,
-            onAttempt: ({optionId, answer, orderedOptionIds}) =>
-                _notifier.attemptInteraction(
-                  interactionId: it.id,
-                  optionId: optionId,
-                  answer: answer,
-                  orderedOptionIds: orderedOptionIds,
-                ),
-            onPlayAudio: (url) => unawaited(_audio.playUrls([url])),
+            audio: _audio,
+            pictureUrl: scenePictures(scene).last.url,
+            actions: KidInteractionActions(
+              attempt: (request) => _notifier.attemptInteraction(
+                interactionId: it.id,
+                request: request,
+              ),
+              steps: ({required sound, required trace}) =>
+                  _notifier.saveListeningSteps(it.id, sound: sound, trace: trace),
+              readAloud: (path, {lineId}) =>
+                  _notifier.interactionReadAloud(it.id, path, lineId: lineId),
+              freeAnswer: (path) => _notifier.interactionFreeAnswer(it.id, path),
+            ),
           ),
           transitionsBuilder: (_, anim, _, child) => SlideTransition(
             position: Tween<Offset>(begin: const Offset(0, 1), end: Offset.zero)

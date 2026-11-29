@@ -2,110 +2,70 @@ import 'package:flutter/material.dart';
 import 'package:flutter_animate/flutter_animate.dart';
 
 import '../../../core/theme/tt_colors.dart';
-import '../../../core/widgets/tt_button.dart';
+import '../../../core/widgets/kid_panel.dart';
 import '../../../models/child_interaction_dto.dart';
+import 'kid_mic_coach.dart';
+import 'kid_stage.dart';
+import 'kid_stage_widgets.dart';
 
+/// RolePlay: nghe giọng mẫu (chữ sáng theo giọng), rồi nói theo. Tuổi 6 (có maxVoiceRetries): mic chấm mềm;
+/// truyện cũ: nút "Em nói xong rồi".
 class KidInteractionRolePlayBody extends StatelessWidget {
-  const KidInteractionRolePlayBody({
-    super.key,
-    required this.interaction,
-    required this.busy,
-    required this.onDone,
-    required this.onPlayModel,
-  });
-
-  final ReadingInteraction interaction;
-  final bool busy;
-  final VoidCallback onDone;
-  final VoidCallback onPlayModel;
+  const KidInteractionRolePlayBody({super.key, required this.stage});
+  final KidStage stage;
 
   @override
   Widget build(BuildContext context) {
     final tt = context.tt;
-    final characterName = interaction.characterName?.trim() ?? '';
-    final modelSentence = interaction.modelSentence?.trim() ?? '';
-    final modelAudioUrl = interaction.modelAudioUrl?.trim() ?? '';
+    final it = stage.interaction;
+    final name = it.characterName?.trim() ?? '';
+    final sentence = it.modelSentence?.trim() ?? '';
+    final model = it.modelAudioUrl ?? stage.urls['text'];
+    void playModel() => stage.play([('text', model)]);
+    final mic = it.maxVoiceRetries != null && stage.actions.readAloud != null;
 
-    final hasCharacter = characterName.isNotEmpty;
-    final hasModelSentence = modelSentence.isNotEmpty;
-    final hasAudio = modelAudioUrl.isNotEmpty;
-
-    return Column(
-      mainAxisAlignment: MainAxisAlignment.center,
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        if (hasModelSentence) ...[
-          Container(
-            width: double.infinity,
-            padding: const EdgeInsets.all(20),
-            decoration: BoxDecoration(
-              color: tt.surface,
-              borderRadius: BorderRadius.circular(24),
-              border: Border.all(color: tt.gold, width: 3),
+    return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+      KidPanel(
+        borderColor: tt.gold,
+        child: Column(mainAxisSize: MainAxisSize.min, children: [
+          if (name.isNotEmpty) ...[
+            Text(name, textAlign: TextAlign.center, style: KidStageText.card(tt).copyWith(color: tt.goldDeep)),
+            const SizedBox(height: 8),
+          ],
+          if (sentence.isNotEmpty)
+            KidKaraokeText(
+              text: '“$sentence”',
+              active: stage.playingKey == 'text',
+              position: stage.position,
+              timings: it.audioWordTimings['text'],
             ),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                if (hasCharacter) ...[
-                  Text(
-                    characterName,
-                    textAlign: TextAlign.center,
-                    style: TextStyle(
-                      fontSize: 18,
-                      fontWeight: FontWeight.w700,
-                      color: tt.goldDeep,
-                    ),
-                  ),
-                  const SizedBox(height: 12),
-                ],
-                Text(
-                  '“$modelSentence”',
-                  textAlign: TextAlign.center,
-                  style: TextStyle(
-                    fontSize: 24,
-                    fontWeight: FontWeight.w600,
-                    color: tt.text,
-                  ),
-                ),
-              ],
-            ),
-          )
-              .animate()
-              .fadeIn(duration: const Duration(milliseconds: 300))
-              .slideY(
-                begin: 0.1,
-                end: 0,
-                duration: const Duration(milliseconds: 300),
-              ),
-          const SizedBox(height: 20),
-        ],
-        if (hasAudio) ...[
-          SizedBox(
-            height: 64,
-            width: double.infinity,
-            child: TtButton(
-              label: 'Nghe mẫu',
-              icon: Icons.volume_up_rounded,
-              variant: TtButtonVariant.secondary,
-              expanded: true,
-              onPressed: busy ? null : onPlayModel,
-            ),
+        ]),
+      ).animate().fadeIn(duration: 300.ms).slideY(begin: 0.1, end: 0),
+      const SizedBox(height: 16),
+      if (mic && !stage.done)
+        KidMicCoach(
+          recorder: stage.recorder,
+          text: sentence,
+          maxRetries: it.maxVoiceRetries!,
+          onSend: (path) => stage.actions.readAloud!(path),
+          onPlayModel: model == null ? null : playModel,
+          onStopAudio: stage.stop,
+          onUnclear: () {
+            stage.say('Mình nghe chưa rõ, mình đọc lại nhé.');
+            stage.play([('unclear', stage.urls['unclear']), ('text', model)]);
+          },
+          // Bỏ qua mic vẫn gửi câu trả lời rỗng: Backend tính đã thử, phụ huynh thấy con tham gia.
+          onFinished: (_) => stage.submit(const ListeningAttemptRequest()),
+        )
+      else if (!mic && !stage.done)
+        Wrap(spacing: 12, runSpacing: 12, alignment: WrapAlignment.center, children: [
+          if (model != null)
+            KidBtn3D(label: 'Nghe mẫu', icon: Icons.volume_up_rounded, color: tt.sky, onPressed: stage.busy ? null : playModel),
+          KidBtn3D(
+            label: 'Em nói xong rồi', icon: Icons.check_rounded, color: tt.primary,
+            onPressed: stage.busy ? null : () => stage.submit(const ListeningAttemptRequest()),
           ),
-          const SizedBox(height: 12),
-        ],
-        SizedBox(
-          height: 64,
-          width: double.infinity,
-          child: TtButton(
-            label: 'Em nói xong rồi',
-            icon: Icons.check_rounded,
-            variant: TtButtonVariant.primary,
-            expanded: true,
-            isLoading: busy,
-            onPressed: busy ? null : onDone,
-          ),
-        ),
-      ],
-    );
+        ]),
+    ]);
   }
 }

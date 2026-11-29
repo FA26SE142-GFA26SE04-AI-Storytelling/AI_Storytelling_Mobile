@@ -1,228 +1,84 @@
-import 'dart:math';
-
 import 'package:flutter/material.dart';
-import 'package:flutter_animate/flutter_animate.dart';
 
 import '../../../core/theme/tt_colors.dart';
-import '../../../core/widgets/tt_button.dart';
+import '../../../core/widgets/kid_panel.dart';
 import '../../../models/child_interaction_dto.dart';
+import 'kid_slot_board.dart';
+import 'kid_stage.dart';
+import 'kid_stage_widgets.dart';
 
+/// EventOrdering: kéo (hoặc chạm) các thẻ tranh vào ô 1, 2, 3 theo thứ tự xảy ra. Chưa đúng thì thẻ về
+/// chỗ cũ để xếp lại (kèm nút nghe lại cảnh); lộ đáp án thì hệ thống xếp mẫu.
 class KidInteractionOrderingBody extends StatefulWidget {
-  const KidInteractionOrderingBody({
-    super.key,
-    required this.interaction,
-    required this.busy,
-    required this.result,
-    required this.onSubmit,
-  });
-
-  final ReadingInteraction interaction;
-  final bool busy;
-  final ListeningAttemptResult? result;
-  final void Function(List<int> orderedIds) onSubmit;
+  const KidInteractionOrderingBody({super.key, required this.stage, required this.onReplayScene});
+  final KidStage stage;
+  final void Function(int sceneIndex) onReplayScene;
 
   @override
-  State<KidInteractionOrderingBody> createState() =>
-      _KidInteractionOrderingBodyState();
+  State<KidInteractionOrderingBody> createState() => _KidInteractionOrderingBodyState();
 }
 
-class _KidInteractionOrderingBodyState
-    extends State<KidInteractionOrderingBody> {
-  late final List<InteractionOption> _options;
-  final List<int> _picked = <int>[];
+class _KidInteractionOrderingBodyState extends State<KidInteractionOrderingBody> {
+  late final KidSlots _slots = KidSlots(widget.stage.interaction.options.length);
+  KidStage get _s => widget.stage;
 
-  @override
-  void initState() {
-    super.initState();
-    _options = List.of(widget.interaction.options)..shuffle(Random());
-  }
-
-  void _handleTap(int id) {
-    if (widget.busy || widget.result != null) return;
+  Future<void> _send() async {
+    final r = await _s.submit(
+      ListeningAttemptRequest(orderedOptionIds: _slots.ids),
+      doneWhen: (r) => r.matched == true || r.revealed,
+    );
+    if (r == null || !mounted) return;
     setState(() {
-      if (_picked.contains(id)) {
-        _picked.remove(id);
-      } else {
-        _picked.add(id);
+      if (r.revealed && r.correctOrderOptionIds != null) {
+        _slots.fill(r.correctOrderOptionIds!);
+      } else if (r.matched != true) {
+        _slots.clear();
       }
     });
-  }
-
-  Widget _buildCircle(bool isPicked, int orderNumber, TtColors tt) {
-    if (!isPicked) {
-      return Container(
-        width: 44,
-        height: 44,
-        decoration: BoxDecoration(
-          shape: BoxShape.circle,
-          border: Border.all(color: tt.line2, width: 2.5),
-        ),
-      );
-    }
-
-    Color bgColor = tt.gold;
-    Color textColor = tt.text;
-
-    if (widget.result != null) {
-      final matched = widget.result!.matched;
-      if (matched == true) {
-        bgColor = tt.okInk;
-        textColor = Colors.white;
-      } else if (matched == false) {
-        bgColor = tt.danger;
-        textColor = Colors.white;
-      }
-    }
-
-    return Container(
-      width: 44,
-      height: 44,
-      decoration: BoxDecoration(
-        color: bgColor,
-        shape: BoxShape.circle,
-      ),
-      alignment: Alignment.center,
-      child: Text(
-        '$orderNumber',
-        style: TextStyle(
-          fontSize: 22,
-          fontWeight: FontWeight.w800,
-          color: textColor,
-        ),
-      ),
-    );
-  }
-
-  Widget _buildItem(int index, InteractionOption option, TtColors tt) {
-    final pickedIndex = _picked.indexOf(option.id);
-    final isPicked = pickedIndex != -1;
-    final isLocked = widget.busy || widget.result != null;
-
-    Color borderColor;
-    if (widget.result != null) {
-      if (isPicked) {
-        final matched = widget.result!.matched;
-        if (matched == true) {
-          borderColor = tt.okInk;
-        } else if (matched == false) {
-          borderColor = tt.danger;
-        } else {
-          borderColor = tt.gold;
-        }
-      } else {
-        borderColor = tt.line2;
-      }
-    } else {
-      borderColor = isPicked ? tt.gold : tt.line2;
-    }
-
-    Widget card = Material(
-      color: tt.surface,
-      borderRadius: BorderRadius.circular(20),
-      child: InkWell(
-        onTap: isLocked ? null : () => _handleTap(option.id),
-        borderRadius: BorderRadius.circular(20),
-        child: Container(
-          constraints: const BoxConstraints(minHeight: 72),
-          padding: const EdgeInsets.all(16),
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(20),
-            border: Border.all(color: borderColor, width: 2.5),
-          ),
-          child: Row(
-            children: [
-              _buildCircle(isPicked, pickedIndex + 1, tt),
-              const SizedBox(width: 16),
-              Expanded(
-                child: Text(
-                  option.text,
-                  style: TextStyle(
-                    fontSize: 22,
-                    fontWeight: FontWeight.w600,
-                    color: tt.text,
-                  ),
-                ),
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
-
-    if (widget.result != null && !isPicked) {
-      card = Opacity(opacity: 0.5, child: card);
-    }
-
-    return card
-        .animate()
-        .fadeIn(delay: (index * 80).ms, duration: 300.ms)
-        .slideY(begin: 0.15, end: 0, duration: 300.ms);
   }
 
   @override
   Widget build(BuildContext context) {
     final tt = context.tt;
-    final canReset =
-        _picked.isNotEmpty && !widget.busy && widget.result == null;
-    final canSubmit = _picked.length == _options.length &&
-        !widget.busy &&
-        widget.result == null;
+    final options = _s.interaction.options;
+    final byId = {for (final o in options) o.id: o};
+    final pictures = options.any((o) => (o.imageUrl ?? '').isNotEmpty);
+    final r = _s.result;
+    final ok = r != null && (r.matched == true || r.revealed);
+    final replay = r != null && !ok ? r.replaySceneIndexes.firstOrNull : null;
+    final phone = MediaQuery.sizeOf(context).width < 700;
 
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        if (widget.result == null) ...[
-          Text(
-            'Chạm lần lượt từ đầu đến cuối câu chuyện',
-            textAlign: TextAlign.center,
-            style: TextStyle(
-              fontSize: 20,
-              fontWeight: FontWeight.w600,
-              color: tt.muted,
+    return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+      KidSlotBoard(
+        state: _slots,
+        pool: [for (final o in options) o.id],
+        enabled: !_s.busy && !_s.done,
+        columns: pictures ? options.length.clamp(1, 3) : 1,
+        slotMinHeight: pictures ? (phone ? 150 : 200) : 72,
+        slotTone: (_) => ok ? KidCardTone.ok : KidCardTone.idle,
+        onChanged: () => setState(() {}),
+        card: (id, tone) => KidChoiceCard(
+          label: byId[id]?.text ?? '',
+          imageUrl: byId[id]?.imageUrl,
+          showImage: pictures,
+          imageHeight: phone ? 80 : 130,
+          labelStyle: phone ? KidStageText.card(tt).copyWith(fontSize: 16) : null,
+          tone: tone,
+        ),
+      ),
+      const SizedBox(height: 16),
+      if (!_s.done)
+        Wrap(spacing: 12, runSpacing: 12, alignment: WrapAlignment.center, children: [
+          if (replay != null)
+            KidBtn3D(
+              label: 'Nghe lại cảnh ${replay + 1}', icon: Icons.replay_rounded, color: tt.sky,
+              onPressed: () => widget.onReplayScene(replay),
             ),
+          KidBtn3D(
+            label: 'Xong', icon: Icons.check_rounded, color: tt.primary,
+            onPressed: _slots.full && !_s.busy ? _send : null,
           ),
-          const SizedBox(height: 16),
-        ],
-        for (int i = 0; i < _options.length; i++) ...[
-          if (i > 0) const SizedBox(height: 12),
-          _buildItem(i, _options[i], tt),
-        ],
-        if (widget.result == null) ...[
-          const SizedBox(height: 20),
-          Row(
-            children: [
-              Expanded(
-                child: SizedBox(
-                  height: 64,
-                  child: TtButton(
-                    label: 'Xếp lại',
-                    icon: Icons.refresh_rounded,
-                    variant: TtButtonVariant.secondary,
-                    expanded: true,
-                    onPressed: canReset ? () => setState(_picked.clear) : null,
-                  ),
-                ),
-              ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: SizedBox(
-                  height: 64,
-                  child: TtButton(
-                    label: 'Xong',
-                    icon: Icons.check_rounded,
-                    variant: TtButtonVariant.primary,
-                    expanded: true,
-                    isLoading: widget.busy,
-                    onPressed: canSubmit
-                        ? () => widget.onSubmit(List.of(_picked))
-                        : null,
-                  ),
-                ),
-              ),
-            ],
-          ),
-        ],
-      ],
-    );
+        ]),
+    ]);
   }
 }

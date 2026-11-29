@@ -105,11 +105,9 @@ class _Reading implements KidReadingRepository {
   @override
   Future<ListeningAttemptResult> attemptInteraction(
     String sessionId,
-    int interactionId, {
-    int? optionId,
-    String? answer,
-    List<int>? orderedOptionIds,
-  }) => throw UnimplementedError();
+    int interactionId,
+    ListeningAttemptRequest request,
+  ) => throw UnimplementedError();
 
   @override
   Future<ReadAloudResult> readAloud(
@@ -123,6 +121,7 @@ class _Reading implements KidReadingRepository {
     String sessionId,
     int interactionId, {
     required String filePath,
+    int? lineId,
   }) => throw UnimplementedError();
 
   @override

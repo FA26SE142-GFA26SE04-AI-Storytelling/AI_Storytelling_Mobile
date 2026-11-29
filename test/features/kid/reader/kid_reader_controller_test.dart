@@ -164,11 +164,9 @@ class FakeKidReadingRepository implements KidReadingRepository {
   @override
   Future<ListeningAttemptResult> attemptInteraction(
     String sessionId,
-    int interactionId, {
-    int? optionId,
-    String? answer,
-    List<int>? orderedOptionIds,
-  }) => throw UnimplementedError();
+    int interactionId,
+    ListeningAttemptRequest request,
+  ) => throw UnimplementedError();
 
   @override
   Future<ReadAloudResult> readAloud(
@@ -178,10 +176,26 @@ class FakeKidReadingRepository implements KidReadingRepository {
   }) => throw UnimplementedError();
 
   @override
+  Future<void> saveListeningSteps(
+    String sessionId,
+    int interactionId, {
+    required String sound,
+    required String trace,
+  }) => throw UnimplementedError();
+
+  @override
+  Future<void> freeAnswer(
+    String sessionId,
+    int interactionId, {
+    required String filePath,
+  }) => throw UnimplementedError();
+
+  @override
   Future<ReadAloudResult> readAloudPractice(
     String sessionId,
     int interactionId, {
     required String filePath,
+    int? lineId,
   }) => throw UnimplementedError();
 
   @override

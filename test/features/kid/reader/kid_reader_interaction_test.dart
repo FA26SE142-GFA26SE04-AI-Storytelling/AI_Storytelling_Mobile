@@ -51,18 +51,16 @@ class FakeKidReadingRepository implements KidReadingRepository {
   @override
   Future<ListeningAttemptResult> attemptInteraction(
     String sessionId,
-    int interactionId, {
-    int? optionId,
-    String? answer,
-    List<int>? orderedOptionIds,
-  }) async {
+    int interactionId,
+    ListeningAttemptRequest request,
+  ) async {
     attemptCalls.add(
       AttemptInteractionCall(
         sessionId: sessionId,
         interactionId: interactionId,
-        optionId: optionId,
-        answer: answer,
-        orderedOptionIds: orderedOptionIds,
+        optionId: request.optionId,
+        answer: request.answer,
+        orderedOptionIds: request.orderedOptionIds,
       ),
     );
     return attemptResult ??
@@ -155,7 +153,7 @@ void main() {
 
         final result = await controller.attemptInteraction(
           interactionId: 7,
-          optionId: 3,
+          request: const ListeningAttemptRequest(optionId: 3),
         );
 
         expect(result, equals(expectedResult));

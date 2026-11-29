@@ -4,6 +4,7 @@ part 'child_interaction_dto.freezed.dart';
 part 'child_interaction_dto.g.dart';
 
 /// Thẻ đáp án của tương tác lúc nghe (Backend không trả đáp án đúng).
+/// Dùng cho options, reasons, cards, editSentences, outcomes.
 @freezed
 abstract class InteractionOption with _$InteractionOption {
   const factory InteractionOption({
@@ -19,7 +20,113 @@ abstract class InteractionOption with _$InteractionOption {
       _$InteractionOptionFromJson(json);
 }
 
-/// Tương tác hiện khi nghe hết cảnh. type: Checkpoint, RolePlay, FillBlank, EventOrdering, PicturePrediction.
+/// Thẻ chỉ có chữ + tiếng: statements (TrueFalse), wordCards (SentenceBuilder), effects/causes (CauseEffect).
+@freezed
+abstract class InteractionCard with _$InteractionCard {
+  const factory InteractionCard({
+    required int id,
+    @Default('') String text,
+    String? audioUrl,
+  }) = _InteractionCard;
+
+  factory InteractionCard.fromJson(Map<String, dynamic> json) =>
+      _$InteractionCardFromJson(json);
+}
+
+/// Vật có tên + hình: actionItems/actionTarget (FollowAction), nodes (RelationshipMap).
+@freezed
+abstract class InteractionActionItem with _$InteractionActionItem {
+  const factory InteractionActionItem({
+    required int id,
+    @Default('') String name,
+    String? imageUrl,
+    String? audioUrl,
+  }) = _InteractionActionItem;
+
+  factory InteractionActionItem.fromJson(Map<String, dynamic> json) =>
+      _$InteractionActionItemFromJson(json);
+}
+
+/// WhoSaidIt: nhân vật có thể đã nói câu thoại.
+@freezed
+abstract class InteractionSpeaker with _$InteractionSpeaker {
+  const factory InteractionSpeaker({
+    required int id,
+    @Default('') String name,
+    String? imageUrl,
+    String? nameAudioUrl,
+  }) = _InteractionSpeaker;
+
+  factory InteractionSpeaker.fromJson(Map<String, dynamic> json) =>
+      _$InteractionSpeakerFromJson(json);
+}
+
+/// CharacterLetter: một chữ để chọn, kèm audio âm của chữ.
+@freezed
+abstract class InteractionLetterOption with _$InteractionLetterOption {
+  const factory InteractionLetterOption({
+    required int id,
+    @Default('') String text,
+    String? soundAudioUrl,
+  }) = _InteractionLetterOption;
+
+  factory InteractionLetterOption.fromJson(Map<String, dynamic> json) =>
+      _$InteractionLetterOptionFromJson(json);
+}
+
+/// AlternateReading: một lượt thoại; wordTimings cùng định dạng wordTimingsJson của đoạn truyện.
+@freezed
+abstract class InteractionLine with _$InteractionLine {
+  const factory InteractionLine({
+    required int id,
+    @Default('') String speaker,
+    @Default('') String text,
+    String? audioUrl,
+    String? wordTimings,
+  }) = _InteractionLine;
+
+  factory InteractionLine.fromJson(Map<String, dynamic> json) =>
+      _$InteractionLineFromJson(json);
+}
+
+/// CharacterTrial: nhận định bé chọn (code gửi lên: reasonable, notYet, couldBeBetter).
+@freezed
+abstract class InteractionVerdict with _$InteractionVerdict {
+  const factory InteractionVerdict({
+    @Default('') String code,
+    @Default('') String label,
+  }) = _InteractionVerdict;
+
+  factory InteractionVerdict.fromJson(Map<String, dynamic> json) =>
+      _$InteractionVerdictFromJson(json);
+}
+
+/// FindWrongDetail: một câu trong phần kể lại.
+@freezed
+abstract class InteractionRetoldSentence with _$InteractionRetoldSentence {
+  const factory InteractionRetoldSentence({
+    required int index,
+    @Default('') String text,
+  }) = _InteractionRetoldSentence;
+
+  factory InteractionRetoldSentence.fromJson(Map<String, dynamic> json) =>
+      _$InteractionRetoldSentenceFromJson(json);
+}
+
+/// RelationshipMap: đường nối có hướng from → to.
+@freezed
+abstract class InteractionMapEdge with _$InteractionMapEdge {
+  const factory InteractionMapEdge({
+    required int index,
+    required int fromNodeId,
+    required int toNodeId,
+  }) = _InteractionMapEdge;
+
+  factory InteractionMapEdge.fromJson(Map<String, dynamic> json) =>
+      _$InteractionMapEdgeFromJson(json);
+}
+
+/// Tương tác hiện khi nghe hết cảnh. Mỗi tuổi 6–9 một bộ 5 loại; trường của loại khác vắng hoặc null.
 @freezed
 abstract class ReadingInteraction with _$ReadingInteraction {
   const factory ReadingInteraction({
@@ -27,7 +134,13 @@ abstract class ReadingInteraction with _$ReadingInteraction {
     @Default('') String type,
     String? kind,
     String? prompt,
+    String? instruction,
+    int? targetAge,
+    @Default(1) int maxChoices,
+    @Default(true) bool graded,
+    int? maxVoiceRetries,
     String? characterName,
+    String? characterImageUrl,
     String? modelSentence,
     String? modelAudioUrl,
     String? maskedSentence,
@@ -35,14 +148,196 @@ abstract class ReadingInteraction with _$ReadingInteraction {
     String? waitFeedback,
     int? revealSceneIndex,
     @Default(<String, String>{}) Map<String, String> audioUrls,
+    @Default(<String, String>{}) Map<String, String> audioWordTimings,
     @Default(<InteractionOption>[]) List<InteractionOption> options,
+    // CharacterLetter
+    String? maskedName,
+    List<String?>? nameUnits,
+    List<InteractionLetterOption>? letterOptions,
+    // WhoSaidIt
+    String? speakerLine,
+    List<InteractionSpeaker>? speakers,
+    // PictureSearch
+    String? searchImageUrl,
+    String? searchTarget,
+    // TrueFalse
+    List<InteractionCard>? statements,
+    // FollowAction
+    List<InteractionActionItem>? actionItems,
+    InteractionActionItem? actionTarget,
+    // SentenceBuilder
+    List<InteractionCard>? wordCards,
+    int? slotCount,
+    // AlternateReading
+    List<String>? characters,
+    List<InteractionLine>? lines,
+    // InferenceQuestion, StoryEditor
+    String? passage,
+    // CauseEffect
+    List<InteractionCard>? effects,
+    List<InteractionCard>? causes,
+    // SceneTitle, ThoughtBubble
+    String? sceneImageUrl,
+    // CharacterTrial
+    String? situation,
+    List<InteractionVerdict>? verdicts,
+    List<InteractionOption>? reasons,
+    // FindWrongDetail
+    List<InteractionRetoldSentence>? retoldSentences,
+    // RelationshipMap
+    List<InteractionActionItem>? nodes,
+    List<InteractionMapEdge>? edges,
+    List<InteractionOption>? cards,
+    // StoryEditor
+    List<InteractionOption>? editSentences,
+    int? keepLimit,
+    // WhatIf
+    String? question,
+    List<InteractionOption>? outcomes,
+    // CharacterTrial, WhatIf
+    @Default(false) bool allowsFreeAnswer,
+    int? freeAnswerMaxLength,
   }) = _ReadingInteraction;
 
   factory ReadingInteraction.fromJson(Map<String, dynamic> json) =>
       _$ReadingInteractionFromJson(json);
 }
 
-/// Kết quả Backend trả sau khi bé trả lời một tương tác.
+/// RelationshipMap: thẻ quan hệ bé thả vào đường nối [edgeIndex].
+class InteractionPlacement {
+  const InteractionPlacement({required this.edgeIndex, required this.cardOptionId});
+  final int edgeIndex;
+  final int cardOptionId;
+  Map<String, dynamic> toJson() => {'edgeIndex': edgeIndex, 'cardOptionId': cardOptionId};
+}
+
+/// Câu trả lời gửi Backend; chỉ điền trường của đúng loại (xem ListeningAttemptRequest của web).
+/// optionId: Checkpoint, PicturePrediction, CharacterLetter, WhoSaidIt, InferenceQuestion, SceneTitle, ThoughtBubble, WhatIf, FindWrongDetail;
+/// answer: FillBlank; orderedOptionIds: EventOrdering, SentenceBuilder; x,y: PictureSearch; optionId + truth: TrueFalse;
+/// optionId + targetOptionId: FollowAction, CauseEffect; speaker: AlternateReading; verdict + reasonOptionId|freeText|freeVoice: CharacterTrial;
+/// sentenceIndex + optionId: FindWrongDetail; keptOptionIds: StoryEditor; placements: RelationshipMap. RolePlay: rỗng.
+class ListeningAttemptRequest {
+  const ListeningAttemptRequest({
+    this.optionId,
+    this.answer,
+    this.orderedOptionIds,
+    this.x,
+    this.y,
+    this.truth,
+    this.targetOptionId,
+    this.speaker,
+    this.verdict,
+    this.reasonOptionId,
+    this.freeText,
+    this.freeVoice = false,
+    this.sentenceIndex,
+    this.keptOptionIds,
+    this.placements,
+  });
+
+  final int? optionId;
+  final String? answer;
+  final List<int>? orderedOptionIds;
+  final double? x;
+  final double? y;
+  final bool? truth;
+  final int? targetOptionId;
+  final String? speaker;
+  final String? verdict;
+  final int? reasonOptionId;
+  final String? freeText;
+  final bool freeVoice;
+  final int? sentenceIndex;
+  final List<int>? keptOptionIds;
+  final List<InteractionPlacement>? placements;
+
+  Map<String, dynamic> toJson() => {
+    'optionId': ?optionId,
+    'answer': ?answer,
+    'orderedOptionIds': ?orderedOptionIds,
+    'x': ?x,
+    'y': ?y,
+    'truth': ?truth,
+    'targetOptionId': ?targetOptionId,
+    'speaker': ?speaker,
+    'verdict': ?verdict,
+    'reasonOptionId': ?reasonOptionId,
+    'freeText': ?freeText,
+    if (freeVoice) 'freeVoice': true,
+    'sentenceIndex': ?sentenceIndex,
+    'keptOptionIds': ?keptOptionIds,
+    if (placements != null) 'placements': [for (final p in placements!) p.toJson()],
+  };
+}
+
+/// Khung 0–1 theo tranh (góc trái-trên x,y; rộng w, cao h).
+@freezed
+abstract class ListeningHotspot with _$ListeningHotspot {
+  const factory ListeningHotspot({
+    @Default(0) double x,
+    @Default(0) double y,
+    @Default(0) double w,
+    @Default(0) double h,
+  }) = _ListeningHotspot;
+
+  factory ListeningHotspot.fromJson(Map<String, dynamic> json) =>
+      _$ListeningHotspotFromJson(json);
+}
+
+/// InferenceQuestion: vị trí manh mối [start, end) trong passage; FindWrongDetail: đoạn gốc.
+@freezed
+abstract class ListeningClueSpan with _$ListeningClueSpan {
+  const factory ListeningClueSpan({
+    @Default(0) int start,
+    @Default(0) int end,
+  }) = _ListeningClueSpan;
+
+  factory ListeningClueSpan.fromJson(Map<String, dynamic> json) =>
+      _$ListeningClueSpanFromJson(json);
+}
+
+/// CauseEffect: câu "Vì … nên …" của một thẻ kết quả.
+@freezed
+abstract class ListeningChainSentence with _$ListeningChainSentence {
+  const factory ListeningChainSentence({
+    required int effectOptionId,
+    @Default('') String text,
+    String? audioUrl,
+  }) = _ListeningChainSentence;
+
+  factory ListeningChainSentence.fromJson(Map<String, dynamic> json) =>
+      _$ListeningChainSentenceFromJson(json);
+}
+
+/// RelationshipMap: kết quả từng đường nối.
+@freezed
+abstract class ListeningEdgeResult with _$ListeningEdgeResult {
+  const factory ListeningEdgeResult({
+    required int edgeIndex,
+    @Default(false) bool matched,
+    String? explanation,
+    String? explanationAudioUrl,
+    int? acceptedCardOptionId,
+  }) = _ListeningEdgeResult;
+
+  factory ListeningEdgeResult.fromJson(Map<String, dynamic> json) =>
+      _$ListeningEdgeResultFromJson(json);
+}
+
+/// StoryEditor: vì sao câu này quan trọng.
+@freezed
+abstract class ListeningEditorExplanation with _$ListeningEditorExplanation {
+  const factory ListeningEditorExplanation({
+    required int optionId,
+    @Default('') String text,
+    String? audioUrl,
+  }) = _ListeningEditorExplanation;
+
+  factory ListeningEditorExplanation.fromJson(Map<String, dynamic> json) =>
+      _$ListeningEditorExplanationFromJson(json);
+}
+
+/// Kết quả Backend trả sau khi bé trả lời một tương tác. Không có chữ "sai", không có điểm.
 @freezed
 abstract class ListeningAttemptResult with _$ListeningAttemptResult {
   const factory ListeningAttemptResult({
@@ -55,6 +350,39 @@ abstract class ListeningAttemptResult with _$ListeningAttemptResult {
     @Default(<int>[]) List<int> replaySceneIndexes,
     @Default(false) bool revealed,
     List<int>? correctOrderOptionIds,
+    /// true: chưa đúng và còn được thử lại; false: đã xong.
+    @Default(false) bool canRetry,
+    /// TrueFalse: xong cả 2 câu; CauseEffect: xong cả 3 thẻ; tuổi 7: xong tương tác.
+    @Default(false) bool completed,
+    int? optionId,
+    int? correctOptionId,
+    ListeningHotspot? revealHotspot,
+    String? revealImageUrl,
+    bool? correctTruth,
+    String? sentenceAudioUrl,
+    String? sentenceWordTimings,
+    // Tuổi 8
+    String? speaker,
+    List<ListeningClueSpan>? clueSpans,
+    String? explanation,
+    String? explanationAudioUrl,
+    String? revealEmotion,
+    int? matchedCauseOptionId,
+    List<ListeningChainSentence>? chainSentences,
+    // Tuổi 9
+    String? positive,
+    String? limitation,
+    String? positiveAudioUrl,
+    String? limitationAudioUrl,
+    bool? sentenceCorrect,
+    int? correctSentenceIndex,
+    ListeningClueSpan? sourceSpan,
+    bool? tooLong,
+    List<int>? missingMainOptionIds,
+    List<int>? modelKeptOptionIds,
+    List<String>? modelSentenceAudioUrls,
+    List<ListeningEditorExplanation>? explanations,
+    List<ListeningEdgeResult>? edgeResults,
   }) = _ListeningAttemptResult;
 
   factory ListeningAttemptResult.fromJson(Map<String, dynamic> json) =>

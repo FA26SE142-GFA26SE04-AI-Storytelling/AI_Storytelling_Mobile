@@ -2,185 +2,99 @@ import 'package:flutter/material.dart';
 import 'package:flutter_animate/flutter_animate.dart';
 
 import '../../../core/theme/tt_colors.dart';
-import '../../../core/widgets/tt_button.dart';
+import '../../../core/widgets/kid_panel.dart';
 import '../../../core/widgets/tt_text_field.dart';
 import '../../../models/child_interaction_dto.dart';
+import 'kid_stage.dart';
+import 'kid_stage_widgets.dart';
 
+/// FillBlank (truyện cũ): nghe câu rồi gõ chữ còn thiếu.
 class KidInteractionFillBlankBody extends StatefulWidget {
-  const KidInteractionFillBlankBody({
-    super.key,
-    required this.interaction,
-    required this.busy,
-    required this.result,
-    required this.onSubmit,
-    required this.onPlayAudio,
-  });
-
-  final ReadingInteraction interaction;
-  final bool busy;
-  final ListeningAttemptResult? result;
-  final void Function(String text) onSubmit;
-  final void Function(String url) onPlayAudio;
+  const KidInteractionFillBlankBody({super.key, required this.stage});
+  final KidStage stage;
 
   @override
-  State<KidInteractionFillBlankBody> createState() =>
-      _KidInteractionFillBlankBodyState();
+  State<KidInteractionFillBlankBody> createState() => _KidInteractionFillBlankBodyState();
 }
 
-class _KidInteractionFillBlankBodyState
-    extends State<KidInteractionFillBlankBody> {
-  late final TextEditingController _controller;
+class _KidInteractionFillBlankBodyState extends State<KidInteractionFillBlankBody> {
+  final _controller = TextEditingController();
+
+  KidStage get _s => widget.stage;
 
   @override
   void initState() {
     super.initState();
-    _controller = TextEditingController();
-    _controller.addListener(_onTextChanged);
-  }
-
-  void _onTextChanged() {
-    if (_controller.text.length > 100) {
-      _controller.text = _controller.text.substring(0, 100);
-      _controller.selection = const TextSelection.collapsed(offset: 100);
-    }
-    setState(() {});
+    _controller.addListener(() => setState(() {}));
   }
 
   @override
   void dispose() {
-    _controller.removeListener(_onTextChanged);
     _controller.dispose();
     super.dispose();
+  }
+
+  void _send() {
+    final raw = _controller.text.trim();
+    final text = raw.length > 100 ? raw.substring(0, 100) : raw;
+    if (text.isEmpty || _s.busy || _s.result != null) return;
+    _s.submit(ListeningAttemptRequest(answer: text));
   }
 
   @override
   Widget build(BuildContext context) {
     final tt = context.tt;
-    final maskedSentence = widget.interaction.maskedSentence?.trim() ?? '';
-    final hint = widget.interaction.hint?.trim() ?? '';
-    // Backend đọc nguyên câu ngắn (audioUrls['text']) để bé nghe lại rồi điền.
-    final sentenceAudio = widget.interaction.audioUrls['text'];
-    final canSubmit = _controller.text.trim().isNotEmpty &&
-        !widget.busy &&
-        widget.result == null;
+    final it = _s.interaction;
+    final masked = it.maskedSentence?.trim() ?? '';
+    final hint = it.hint?.trim() ?? '';
+    final audio = _s.urls['text'];
+    final r = _s.result;
+    final suggested = r?.suggestedAnswer?.trim() ?? '';
+    final canSend = _controller.text.trim().isNotEmpty && !_s.busy && r == null;
 
-    final Color borderColor;
-    if (widget.result != null) {
-      if (widget.result!.matched == true) {
-        borderColor = tt.okInk;
-      } else if (widget.result!.matched == false) {
-        borderColor = tt.danger;
-      } else {
-        borderColor = tt.gold;
-      }
-    } else {
-      borderColor = tt.line2;
-    }
-
-    final fieldTheme = Theme.of(context).copyWith(
-      textTheme: Theme.of(context).textTheme.copyWith(
-            bodyLarge:
-                (Theme.of(context).textTheme.bodyLarge ?? const TextStyle())
-                    .copyWith(fontSize: 24),
-          ),
-      extensions: [
-        tt.copyWith(
-          line2: borderColor,
-          primary: borderColor,
-        ),
-      ],
-    );
-
-    return SingleChildScrollView(
-      padding: const EdgeInsets.symmetric(horizontal: 20),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          if (maskedSentence.isNotEmpty) ...[
-            Text(
-              maskedSentence,
-              textAlign: TextAlign.center,
-              style: TextStyle(
-                fontSize: 26,
-                fontWeight: FontWeight.w700,
-                color: tt.text,
-              ),
-            )
-                .animate()
-                .fadeIn(duration: const Duration(milliseconds: 300))
-                .slideY(begin: 0.1, end: 0),
-            const SizedBox(height: 20),
-          ],
-          if (sentenceAudio != null && sentenceAudio.isNotEmpty) ...[
-            SizedBox(
-              height: 64,
-              width: double.infinity,
-              child: TtButton(
-                label: 'Nghe câu',
-                icon: Icons.volume_up_rounded,
-                variant: TtButtonVariant.secondary,
-                expanded: true,
-                onPressed: () => widget.onPlayAudio(sentenceAudio),
-              ),
+    return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+      KidPanel(
+        borderColor: r?.matched == true ? tt.okInk : tt.gold,
+        child: Column(mainAxisSize: MainAxisSize.min, children: [
+          if (masked.isNotEmpty)
+            KidKaraokeText(
+              text: masked, active: _s.playingKey == 'text', position: _s.position,
+              timings: null,
             ),
-            const SizedBox(height: 20),
+          if (audio != null && audio.isNotEmpty) ...[
+            const SizedBox(height: 12),
+            KidBtn3D(label: 'Nghe câu', icon: Icons.volume_up_rounded, color: tt.sky, onPressed: () => _s.playUrl(audio, 'text')),
           ],
           if (hint.isNotEmpty) ...[
-            Row(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                Icon(
-                  Icons.lightbulb_rounded,
-                  size: 24,
-                  color: tt.goldDeep,
-                ),
-                const SizedBox(width: 8),
-                Flexible(
-                  child: Text(
-                    hint,
-                    textAlign: TextAlign.center,
-                    style: TextStyle(
-                      fontSize: 20,
-                      color: tt.muted,
-                    ),
-                  ),
-                ),
-              ],
-            ),
-            const SizedBox(height: 20),
+            const SizedBox(height: 12),
+            Row(mainAxisAlignment: MainAxisAlignment.center, children: [
+              Icon(Icons.lightbulb_rounded, color: tt.goldDeep),
+              const SizedBox(width: 8),
+              Flexible(child: Text(hint, style: KidStageText.card(tt).copyWith(color: tt.muted))),
+            ]),
           ],
-          Theme(
-            data: fieldTheme,
-            child: TtTextField(
-              label: '',
-              controller: _controller,
-              autofocus: widget.result == null,
-              enabled: widget.result == null,
-              textInputAction: TextInputAction.done,
-              onSubmitted: canSubmit
-                  ? (_) => widget.onSubmit(_controller.text.trim())
-                  : null,
-            ),
-          ),
-          if (widget.result == null) ...[
-            const SizedBox(height: 20),
-            SizedBox(
-              height: 64,
-              width: double.infinity,
-              child: TtButton(
-                label: 'Xong',
-                icon: Icons.check_rounded,
-                variant: TtButtonVariant.primary,
-                expanded: true,
-                isLoading: widget.busy,
-                onPressed: canSubmit
-                    ? () => widget.onSubmit(_controller.text.trim())
-                    : null,
-              ),
-            ),
-          ],
-        ],
+        ]),
+      ).animate().fadeIn(duration: 300.ms),
+      const SizedBox(height: 16),
+      TtTextField(
+        label: '',
+        controller: _controller,
+        autofocus: r == null,
+        enabled: r == null,
+        textInputAction: TextInputAction.done,
+        onSubmitted: (_) => _send(),
       ),
-    );
+      if (suggested.isNotEmpty) ...[
+        const SizedBox(height: 12),
+        Text('Chữ cần điền là: $suggested', textAlign: TextAlign.center, style: KidStageText.card(tt).copyWith(color: tt.goldDeep)),
+      ],
+      if (r == null) ...[
+        const SizedBox(height: 16),
+        KidBtn3D(
+          label: 'Xong', icon: Icons.check_rounded, color: tt.primary, expand: true,
+          onPressed: canSend ? _send : null,
+        ),
+      ],
+    ]);
   }
 }

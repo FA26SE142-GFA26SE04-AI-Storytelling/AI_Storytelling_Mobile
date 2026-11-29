@@ -69,11 +69,9 @@ class _FakeRepo extends Fake implements KidReadingRepository {
   @override
   Future<ListeningAttemptResult> attemptInteraction(
     String sessionId,
-    int interactionId, {
-    int? optionId,
-    String? answer,
-    List<int>? orderedOptionIds,
-  }) async {
+    int interactionId,
+    ListeningAttemptRequest request,
+  ) async {
     return const ListeningAttemptResult(
       interactionId: 5,
       type: 'FillBlank',
@@ -285,8 +283,8 @@ void main() {
       await _pumpFrames(tester);
 
       // Bấm 'Đọc tiếp' trong feedback bar
-      expect(find.text('Đọc tiếp'), findsOneWidget);
-      await tester.tap(find.text('Đọc tiếp'));
+      expect(find.text('ĐỌC TIẾP'), findsOneWidget);
+      await tester.tap(find.text('ĐỌC TIẾP'));
       await tester.pump(const Duration(milliseconds: 500));
       await _pumpFrames(tester);
       await tester.pump(const Duration(milliseconds: 500));
@@ -340,7 +338,7 @@ void main() {
       expect(find.byType(KidInteractionScreen), findsOneWidget);
 
       // Bấm Icons.close_rounded (tooltip 'Để sau')
-      await tester.tap(find.byIcon(Icons.close_rounded));
+      await tester.tap(find.byTooltip('Để sau'));
       await tester.pump(const Duration(milliseconds: 500));
       await _pumpFrames(tester);
       await tester.pump(const Duration(milliseconds: 500));

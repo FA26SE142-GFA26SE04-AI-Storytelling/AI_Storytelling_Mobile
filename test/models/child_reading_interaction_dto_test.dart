@@ -146,5 +146,89 @@ void main() {
       expect(content.readAloudPractice!.text, 'Mèo ngồi trên thảm.');
       expect(content.readAloudPractice!.praiseFeedback, 'Cố lên nhé!');
     });
+
+    test('ReadingInteraction.fromJson đủ trường tuổi 6–9 (theo ReadingInteractionDto)', () {
+      final it = ReadingInteraction.fromJson({
+        'id': 1, 'type': 'CharacterLetter', 'kind': null, 'targetAge': 6, 'maxChoices': 2, 'graded': true,
+        'maxVoiceRetries': 2, 'instruction': 'Chọn chữ', 'characterImageUrl': 'c.png',
+        'maskedName': 'T_ỏ', 'nameUnits': ['T', null, 'ỏ'],
+        'letterOptions': [{'id': 41, 'text': 'h', 'soundAudioUrl': 'h.mp3'}],
+        'speakerLine': 'Tớ đói', 'speakers': [{'id': 5, 'name': 'Thỏ', 'imageUrl': null, 'nameAudioUrl': 'n.mp3'}],
+        'searchImageUrl': 's.png', 'searchTarget': 'cái nón',
+        'statements': [{'id': 7, 'text': 'Thỏ đội nón', 'audioUrl': null}],
+        'actionItems': [{'id': 8, 'name': 'Nón', 'imageUrl': 'n.png', 'audioUrl': null}],
+        'actionTarget': {'id': 9, 'name': 'Giỏ'},
+        'wordCards': [{'id': 10, 'text': 'con thỏ'}], 'slotCount': 4,
+        'characters': ['Thỏ', 'Gấu'],
+        'lines': [{'id': 11, 'speaker': 'Thỏ', 'text': 'Chào', 'audioUrl': 'l.mp3', 'wordTimings': '[]'}],
+        'passage': 'Đoạn', 'effects': [{'id': 12, 'text': 'Thỏ trốn'}], 'causes': [{'id': 13, 'text': 'Sói đến'}],
+        'sceneImageUrl': 'sc.png', 'situation': 'Thỏ quyết định',
+        'verdicts': [{'code': 'reasonable', 'label': 'Hợp lý'}],
+        'reasons': [{'id': 14, 'text': 'Vì...'}],
+        'retoldSentences': [{'index': 0, 'text': 'Câu 1'}],
+        'nodes': [{'id': 15, 'name': 'Thỏ', 'imageUrl': null, 'audioUrl': null}],
+        'edges': [{'index': 0, 'fromNodeId': 15, 'toNodeId': 16}],
+        'cards': [{'id': 17, 'text': 'giúp đỡ'}], 'editSentences': [{'id': 18, 'text': 'Câu'}], 'keepLimit': 3,
+        'question': 'Nếu...?', 'outcomes': [{'id': 19, 'text': 'Thì...'}],
+        'allowsFreeAnswer': true, 'freeAnswerMaxLength': 100,
+        'audioUrls': {'name': 'name.mp3'}, 'audioWordTimings': {'name': '[{"word":"Thỏ","start":0}]'},
+        'options': [],
+      });
+      expect(it.nameUnits, ['T', null, 'ỏ']);
+      expect(it.letterOptions!.single.soundAudioUrl, 'h.mp3');
+      expect(it.speakers!.single.nameAudioUrl, 'n.mp3');
+      expect(it.statements!.single.text, 'Thỏ đội nón');
+      expect(it.actionTarget!.name, 'Giỏ');
+      expect(it.wordCards!.single.text, 'con thỏ');
+      expect(it.lines!.single.wordTimings, '[]');
+      expect(it.verdicts!.single.code, 'reasonable');
+      expect(it.edges!.single.toNodeId, 16);
+      expect(it.audioWordTimings['name'], contains('Thỏ'));
+      expect(it.allowsFreeAnswer, isTrue);
+      expect(it.maxChoices, 2);
+    });
+
+    test('ReadingInteraction thiếu trường mới: giá trị mặc định an toàn (Backend cũ)', () {
+      final it = ReadingInteraction.fromJson({'id': 1, 'type': 'Checkpoint'});
+      expect(it.maxChoices, 1);
+      expect(it.graded, isTrue);
+      expect(it.audioWordTimings, isEmpty);
+      expect(it.statements, isNull);
+    });
+
+    test('ListeningAttemptResult.fromJson trường tuổi 7–9', () {
+      final r = ListeningAttemptResult.fromJson({
+        'interactionId': 6, 'type': 'PictureSearch', 'matched': false, 'canRetry': false, 'revealed': true,
+        'completed': true, 'optionId': 3, 'correctOptionId': 4, 'correctTruth': false,
+        'revealHotspot': {'x': 0.1, 'y': 0.2, 'w': 0.3, 'h': 0.4}, 'revealImageUrl': 'r.png',
+        'sentenceAudioUrl': 's.mp3', 'sentenceWordTimings': '[]',
+        'clueSpans': [{'start': 1, 'end': 4}], 'chainSentences': [{'effectOptionId': 2, 'text': 'Vì… nên…'}],
+        'edgeResults': [{'edgeIndex': 0, 'matched': true, 'acceptedCardOptionId': 9}],
+        'explanations': [{'optionId': 1, 'text': 'Vì quan trọng'}],
+        'sourceSpan': {'start': 0, 'end': 5}, 'modelSentenceAudioUrls': ['a.mp3'],
+        'replaySceneIndexes': [],
+      });
+      expect(r.revealHotspot!.h, 0.4);
+      expect(r.completed, isTrue);
+      expect(r.correctTruth, isFalse);
+      expect(r.clueSpans!.single.end, 4);
+      expect(r.chainSentences!.single.effectOptionId, 2);
+      expect(r.edgeResults!.single.acceptedCardOptionId, 9);
+      expect(r.explanations!.single.text, 'Vì quan trọng');
+      expect(r.sourceSpan!.end, 5);
+    });
+
+    test('ListeningAttemptRequest.toJson chỉ gửi trường đã điền', () {
+      expect(const ListeningAttemptRequest().toJson(), isEmpty);
+      expect(const ListeningAttemptRequest(optionId: 3, truth: false).toJson(), {'optionId': 3, 'truth': false});
+      expect(const ListeningAttemptRequest(x: 0.5, y: 0.25).toJson(), {'x': 0.5, 'y': 0.25});
+      expect(
+        const ListeningAttemptRequest(
+          freeVoice: true, verdict: 'notYet',
+          placements: [InteractionPlacement(edgeIndex: 0, cardOptionId: 7)],
+        ).toJson(),
+        {'verdict': 'notYet', 'freeVoice': true, 'placements': [{'edgeIndex': 0, 'cardOptionId': 7}]},
+      );
+    });
   });
 }
