@@ -126,6 +126,45 @@ abstract class InteractionMapEdge with _$InteractionMapEdge {
       _$InteractionMapEdgeFromJson(json);
 }
 
+/// LogicPuzzle: một dữ kiện (đọc to, sáng chữ theo wordTimings).
+@freezed
+abstract class InteractionFact with _$InteractionFact {
+  const factory InteractionFact({
+    required int id,
+    @Default('') String text,
+    String? audioUrl,
+    String? wordTimings,
+  }) = _InteractionFact;
+
+  factory InteractionFact.fromJson(Map<String, dynamic> json) => _$InteractionFactFromJson(json);
+}
+
+/// ParallelTracks: sự kiện điền sẵn (có text/audio) hoặc ô trống (có slotKey "track:r:p", không có text).
+@freezed
+abstract class InteractionTrackEvent with _$InteractionTrackEvent {
+  const factory InteractionTrackEvent({
+    required int position,
+    String? slotKey,
+    String? text,
+    String? audioUrl,
+    String? wordTimings,
+  }) = _InteractionTrackEvent;
+
+  factory InteractionTrackEvent.fromJson(Map<String, dynamic> json) => _$InteractionTrackEventFromJson(json);
+}
+
+/// ParallelTracks: một hàng hành trình của nhân vật subjectOptionId (trong subjects).
+@freezed
+abstract class InteractionTrack with _$InteractionTrack {
+  const factory InteractionTrack({
+    required int row,
+    required int subjectOptionId,
+    @Default(<InteractionTrackEvent>[]) List<InteractionTrackEvent> events,
+  }) = _InteractionTrack;
+
+  factory InteractionTrack.fromJson(Map<String, dynamic> json) => _$InteractionTrackFromJson(json);
+}
+
 /// Tương tác hiện khi nghe hết cảnh. Mỗi tuổi 6–9 một bộ 5 loại; trường của loại khác vắng hoặc null.
 @freezed
 abstract class ReadingInteraction with _$ReadingInteraction {
@@ -197,6 +236,22 @@ abstract class ReadingInteraction with _$ReadingInteraction {
     // CharacterTrial, WhatIf
     @Default(false) bool allowsFreeAnswer,
     int? freeAnswerMaxLength,
+    // Tuổi 10 (mọi loại trừ LogicPuzzle gửi placements edgeIndex = 0 + slotKey)
+    List<InteractionFact>? facts,
+    /// CompareTable: A = subjects[0], B = subjects[1]; ParallelTracks: nhân vật đầu mỗi hàng.
+    List<InteractionActionItem>? subjects,
+    /// CompareTable: slotKey "column:1" (chỉ A), "column:2" (chung), "column:3" (chỉ B); xếp đủ mọi thẻ.
+    List<InteractionOption>? compareCards,
+    /// ProblemPlan: xếp N thẻ vào "slot:1".."slot:N", N thuộc allowedPlanLengths; planSlots = N lớn nhất.
+    List<InteractionOption>? planCards,
+    int? planSlots,
+    List<int>? allowedPlanLengths,
+    /// ConsequenceChain: sự kiện mở đầu + thẻ; xếp 3 thẻ vào "slot:1".."slot:3".
+    String? chainStart,
+    List<InteractionOption>? chainCards,
+    /// ParallelTracks: thẻ ở `cards`; ô gặp nhau là meetingSlot ("meet").
+    List<InteractionTrack>? tracks,
+    String? meetingSlot,
   }) = _ReadingInteraction;
 
   factory ReadingInteraction.fromJson(Map<String, dynamic> json) =>
@@ -205,10 +260,12 @@ abstract class ReadingInteraction with _$ReadingInteraction {
 
 /// RelationshipMap: thẻ quan hệ bé thả vào đường nối [edgeIndex].
 class InteractionPlacement {
-  const InteractionPlacement({required this.edgeIndex, required this.cardOptionId});
+  const InteractionPlacement({required this.edgeIndex, required this.cardOptionId, this.slotKey});
   final int edgeIndex;
   final int cardOptionId;
-  Map<String, dynamic> toJson() => {'edgeIndex': edgeIndex, 'cardOptionId': cardOptionId};
+  /// Tuổi 10: ô thả ("column:n", "slot:n", "track:r:p", "meet"); edgeIndex khi đó = 0.
+  final String? slotKey;
+  Map<String, dynamic> toJson() => {'edgeIndex': edgeIndex, 'cardOptionId': cardOptionId, 'slotKey': ?slotKey};
 }
 
 /// Câu trả lời gửi Backend; chỉ điền trường của đúng loại (xem ListeningAttemptRequest của web).
@@ -337,6 +394,68 @@ abstract class ListeningEditorExplanation with _$ListeningEditorExplanation {
       _$ListeningEditorExplanationFromJson(json);
 }
 
+/// Tuổi 10: ô/thẻ đã xếp (modelPlacements khi lộ đáp án).
+@freezed
+abstract class ListeningPlacement with _$ListeningPlacement {
+  const factory ListeningPlacement({
+    @Default(0) int edgeIndex,
+    required int cardOptionId,
+    String? slotKey,
+  }) = _ListeningPlacement;
+
+  factory ListeningPlacement.fromJson(Map<String, dynamic> json) => _$ListeningPlacementFromJson(json);
+}
+
+/// CompareTable: kết quả từng thẻ; correctColumn chỉ có khi lộ đáp án.
+@freezed
+abstract class ListeningCardResult with _$ListeningCardResult {
+  const factory ListeningCardResult({
+    required int cardOptionId,
+    @Default(false) bool matched,
+    String? feedback,
+    String? feedbackAudioUrl,
+    int? correctColumn,
+  }) = _ListeningCardResult;
+
+  factory ListeningCardResult.fromJson(Map<String, dynamic> json) => _$ListeningCardResultFromJson(json);
+}
+
+/// ConsequenceChain (linkResults), ParallelTracks (slotResults): kết quả từng ô.
+@freezed
+abstract class ListeningSlotResult with _$ListeningSlotResult {
+  const factory ListeningSlotResult({
+    @Default('') String slotKey,
+    required int cardOptionId,
+    @Default(false) bool matched,
+    String? feedback,
+    String? feedbackAudioUrl,
+  }) = _ListeningSlotResult;
+
+  factory ListeningSlotResult.fromJson(Map<String, dynamic> json) => _$ListeningSlotResultFromJson(json);
+}
+
+/// ProblemPlan: ưu điểm / hạn chế của một bước bé xếp.
+@freezed
+abstract class ListeningPlanStep with _$ListeningPlanStep {
+  const factory ListeningPlanStep({
+    required int optionId,
+    @Default('') String positive,
+    @Default('') String limitation,
+    String? positiveAudioUrl,
+    String? limitationAudioUrl,
+  }) = _ListeningPlanStep;
+
+  factory ListeningPlanStep.fromJson(Map<String, dynamic> json) => _$ListeningPlanStepFromJson(json);
+}
+
+/// ParallelTracks: mũi tên nối hai hàng.
+@freezed
+abstract class ListeningCrossLink with _$ListeningCrossLink {
+  const factory ListeningCrossLink({@Default(0) int fromRow, @Default(0) int toRow}) = _ListeningCrossLink;
+
+  factory ListeningCrossLink.fromJson(Map<String, dynamic> json) => _$ListeningCrossLinkFromJson(json);
+}
+
 /// Kết quả Backend trả sau khi bé trả lời một tương tác. Không có chữ "sai", không có điểm.
 @freezed
 abstract class ListeningAttemptResult with _$ListeningAttemptResult {
@@ -383,6 +502,22 @@ abstract class ListeningAttemptResult with _$ListeningAttemptResult {
     List<String>? modelSentenceAudioUrls,
     List<ListeningEditorExplanation>? explanations,
     List<ListeningEdgeResult>? edgeResults,
+    // Tuổi 10
+    List<int>? usedFactOptionIds,
+    List<ListeningCardResult>? cardResults,
+    bool? valid,
+    List<int>? infeasibleOptionIds,
+    int? firstDivergence,
+    List<ListeningPlanStep>? planSteps,
+    List<int>? modelPlanOptionIds,
+    List<ListeningSlotResult>? linkResults,
+    List<ListeningEditorExplanation>? distractorExplanations,
+    List<ListeningSlotResult>? slotResults,
+    String? crossExplanation,
+    String? crossExplanationAudioUrl,
+    List<ListeningCrossLink>? crossLinks,
+    /// Hết lượt: cách xếp mẫu.
+    List<ListeningPlacement>? modelPlacements,
   }) = _ListeningAttemptResult;
 
   factory ListeningAttemptResult.fromJson(Map<String, dynamic> json) =>

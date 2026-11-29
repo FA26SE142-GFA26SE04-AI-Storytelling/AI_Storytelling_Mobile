@@ -314,7 +314,7 @@ Widget kidReact(Widget child, {required bool? happy, int nonce = 0}) {
   final key = ValueKey('react-$nonce-$happy');
   return happy
       ? child.animate(key: key).moveY(begin: 0, end: -18, duration: 220.ms, curve: Curves.easeOut)
-          .then().moveY(begin: -18, end: 0, duration: 260.ms, curve: Curves.bounceOut)
+          .then().moveY(begin: 0, end: 18, duration: 260.ms, curve: Curves.bounceOut)
       : child.animate(key: key).shakeX(hz: 3, amount: 6, duration: 500.ms);
 }
 

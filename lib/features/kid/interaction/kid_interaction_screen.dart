@@ -6,20 +6,25 @@ import '../../../core/widgets/tt_toast.dart';
 import '../../../models/child_interaction_dto.dart';
 import '../reader/kid_reader_audio.dart';
 import 'kid_interaction_alternate_body.dart';
+import 'kid_interaction_chain_body.dart';
 import 'kid_interaction_cause_effect_body.dart';
 import 'kid_interaction_choice_body.dart';
+import 'kid_interaction_compare_body.dart';
 import 'kid_interaction_feedback_bar.dart';
 import 'kid_interaction_fillblank_body.dart';
 import 'kid_interaction_follow_action_body.dart';
 import 'kid_interaction_letter_body.dart';
 import 'kid_interaction_ordering_body.dart';
 import 'kid_interaction_picture_search_body.dart';
+import 'kid_interaction_plan_body.dart';
 import 'kid_interaction_prompt_area.dart';
+import 'kid_interaction_puzzle_body.dart';
 import 'kid_interaction_reasoning_body.dart';
 import 'kid_interaction_relationship_body.dart';
 import 'kid_interaction_roleplay_body.dart';
 import 'kid_interaction_sentence_body.dart';
 import 'kid_interaction_story_editor_body.dart';
+import 'kid_interaction_tracks_body.dart';
 import 'kid_interaction_trial_body.dart';
 import 'kid_interaction_true_false_body.dart';
 import 'kid_interaction_what_if_body.dart';
@@ -59,7 +64,7 @@ class KidInteractionScreen extends StatefulWidget {
 /// CharacterTrial/FindWrongDetail: prompt là tình huống / đoạn kể lại (hiện trong thân) nên đầu khung là hướng dẫn.
 (String text, String key) kidQuestionOf(ReadingInteraction it) {
   final candidates = switch (it.type) {
-    'CharacterTrial' || 'FindWrongDetail' => [(it.instruction, 'instruction')],
+    'CharacterTrial' || 'FindWrongDetail' || 'ProblemPlan' => [(it.instruction, 'instruction')],
     'WhatIf' => [(it.question, 'text'), (it.instruction, 'instruction')],
     _ => [(it.prompt, 'prompt'), (it.instruction, 'instruction')],
   };
@@ -82,6 +87,7 @@ List<(String, String?)> kidIntroAudio(ReadingInteraction it) {
     'RolePlay' => [instruction, prompt, ('text', it.modelAudioUrl ?? u['text'])],
     'TrueFalse' => [instruction, prompt, ('statement', it.statements?.firstOrNull?.audioUrl)],
     'Checkpoint' || 'PicturePrediction' => [instruction, prompt, for (final o in it.options) ('opt:${o.id}', o.audioUrl)],
+    'LogicPuzzle' => [instruction, prompt, for (final f in it.facts ?? const <InteractionFact>[]) ('fact_${f.id}', f.audioUrl)],
     _ => [instruction, prompt],
   };
 }
@@ -152,6 +158,11 @@ class _KidInteractionScreenState extends State<KidInteractionScreen> {
       'RelationshipMap' => KidInteractionRelationshipBody(stage: s),
       'StoryEditor' => KidInteractionStoryEditorBody(stage: s),
       'WhatIf' => KidInteractionWhatIfBody(stage: s),
+      'LogicPuzzle' => KidInteractionPuzzleBody(stage: s),
+      'CompareTable' => KidInteractionCompareBody(stage: s),
+      'ProblemPlan' => KidInteractionPlanBody(stage: s),
+      'ConsequenceChain' => KidInteractionChainBody(stage: s),
+      'ParallelTracks' => KidInteractionTracksBody(stage: s),
       _ => const SizedBox.shrink(),
     };
   }

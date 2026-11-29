@@ -142,6 +142,63 @@ Map<String, dynamic> _$InteractionMapEdgeToJson(_InteractionMapEdge instance) =>
       'toNodeId': instance.toNodeId,
     };
 
+_InteractionFact _$InteractionFactFromJson(Map<String, dynamic> json) =>
+    _InteractionFact(
+      id: (json['id'] as num).toInt(),
+      text: json['text'] as String? ?? '',
+      audioUrl: json['audioUrl'] as String?,
+      wordTimings: json['wordTimings'] as String?,
+    );
+
+Map<String, dynamic> _$InteractionFactToJson(_InteractionFact instance) =>
+    <String, dynamic>{
+      'id': instance.id,
+      'text': instance.text,
+      'audioUrl': instance.audioUrl,
+      'wordTimings': instance.wordTimings,
+    };
+
+_InteractionTrackEvent _$InteractionTrackEventFromJson(
+  Map<String, dynamic> json,
+) => _InteractionTrackEvent(
+  position: (json['position'] as num).toInt(),
+  slotKey: json['slotKey'] as String?,
+  text: json['text'] as String?,
+  audioUrl: json['audioUrl'] as String?,
+  wordTimings: json['wordTimings'] as String?,
+);
+
+Map<String, dynamic> _$InteractionTrackEventToJson(
+  _InteractionTrackEvent instance,
+) => <String, dynamic>{
+  'position': instance.position,
+  'slotKey': instance.slotKey,
+  'text': instance.text,
+  'audioUrl': instance.audioUrl,
+  'wordTimings': instance.wordTimings,
+};
+
+_InteractionTrack _$InteractionTrackFromJson(Map<String, dynamic> json) =>
+    _InteractionTrack(
+      row: (json['row'] as num).toInt(),
+      subjectOptionId: (json['subjectOptionId'] as num).toInt(),
+      events:
+          (json['events'] as List<dynamic>?)
+              ?.map(
+                (e) =>
+                    InteractionTrackEvent.fromJson(e as Map<String, dynamic>),
+              )
+              .toList() ??
+          const <InteractionTrackEvent>[],
+    );
+
+Map<String, dynamic> _$InteractionTrackToJson(_InteractionTrack instance) =>
+    <String, dynamic>{
+      'row': instance.row,
+      'subjectOptionId': instance.subjectOptionId,
+      'events': instance.events,
+    };
+
 _ReadingInteraction _$ReadingInteractionFromJson(
   Map<String, dynamic> json,
 ) => _ReadingInteraction(
@@ -250,6 +307,30 @@ _ReadingInteraction _$ReadingInteractionFromJson(
       .toList(),
   allowsFreeAnswer: json['allowsFreeAnswer'] as bool? ?? false,
   freeAnswerMaxLength: (json['freeAnswerMaxLength'] as num?)?.toInt(),
+  facts: (json['facts'] as List<dynamic>?)
+      ?.map((e) => InteractionFact.fromJson(e as Map<String, dynamic>))
+      .toList(),
+  subjects: (json['subjects'] as List<dynamic>?)
+      ?.map((e) => InteractionActionItem.fromJson(e as Map<String, dynamic>))
+      .toList(),
+  compareCards: (json['compareCards'] as List<dynamic>?)
+      ?.map((e) => InteractionOption.fromJson(e as Map<String, dynamic>))
+      .toList(),
+  planCards: (json['planCards'] as List<dynamic>?)
+      ?.map((e) => InteractionOption.fromJson(e as Map<String, dynamic>))
+      .toList(),
+  planSlots: (json['planSlots'] as num?)?.toInt(),
+  allowedPlanLengths: (json['allowedPlanLengths'] as List<dynamic>?)
+      ?.map((e) => (e as num).toInt())
+      .toList(),
+  chainStart: json['chainStart'] as String?,
+  chainCards: (json['chainCards'] as List<dynamic>?)
+      ?.map((e) => InteractionOption.fromJson(e as Map<String, dynamic>))
+      .toList(),
+  tracks: (json['tracks'] as List<dynamic>?)
+      ?.map((e) => InteractionTrack.fromJson(e as Map<String, dynamic>))
+      .toList(),
+  meetingSlot: json['meetingSlot'] as String?,
 );
 
 Map<String, dynamic> _$ReadingInteractionToJson(_ReadingInteraction instance) =>
@@ -305,6 +386,16 @@ Map<String, dynamic> _$ReadingInteractionToJson(_ReadingInteraction instance) =>
       'outcomes': instance.outcomes,
       'allowsFreeAnswer': instance.allowsFreeAnswer,
       'freeAnswerMaxLength': instance.freeAnswerMaxLength,
+      'facts': instance.facts,
+      'subjects': instance.subjects,
+      'compareCards': instance.compareCards,
+      'planCards': instance.planCards,
+      'planSlots': instance.planSlots,
+      'allowedPlanLengths': instance.allowedPlanLengths,
+      'chainStart': instance.chainStart,
+      'chainCards': instance.chainCards,
+      'tracks': instance.tracks,
+      'meetingSlot': instance.meetingSlot,
     };
 
 _ListeningHotspot _$ListeningHotspotFromJson(Map<String, dynamic> json) =>
@@ -383,6 +474,85 @@ Map<String, dynamic> _$ListeningEditorExplanationToJson(
   'audioUrl': instance.audioUrl,
 };
 
+_ListeningPlacement _$ListeningPlacementFromJson(Map<String, dynamic> json) =>
+    _ListeningPlacement(
+      edgeIndex: (json['edgeIndex'] as num?)?.toInt() ?? 0,
+      cardOptionId: (json['cardOptionId'] as num).toInt(),
+      slotKey: json['slotKey'] as String?,
+    );
+
+Map<String, dynamic> _$ListeningPlacementToJson(_ListeningPlacement instance) =>
+    <String, dynamic>{
+      'edgeIndex': instance.edgeIndex,
+      'cardOptionId': instance.cardOptionId,
+      'slotKey': instance.slotKey,
+    };
+
+_ListeningCardResult _$ListeningCardResultFromJson(Map<String, dynamic> json) =>
+    _ListeningCardResult(
+      cardOptionId: (json['cardOptionId'] as num).toInt(),
+      matched: json['matched'] as bool? ?? false,
+      feedback: json['feedback'] as String?,
+      feedbackAudioUrl: json['feedbackAudioUrl'] as String?,
+      correctColumn: (json['correctColumn'] as num?)?.toInt(),
+    );
+
+Map<String, dynamic> _$ListeningCardResultToJson(
+  _ListeningCardResult instance,
+) => <String, dynamic>{
+  'cardOptionId': instance.cardOptionId,
+  'matched': instance.matched,
+  'feedback': instance.feedback,
+  'feedbackAudioUrl': instance.feedbackAudioUrl,
+  'correctColumn': instance.correctColumn,
+};
+
+_ListeningSlotResult _$ListeningSlotResultFromJson(Map<String, dynamic> json) =>
+    _ListeningSlotResult(
+      slotKey: json['slotKey'] as String? ?? '',
+      cardOptionId: (json['cardOptionId'] as num).toInt(),
+      matched: json['matched'] as bool? ?? false,
+      feedback: json['feedback'] as String?,
+      feedbackAudioUrl: json['feedbackAudioUrl'] as String?,
+    );
+
+Map<String, dynamic> _$ListeningSlotResultToJson(
+  _ListeningSlotResult instance,
+) => <String, dynamic>{
+  'slotKey': instance.slotKey,
+  'cardOptionId': instance.cardOptionId,
+  'matched': instance.matched,
+  'feedback': instance.feedback,
+  'feedbackAudioUrl': instance.feedbackAudioUrl,
+};
+
+_ListeningPlanStep _$ListeningPlanStepFromJson(Map<String, dynamic> json) =>
+    _ListeningPlanStep(
+      optionId: (json['optionId'] as num).toInt(),
+      positive: json['positive'] as String? ?? '',
+      limitation: json['limitation'] as String? ?? '',
+      positiveAudioUrl: json['positiveAudioUrl'] as String?,
+      limitationAudioUrl: json['limitationAudioUrl'] as String?,
+    );
+
+Map<String, dynamic> _$ListeningPlanStepToJson(_ListeningPlanStep instance) =>
+    <String, dynamic>{
+      'optionId': instance.optionId,
+      'positive': instance.positive,
+      'limitation': instance.limitation,
+      'positiveAudioUrl': instance.positiveAudioUrl,
+      'limitationAudioUrl': instance.limitationAudioUrl,
+    };
+
+_ListeningCrossLink _$ListeningCrossLinkFromJson(Map<String, dynamic> json) =>
+    _ListeningCrossLink(
+      fromRow: (json['fromRow'] as num?)?.toInt() ?? 0,
+      toRow: (json['toRow'] as num?)?.toInt() ?? 0,
+    );
+
+Map<String, dynamic> _$ListeningCrossLinkToJson(_ListeningCrossLink instance) =>
+    <String, dynamic>{'fromRow': instance.fromRow, 'toRow': instance.toRow};
+
 _ListeningAttemptResult _$ListeningAttemptResultFromJson(
   Map<String, dynamic> json,
 ) => _ListeningAttemptResult(
@@ -452,6 +622,42 @@ _ListeningAttemptResult _$ListeningAttemptResultFromJson(
   edgeResults: (json['edgeResults'] as List<dynamic>?)
       ?.map((e) => ListeningEdgeResult.fromJson(e as Map<String, dynamic>))
       .toList(),
+  usedFactOptionIds: (json['usedFactOptionIds'] as List<dynamic>?)
+      ?.map((e) => (e as num).toInt())
+      .toList(),
+  cardResults: (json['cardResults'] as List<dynamic>?)
+      ?.map((e) => ListeningCardResult.fromJson(e as Map<String, dynamic>))
+      .toList(),
+  valid: json['valid'] as bool?,
+  infeasibleOptionIds: (json['infeasibleOptionIds'] as List<dynamic>?)
+      ?.map((e) => (e as num).toInt())
+      .toList(),
+  firstDivergence: (json['firstDivergence'] as num?)?.toInt(),
+  planSteps: (json['planSteps'] as List<dynamic>?)
+      ?.map((e) => ListeningPlanStep.fromJson(e as Map<String, dynamic>))
+      .toList(),
+  modelPlanOptionIds: (json['modelPlanOptionIds'] as List<dynamic>?)
+      ?.map((e) => (e as num).toInt())
+      .toList(),
+  linkResults: (json['linkResults'] as List<dynamic>?)
+      ?.map((e) => ListeningSlotResult.fromJson(e as Map<String, dynamic>))
+      .toList(),
+  distractorExplanations: (json['distractorExplanations'] as List<dynamic>?)
+      ?.map(
+        (e) => ListeningEditorExplanation.fromJson(e as Map<String, dynamic>),
+      )
+      .toList(),
+  slotResults: (json['slotResults'] as List<dynamic>?)
+      ?.map((e) => ListeningSlotResult.fromJson(e as Map<String, dynamic>))
+      .toList(),
+  crossExplanation: json['crossExplanation'] as String?,
+  crossExplanationAudioUrl: json['crossExplanationAudioUrl'] as String?,
+  crossLinks: (json['crossLinks'] as List<dynamic>?)
+      ?.map((e) => ListeningCrossLink.fromJson(e as Map<String, dynamic>))
+      .toList(),
+  modelPlacements: (json['modelPlacements'] as List<dynamic>?)
+      ?.map((e) => ListeningPlacement.fromJson(e as Map<String, dynamic>))
+      .toList(),
 );
 
 Map<String, dynamic> _$ListeningAttemptResultToJson(
@@ -495,4 +701,18 @@ Map<String, dynamic> _$ListeningAttemptResultToJson(
   'modelSentenceAudioUrls': instance.modelSentenceAudioUrls,
   'explanations': instance.explanations,
   'edgeResults': instance.edgeResults,
+  'usedFactOptionIds': instance.usedFactOptionIds,
+  'cardResults': instance.cardResults,
+  'valid': instance.valid,
+  'infeasibleOptionIds': instance.infeasibleOptionIds,
+  'firstDivergence': instance.firstDivergence,
+  'planSteps': instance.planSteps,
+  'modelPlanOptionIds': instance.modelPlanOptionIds,
+  'linkResults': instance.linkResults,
+  'distractorExplanations': instance.distractorExplanations,
+  'slotResults': instance.slotResults,
+  'crossExplanation': instance.crossExplanation,
+  'crossExplanationAudioUrl': instance.crossExplanationAudioUrl,
+  'crossLinks': instance.crossLinks,
+  'modelPlacements': instance.modelPlacements,
 };
