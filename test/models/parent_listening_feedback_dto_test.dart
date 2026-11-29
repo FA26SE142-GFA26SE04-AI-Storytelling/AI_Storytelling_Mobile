@@ -75,4 +75,30 @@ void main() {
     final dto = ParentReadingFeedbackItemDto.fromJson({'sessionId': 1, 'storyId': 2, 'title': 'T'});
     expect(dto.listeningInteractions, isEmpty);
   });
+
+  test('ParentListeningPlacementDto parse đủ slotKey, positive, limitation', () {
+    final placement = ParentListeningPlacementDto.fromJson({
+      'edgeIndex': 0,
+      'cardOptionId': 3,
+      'cardText': 'Hỏi bạn bè',
+      'matched': true,
+      'slotKey': 'slot:1',
+      'positive': 'Nhanh',
+      'limitation': 'Chưa chắc chắn',
+    });
+    expect(placement.slotKey, 'slot:1');
+    expect(placement.positive, 'Nhanh');
+    expect(placement.limitation, 'Chưa chắc chắn');
+  });
+
+  test('ParentListeningPlacementDto thiếu slotKey/positive/limitation thì đều null', () {
+    final placement = ParentListeningPlacementDto.fromJson({
+      'edgeIndex': 0,
+      'cardOptionId': 3,
+      'cardText': 'Hỏi bạn bè',
+    });
+    expect(placement.slotKey, isNull);
+    expect(placement.positive, isNull);
+    expect(placement.limitation, isNull);
+  });
 }

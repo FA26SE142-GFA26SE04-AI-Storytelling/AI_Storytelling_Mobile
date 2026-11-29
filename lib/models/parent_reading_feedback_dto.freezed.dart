@@ -1736,7 +1736,7 @@ as DateTime?,
 /// @nodoc
 mixin _$ParentListeningPlacementDto {
 
- int get edgeIndex; int get cardOptionId; String? get cardText; bool? get matched;
+ int get edgeIndex; int get cardOptionId; String? get cardText; bool? get matched; String? get slotKey; String? get positive; String? get limitation;
 /// Create a copy of ParentListeningPlacementDto
 /// with the given fields replaced by the non-null parameter values.
 @JsonKey(includeFromJson: false, includeToJson: false)
@@ -1750,20 +1750,20 @@ $ParentListeningPlacementDtoCopyWith<ParentListeningPlacementDto> get copyWith =
 @override
 bool operator ==(Object other) {
   final _this = this as ParentListeningPlacementDto;
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is ParentListeningPlacementDto&&(identical(other.edgeIndex, _this.edgeIndex) || other.edgeIndex == _this.edgeIndex)&&(identical(other.cardOptionId, _this.cardOptionId) || other.cardOptionId == _this.cardOptionId)&&(identical(other.cardText, _this.cardText) || other.cardText == _this.cardText)&&(identical(other.matched, _this.matched) || other.matched == _this.matched));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is ParentListeningPlacementDto&&(identical(other.edgeIndex, _this.edgeIndex) || other.edgeIndex == _this.edgeIndex)&&(identical(other.cardOptionId, _this.cardOptionId) || other.cardOptionId == _this.cardOptionId)&&(identical(other.cardText, _this.cardText) || other.cardText == _this.cardText)&&(identical(other.matched, _this.matched) || other.matched == _this.matched)&&(identical(other.slotKey, _this.slotKey) || other.slotKey == _this.slotKey)&&(identical(other.positive, _this.positive) || other.positive == _this.positive)&&(identical(other.limitation, _this.limitation) || other.limitation == _this.limitation));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
 int get hashCode {
   final _this = this as ParentListeningPlacementDto;
-  return Object.hash(runtimeType,_this.edgeIndex,_this.cardOptionId,_this.cardText,_this.matched);
+  return Object.hash(runtimeType,_this.edgeIndex,_this.cardOptionId,_this.cardText,_this.matched,_this.slotKey,_this.positive,_this.limitation);
 }
 
 @override
 String toString() {
   final _this = this as ParentListeningPlacementDto;
-  return 'ParentListeningPlacementDto(edgeIndex: ${_this.edgeIndex}, cardOptionId: ${_this.cardOptionId}, cardText: ${_this.cardText}, matched: ${_this.matched})';
+  return 'ParentListeningPlacementDto(edgeIndex: ${_this.edgeIndex}, cardOptionId: ${_this.cardOptionId}, cardText: ${_this.cardText}, matched: ${_this.matched}, slotKey: ${_this.slotKey}, positive: ${_this.positive}, limitation: ${_this.limitation})';
 }
 
 
@@ -1774,7 +1774,7 @@ abstract mixin class $ParentListeningPlacementDtoCopyWith<$Res>  {
   factory $ParentListeningPlacementDtoCopyWith(ParentListeningPlacementDto value, $Res Function(ParentListeningPlacementDto) _then) = _$ParentListeningPlacementDtoCopyWithImpl;
 @useResult
 $Res call({
- int edgeIndex, int cardOptionId, String? cardText, bool? matched
+ int edgeIndex, int cardOptionId, String? cardText, bool? matched, String? slotKey, String? positive, String? limitation
 });
 
 
@@ -1791,13 +1791,16 @@ class _$ParentListeningPlacementDtoCopyWithImpl<$Res>
 
 /// Create a copy of ParentListeningPlacementDto
 /// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') @override $Res call({Object? edgeIndex = null,Object? cardOptionId = null,Object? cardText = freezed,Object? matched = freezed,}) {
+@pragma('vm:prefer-inline') @override $Res call({Object? edgeIndex = null,Object? cardOptionId = null,Object? cardText = freezed,Object? matched = freezed,Object? slotKey = freezed,Object? positive = freezed,Object? limitation = freezed,}) {
   return _then(ParentListeningPlacementDto(
 edgeIndex: null == edgeIndex ? _self.edgeIndex : edgeIndex // ignore: cast_nullable_to_non_nullable
 as int,cardOptionId: null == cardOptionId ? _self.cardOptionId : cardOptionId // ignore: cast_nullable_to_non_nullable
 as int,cardText: freezed == cardText ? _self.cardText : cardText // ignore: cast_nullable_to_non_nullable
 as String?,matched: freezed == matched ? _self.matched : matched // ignore: cast_nullable_to_non_nullable
-as bool?,
+as bool?,slotKey: freezed == slotKey ? _self.slotKey : slotKey // ignore: cast_nullable_to_non_nullable
+as String?,positive: freezed == positive ? _self.positive : positive // ignore: cast_nullable_to_non_nullable
+as String?,limitation: freezed == limitation ? _self.limitation : limitation // ignore: cast_nullable_to_non_nullable
+as String?,
   ));
 }
 
@@ -1882,10 +1885,10 @@ return $default(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( int edgeIndex,  int cardOptionId,  String? cardText,  bool? matched)?  $default,{required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( int edgeIndex,  int cardOptionId,  String? cardText,  bool? matched,  String? slotKey,  String? positive,  String? limitation)?  $default,{required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case _ParentListeningPlacementDto() when $default != null:
-return $default(_that.edgeIndex,_that.cardOptionId,_that.cardText,_that.matched);case _:
+return $default(_that.edgeIndex,_that.cardOptionId,_that.cardText,_that.matched,_that.slotKey,_that.positive,_that.limitation);case _:
   return orElse();
 
 }
@@ -1903,10 +1906,10 @@ return $default(_that.edgeIndex,_that.cardOptionId,_that.cardText,_that.matched)
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( int edgeIndex,  int cardOptionId,  String? cardText,  bool? matched)  $default,) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( int edgeIndex,  int cardOptionId,  String? cardText,  bool? matched,  String? slotKey,  String? positive,  String? limitation)  $default,) {final _that = this;
 switch (_that) {
 case _ParentListeningPlacementDto():
-return $default(_that.edgeIndex,_that.cardOptionId,_that.cardText,_that.matched);case _:
+return $default(_that.edgeIndex,_that.cardOptionId,_that.cardText,_that.matched,_that.slotKey,_that.positive,_that.limitation);case _:
   throw StateError('Unexpected subclass');
 
 }
@@ -1923,10 +1926,10 @@ return $default(_that.edgeIndex,_that.cardOptionId,_that.cardText,_that.matched)
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( int edgeIndex,  int cardOptionId,  String? cardText,  bool? matched)?  $default,) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( int edgeIndex,  int cardOptionId,  String? cardText,  bool? matched,  String? slotKey,  String? positive,  String? limitation)?  $default,) {final _that = this;
 switch (_that) {
 case _ParentListeningPlacementDto() when $default != null:
-return $default(_that.edgeIndex,_that.cardOptionId,_that.cardText,_that.matched);case _:
+return $default(_that.edgeIndex,_that.cardOptionId,_that.cardText,_that.matched,_that.slotKey,_that.positive,_that.limitation);case _:
   return null;
 
 }
@@ -1938,13 +1941,16 @@ return $default(_that.edgeIndex,_that.cardOptionId,_that.cardText,_that.matched)
 @JsonSerializable()
 
 class _ParentListeningPlacementDto implements ParentListeningPlacementDto {
-  const _ParentListeningPlacementDto({this.edgeIndex = 0, this.cardOptionId = 0, this.cardText, this.matched});
+  const _ParentListeningPlacementDto({this.edgeIndex = 0, this.cardOptionId = 0, this.cardText, this.matched, this.slotKey, this.positive, this.limitation});
   factory _ParentListeningPlacementDto.fromJson(Map<String, dynamic> json) => _$ParentListeningPlacementDtoFromJson(json);
 
 @override@JsonKey() final  int edgeIndex;
 @override@JsonKey() final  int cardOptionId;
 @override final  String? cardText;
 @override final  bool? matched;
+@override final  String? slotKey;
+@override final  String? positive;
+@override final  String? limitation;
 
 /// Create a copy of ParentListeningPlacementDto
 /// with the given fields replaced by the non-null parameter values.
@@ -1959,18 +1965,18 @@ Map<String, dynamic> toJson() {
 
 @override
 bool operator ==(Object other) {
-    return identical(this, other) || (other.runtimeType == runtimeType&&other is _ParentListeningPlacementDto&&(identical(other.edgeIndex, edgeIndex) || other.edgeIndex == edgeIndex)&&(identical(other.cardOptionId, cardOptionId) || other.cardOptionId == cardOptionId)&&(identical(other.cardText, cardText) || other.cardText == cardText)&&(identical(other.matched, matched) || other.matched == matched));
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is _ParentListeningPlacementDto&&(identical(other.edgeIndex, edgeIndex) || other.edgeIndex == edgeIndex)&&(identical(other.cardOptionId, cardOptionId) || other.cardOptionId == cardOptionId)&&(identical(other.cardText, cardText) || other.cardText == cardText)&&(identical(other.matched, matched) || other.matched == matched)&&(identical(other.slotKey, slotKey) || other.slotKey == slotKey)&&(identical(other.positive, positive) || other.positive == positive)&&(identical(other.limitation, limitation) || other.limitation == limitation));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
 int get hashCode {
-    return Object.hash(runtimeType,edgeIndex,cardOptionId,cardText,matched);
+    return Object.hash(runtimeType,edgeIndex,cardOptionId,cardText,matched,slotKey,positive,limitation);
 }
 
 @override
 String toString() {
-    return 'ParentListeningPlacementDto(edgeIndex: $edgeIndex, cardOptionId: $cardOptionId, cardText: $cardText, matched: $matched)';
+    return 'ParentListeningPlacementDto(edgeIndex: $edgeIndex, cardOptionId: $cardOptionId, cardText: $cardText, matched: $matched, slotKey: $slotKey, positive: $positive, limitation: $limitation)';
 }
 
 
@@ -1981,7 +1987,7 @@ abstract mixin class _$ParentListeningPlacementDtoCopyWith<$Res> implements $Par
   factory _$ParentListeningPlacementDtoCopyWith(_ParentListeningPlacementDto value, $Res Function(_ParentListeningPlacementDto) _then) = __$ParentListeningPlacementDtoCopyWithImpl;
 @override @useResult
 $Res call({
- int edgeIndex, int cardOptionId, String? cardText, bool? matched
+ int edgeIndex, int cardOptionId, String? cardText, bool? matched, String? slotKey, String? positive, String? limitation
 });
 
 
@@ -1998,13 +2004,16 @@ class __$ParentListeningPlacementDtoCopyWithImpl<$Res>
 
 /// Create a copy of ParentListeningPlacementDto
 /// with the given fields replaced by the non-null parameter values.
-@override @pragma('vm:prefer-inline') $Res call({Object? edgeIndex = null,Object? cardOptionId = null,Object? cardText = freezed,Object? matched = freezed,}) {
+@override @pragma('vm:prefer-inline') $Res call({Object? edgeIndex = null,Object? cardOptionId = null,Object? cardText = freezed,Object? matched = freezed,Object? slotKey = freezed,Object? positive = freezed,Object? limitation = freezed,}) {
   return _then(_ParentListeningPlacementDto(
 edgeIndex: null == edgeIndex ? _self.edgeIndex : edgeIndex // ignore: cast_nullable_to_non_nullable
 as int,cardOptionId: null == cardOptionId ? _self.cardOptionId : cardOptionId // ignore: cast_nullable_to_non_nullable
 as int,cardText: freezed == cardText ? _self.cardText : cardText // ignore: cast_nullable_to_non_nullable
 as String?,matched: freezed == matched ? _self.matched : matched // ignore: cast_nullable_to_non_nullable
-as bool?,
+as bool?,slotKey: freezed == slotKey ? _self.slotKey : slotKey // ignore: cast_nullable_to_non_nullable
+as String?,positive: freezed == positive ? _self.positive : positive // ignore: cast_nullable_to_non_nullable
+as String?,limitation: freezed == limitation ? _self.limitation : limitation // ignore: cast_nullable_to_non_nullable
+as String?,
   ));
 }
 

@@ -122,4 +122,77 @@ void main() {
     expect(find.text('2. Câu hai.'), findsOneWidget);
     expect(find.textContaining('{', findRichText: true), findsNothing);
   });
+
+  testWidgets('CompareTable: hiện nhãn cột và chip Phù hợp', (tester) async {
+    await _pump(tester, [
+      ParentListeningFeedbackDto(
+        interactionId: 7,
+        type: 'CompareTable',
+        graded: true,
+        choiceCount: 1,
+        choices: [_c('[{"EdgeIndex":0}]', true, id: null)],
+        placements: const [
+          ParentListeningPlacementDto(
+            edgeIndex: 0,
+            cardOptionId: 1,
+            cardText: 'Cả hai đều dũng cảm',
+            matched: true,
+            slotKey: 'column:2',
+          ),
+        ],
+      ),
+    ]);
+    expect(find.textContaining('Cả hai', findRichText: true), findsWidgets);
+    expect(find.textContaining('Cả hai đều dũng cảm', findRichText: true), findsOneWidget);
+    expect(find.text('Phù hợp'), findsOneWidget);
+  });
+
+  testWidgets('ProblemPlan: hiện bước, ưu điểm, hạn chế', (tester) async {
+    await _pump(tester, [
+      ParentListeningFeedbackDto(
+        interactionId: 8,
+        type: 'ProblemPlan',
+        graded: true,
+        choiceCount: 1,
+        choices: [_c('[{"slot":1}]', true, id: null)],
+        placements: const [
+          ParentListeningPlacementDto(
+            slotKey: 'slot:1',
+            cardText: 'Hỏi bạn bè',
+            matched: true,
+            positive: 'Nhanh',
+            limitation: 'Chưa chắc chắn',
+          ),
+        ],
+      ),
+    ]);
+    expect(find.textContaining('Bước 1: Hỏi bạn bè', findRichText: true), findsOneWidget);
+    expect(find.textContaining('Ưu điểm: Nhanh', findRichText: true), findsOneWidget);
+    expect(find.textContaining('Hạn chế: Chưa chắc chắn', findRichText: true), findsOneWidget);
+  });
+
+  testWidgets('ParallelTracks: hiện nhãn thân thiện, không hiện khoá thô', (tester) async {
+    await _pump(tester, [
+      const ParentListeningFeedbackDto(
+        interactionId: 9,
+        type: 'ParallelTracks',
+        placements: [
+          ParentListeningPlacementDto(
+            slotKey: 'track:2:3',
+            cardText: 'Vua ra lệnh',
+          ),
+          ParentListeningPlacementDto(
+            slotKey: 'meet',
+            cardText: 'Hai bên hoà giải',
+          ),
+        ],
+      ),
+    ]);
+    expect(find.textContaining('Hàng 2, ô 3: Vua ra lệnh', findRichText: true), findsOneWidget);
+    expect(find.textContaining('Điểm gặp nhau: Hai bên hoà giải', findRichText: true), findsOneWidget);
+    expect(find.textContaining('track:', findRichText: true), findsNothing);
+    expect(find.textContaining('slot:', findRichText: true), findsNothing);
+    expect(find.textContaining('column:', findRichText: true), findsNothing);
+    expect(find.textContaining('meet', findRichText: true), findsNothing);
+  });
 }

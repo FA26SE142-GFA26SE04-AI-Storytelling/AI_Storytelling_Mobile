@@ -132,6 +132,9 @@ abstract class ParentListeningPlacementDto with _$ParentListeningPlacementDto {
     @Default(0) int cardOptionId,
     String? cardText,
     bool? matched,
+    String? slotKey,
+    String? positive,
+    String? limitation,
   }) = _ParentListeningPlacementDto;
 
   factory ParentListeningPlacementDto.fromJson(Map<String, dynamic> json) =>

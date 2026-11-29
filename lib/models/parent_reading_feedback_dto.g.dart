@@ -280,6 +280,9 @@ _ParentListeningPlacementDto _$ParentListeningPlacementDtoFromJson(
   cardOptionId: (json['cardOptionId'] as num?)?.toInt() ?? 0,
   cardText: json['cardText'] as String?,
   matched: json['matched'] as bool?,
+  slotKey: json['slotKey'] as String?,
+  positive: json['positive'] as String?,
+  limitation: json['limitation'] as String?,
 );
 
 Map<String, dynamic> _$ParentListeningPlacementDtoToJson(
@@ -289,6 +292,9 @@ Map<String, dynamic> _$ParentListeningPlacementDtoToJson(
   'cardOptionId': instance.cardOptionId,
   'cardText': instance.cardText,
   'matched': instance.matched,
+  'slotKey': instance.slotKey,
+  'positive': instance.positive,
+  'limitation': instance.limitation,
 };
 
 _ParentListeningLineDto _$ParentListeningLineDtoFromJson(

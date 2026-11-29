@@ -30,6 +30,11 @@ const listeningTypeLabel = {
   'WhatIf': 'Nếu… thì…',
   'FillBlank': 'Điền từ còn thiếu',
   'ReadAloud': 'Đọc to',
+  'LogicPuzzle': 'Câu đố logic',
+  'CompareTable': 'Bảng so sánh giống và khác',
+  'ProblemPlan': 'Lập kế hoạch giải quyết vấn đề',
+  'ConsequenceChain': 'Khám phá chuỗi hệ quả',
+  'ParallelTracks': 'Ghép các tuyến truyện',
 };
 
 const _verdictLabel = {
@@ -55,6 +60,19 @@ String? listeningOutcome(List<ParentListeningChoiceDto> choices) {
   if (i == 0) return 'Đúng ngay';
   if (i > 0) return 'Đúng ở lần ${i + 1}';
   return 'Đã xem đáp án';
+}
+
+/// Nhãn vị trí của ô (slotKey) dễ hiểu cho phụ huynh; null nếu khoá lạ.
+String? slotLabel(String slotKey) {
+  if (slotKey == 'column:1') return 'Chỉ có ở nhân vật thứ nhất';
+  if (slotKey == 'column:2') return 'Cả hai';
+  if (slotKey == 'column:3') return 'Chỉ có ở nhân vật thứ hai';
+  if (slotKey == 'meet') return 'Điểm gặp nhau';
+  final slot = RegExp(r'^slot:(\d+)$').firstMatch(slotKey);
+  if (slot != null) return 'Bước ${slot.group(1)}';
+  final track = RegExp(r'^track:(\d+):(\d+)$').firstMatch(slotKey);
+  if (track != null) return 'Hàng ${track.group(1)}, ô ${track.group(2)}';
+  return null;
 }
 
 Widget _outcomeChip(TtColors tt, String text) => LearningChip(
@@ -109,6 +127,8 @@ class _ListeningCard extends StatelessWidget {
     final tries = it.type == 'AlternateReading' || perCard ? 0 : it.choiceCount;
     final outcome = it.graded && !perCard ? listeningOutcome(it.choices) : null;
     final steps = it.steps.entries.where((e) => e.value != null).toList();
+    final placements = [...it.placements]
+      ..sort((a, b) => (a.slotKey ?? '').compareTo(b.slotKey ?? ''));
 
     final chips = <Widget>[
       if (tries > 0) LearningChip(label: '$tries lần thử', color: tt.muted),
@@ -190,17 +210,39 @@ class _ListeningCard extends StatelessWidget {
             icon: Icons.mic_rounded,
           ),
         ),
-      for (final p in it.placements)
-        _Inner(
+      for (final p in placements) () {
+        final label = p.slotKey == null ? null : slotLabel(p.slotKey!);
+        final chips = [
+          if (p.matched != null)
+            LearningChip(
+              label: p.matched! ? 'Phù hợp' : 'Chưa phù hợp',
+              color: p.matched! ? tt.okInk : tt.warnInk,
+            ),
+        ];
+        if (label != null) {
+          final hasPositive = p.positive != null && p.positive!.isNotEmpty;
+          final hasLimitation = p.limitation != null && p.limitation!.isNotEmpty;
+          return _Inner(
+            text: '$label: ${p.cardText ?? '—'}',
+            chips: chips,
+            below: hasPositive || hasLimitation
+                ? Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      if (hasPositive)
+                        Text('Ưu điểm: ${p.positive}', style: textTheme.bodyMedium),
+                      if (hasLimitation)
+                        Text('Hạn chế: ${p.limitation}', style: textTheme.bodyMedium),
+                    ],
+                  )
+                : null,
+          );
+        }
+        return _Inner(
           text: 'Đường nối ${p.edgeIndex + 1}: ${p.cardText ?? '—'}',
-          chips: [
-            if (p.matched != null)
-              LearningChip(
-                label: p.matched! ? 'Phù hợp' : 'Chưa phù hợp',
-                color: p.matched! ? tt.okInk : tt.warnInk,
-              ),
-          ],
-        ),
+          chips: chips,
+        );
+      }(),
       if (it.keptSentences.isNotEmpty) ...[
         Text(
           'Con giữ lại',
