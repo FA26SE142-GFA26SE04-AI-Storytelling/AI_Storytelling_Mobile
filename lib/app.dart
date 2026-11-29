@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:ai_storytelling_mobile/core/theme/app_theme.dart';
 import 'package:ai_storytelling_mobile/core/router/app_router.dart';
 import 'package:ai_storytelling_mobile/features/kid/data/kid_session_controller.dart';
+import 'package:ai_storytelling_mobile/features/notifications/data/notification_realtime.dart';
 
 /// Flutter web/desktop mặc định không cho kéo bằng chuột → danh sách ngang không cuộn được.
 final appScrollBehavior = const MaterialScrollBehavior().copyWith(
@@ -16,6 +17,8 @@ class TaleTaleApp extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final router = ref.watch(appRouterProvider);
+    // Giữ kết nối thông báo realtime ở gốc: luôn có người nghe nên đăng xuất/đổi tài khoản là đóng/mở lại ngay.
+    ref.watch(notificationRealtimeProvider);
     return MaterialApp.router(
       title: 'Taletale',
       debugShowCheckedModeBanner: false,
