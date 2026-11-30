@@ -4,6 +4,20 @@ import 'package:ai_storytelling_mobile/core/network/api_exception.dart';
 
 void main() {
   group('ApiException', () {
+    test('câu Backend lẫn tiếng Anh -> đổi sang câu tiếng Việt, bỏ mã BR', () {
+      expect(
+        ApiException.fromResponse(statusCode: 404, data: {'message': 'Không tìm thấy Role với mã định danh [x].'}).message,
+        equals('Không tìm thấy vai trò này.'),
+      );
+      expect(
+        ApiException.fromResponse(statusCode: 400, data: {'message': 'Nội dung vượt Maximum Story Length 800 từ Safety Policy.'}).message,
+        equals('Nội dung dài quá giới hạn 800 từ trong cài đặt an toàn.'),
+      );
+      expect(
+        ApiException.fromResponse(statusCode: 409, data: {'message': 'Đã có một đơn khiếu nại đang mở cho hồ sơ này (BR-AP03).'}).message,
+        equals('Đã có một đơn khiếu nại đang mở cho hồ sơ này.'),
+      );
+    });
     test('status 401, không có data -> message chứa "Phiên đăng nhập"', () {
       final exception = ApiException.fromResponse(statusCode: 401);
       expect(exception.message, contains('Phiên đăng nhập'));

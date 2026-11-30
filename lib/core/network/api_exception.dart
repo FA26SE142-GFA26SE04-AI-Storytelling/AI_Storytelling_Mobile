@@ -1,5 +1,7 @@
 import 'package:dio/dio.dart';
 
+import 'backend_messages.dart';
+
 class ApiException implements Exception {
   final int? statusCode;
   final String message;
@@ -106,7 +108,7 @@ class ApiException implements Exception {
     final useTableFirst = statusCode == null || statusCode == 0 || statusCode >= 500;
     String chosenMessage = useTableFirst
         ? (tableMessage ?? fallbackMessage)
-        : (backendMessage ?? tableMessage ?? fallbackMessage);
+        : (backendMessage != null ? viBackendMessage(backendMessage) : tableMessage ?? fallbackMessage);
     if (_isTechnicalOrJson(chosenMessage)) {
       chosenMessage = fallbackMessage;
     }

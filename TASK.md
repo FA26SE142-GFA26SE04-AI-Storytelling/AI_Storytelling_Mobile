@@ -63,6 +63,7 @@ assets/
 - [x] Thêm package: `go_router`, `flutter_riverpod`, `dio`, `flutter_secure_storage`, `freezed`, `json_serializable`, `flutter_animate`, `rive`.
 - [x] Theme: `TtColors` light / dark theo token của web (`styles/tokens.css`), font Baloo 2 + Nunito, có màu vàng mật `#ffd166`.
 - [x] API client: base URL, gắn token, tự refresh token, đổi mã lỗi thành câu dễ hiểu và hiện bằng toast.
+- [x] Câu lỗi Backend còn lẫn từ tiếng Anh (30/11): `ApiException.fromResponse` gọi `viBackendMessage` (`lib/core/network/backend_messages.dart`, bảng giống hệt web `app/lib/backendMessages.ts`), bỏ mã `(BR-xx)`. Các `_unwrap` trong repository (response 2xx có `success:false`) chưa đi qua bảng này.
 - [x] Component dùng chung: nút (lá sen), thẻ có viền rõ và nền trong suốt, popup xác nhận, toast, ảnh có hình mặc định, trạng thái rỗng / đang tải.
 - [x] Router: khu phụ huynh có thanh đáy; Chế độ của bé là route toàn màn hình, không có thanh đáy.
 - [x] Thanh đáy phụ huynh: **Trang chủ · Sự kiện · Học tập · Tài khoản** (26/11: tab Tìm kiếm đổi thành Sự kiện; màn Tìm kiếm thành màn đẩy `/search` có nút quay lại, mở bằng nút 🔍 ở Trang chủ. 19/11: tab Bé đổi thành Tìm kiếm, quản lý bé chuyển vào Học tập; trước đó đã bỏ tab "(+) Tạo" và "Thư viện"). Đã xoá thư mục rỗng `studio/`, `stories/`, `library/`, `payment/`, `roadmap/`.
