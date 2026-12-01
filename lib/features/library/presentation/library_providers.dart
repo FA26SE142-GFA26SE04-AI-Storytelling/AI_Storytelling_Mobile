@@ -1,5 +1,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../models/community_learning_preview_dto.dart';
 import '../../../models/library_story_dto.dart';
 import '../data/library_logic.dart';
 import '../data/library_repository.dart';
@@ -90,4 +91,11 @@ final storyPreviewProvider = FutureProvider.autoDispose
         results[0] as String,
         results[1] as StoryMediaPackageDto?,
       );
+    });
+
+/// Bài học (nghe, câu đố) của truyện cho màn xem trước. Lỗi thì coi như không có.
+final storyLearningProvider = FutureProvider.autoDispose
+    .family<CommunityLearningPreviewDto?, ({int id, bool creator})>((ref, arg) {
+      final repo = ref.watch(libraryRepositoryProvider);
+      return repo.learning(arg.id, creator: arg.creator);
     });

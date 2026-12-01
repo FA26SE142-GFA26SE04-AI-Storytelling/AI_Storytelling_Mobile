@@ -16,6 +16,7 @@ import 'package:ai_storytelling_mobile/features/library/presentation/library_sto
 import 'package:ai_storytelling_mobile/features/library/presentation/library_banner.dart';
 import 'package:ai_storytelling_mobile/features/library/presentation/search_screen.dart';
 import 'package:ai_storytelling_mobile/features/notifications/data/notification_repository.dart';
+import 'package:ai_storytelling_mobile/models/community_learning_preview_dto.dart';
 import 'package:ai_storytelling_mobile/models/library_story_dto.dart';
 
 LibraryStoryDto _story(
@@ -88,6 +89,9 @@ class _FakeLibrary implements LibraryRepository {
   @override
   Future<StoryMediaPackageDto?> media(int id, {required bool creator}) async =>
       throw const ApiException(message: 'Lỗi media');
+
+  @override
+  Future<CommunityLearningPreviewDto?> learning(int id, {required bool creator}) async => null;
 }
 
 class _SignedIn extends AuthController {

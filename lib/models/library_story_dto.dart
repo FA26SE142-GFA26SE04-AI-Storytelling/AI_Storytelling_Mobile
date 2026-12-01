@@ -21,6 +21,7 @@ abstract class LibraryStoryDto with _$LibraryStoryDto {
     int? authorUserId,
     String? authorName,
     DateTime? createdAt,
+    DateTime? publishedAt,
     int? viewCount,
     int? favoriteCount,
     // Chỉ GET /Story/community trả; thiếu trường (null) thì không hiện icon câu đố.

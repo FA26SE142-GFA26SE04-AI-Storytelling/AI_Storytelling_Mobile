@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/network/api_exception.dart';
 import '../../../core/network/dio_client.dart';
+import '../../../models/community_learning_preview_dto.dart';
 import '../../../models/library_story_dto.dart';
 
 /// API thư viện truyện của phụ huynh (giống thư viện phụ huynh trên web).
@@ -26,6 +27,11 @@ abstract class LibraryRepository {
   /// Tranh và giọng đọc: truyện Creator qua /Story/community/{id}/media,
   /// còn lại qua /stories/{id}/media/package.
   Future<StoryMediaPackageDto?> media(int id, {required bool creator});
+
+  /// Bài học xem trước (nghe, câu đố). Creator: /Story/community/{id}/learning.
+  /// Không phải Creator: ghép /stories/{id}/review/listening và /stories/{id}/review/quiz.
+  /// Mọi lỗi (403/404/...) coi như không có, không ném.
+  Future<CommunityLearningPreviewDto?> learning(int id, {required bool creator});
 }
 
 class ApiLibraryRepository implements LibraryRepository {
@@ -93,6 +99,46 @@ class ApiLibraryRepository implements LibraryRepository {
         if (data == null) return null;
         return StoryMediaPackageDto.fromJson(data as Map<String, dynamic>);
       });
+
+  Future<T?> _getOrNull<T>(
+    String path,
+    T Function(Map<String, dynamic>) fromJson,
+  ) async {
+    try {
+      final response = await dio.get<dynamic>(path);
+      final data = _unwrap(response);
+      if (data == null) return null;
+      return fromJson(data as Map<String, dynamic>);
+    } catch (_) {
+      return null;
+    }
+  }
+
+  @override
+  Future<CommunityLearningPreviewDto?> learning(
+    int id, {
+    required bool creator,
+  }) async {
+    if (creator) {
+      return _getOrNull(
+        '/Story/community/$id/learning',
+        CommunityLearningPreviewDto.fromJson,
+      );
+    }
+    final listening = _getOrNull(
+      '/stories/$id/review/listening',
+      ListeningPreviewDto.fromJson,
+    );
+    final quiz = _getOrNull(
+      '/stories/$id/review/quiz',
+      QuizPreviewDto.fromJson,
+    );
+    return CommunityLearningPreviewDto(
+      storyId: id,
+      listening: await listening,
+      quiz: await quiz,
+    );
+  }
 }
 
 final libraryRepositoryProvider = Provider<LibraryRepository>(

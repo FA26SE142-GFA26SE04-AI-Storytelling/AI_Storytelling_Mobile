@@ -12,9 +12,12 @@ import '../../../core/widgets/tt_state_views.dart';
 import '../../../core/widgets/tt_toast.dart';
 import '../../../models/library_story_dto.dart';
 import '../../kid/reader/kid_reader_audio.dart';
+import '../../learning/presentation/learning_widgets.dart';
 import '../data/library_logic.dart';
+import '../data/story_learning_logic.dart';
 import 'library_providers.dart';
 import 'story_preview_actions.dart';
+import 'story_preview_learning.dart';
 
 /// Mở màn xem trước toàn màn hình (che cả thanh điều hướng dưới).
 Future<void> openStoryPreview(BuildContext context, LibraryStoryDto story) =>
@@ -40,6 +43,7 @@ class _StoryPreviewScreenState extends ConsumerState<StoryPreviewScreen> {
   int _page = 0;
   int _shot = 0;
   bool _playing = false;
+  int? _age;
 
   // Tạo khi bấm nghe lần đầu, để mở xem trước không cần khởi động trình phát.
   KidReaderAudio? _audio;
@@ -133,6 +137,7 @@ class _StoryPreviewScreenState extends ConsumerState<StoryPreviewScreen> {
                       line('Bài học', s.moralLesson!.trim()),
                     if (s.words > 0) line('Độ dài', '${groupThousands(s.words)} chữ'),
                     line('Người tạo', s.by),
+                    if (s.publishedAt != null) line('Ngày xuất bản', learningDate(s.publishedAt)),
                   ],
                 ),
               ),
@@ -150,6 +155,18 @@ class _StoryPreviewScreenState extends ConsumerState<StoryPreviewScreen> {
       storyPreviewProvider((id: s.id, creator: s.isCreator)),
     );
     final pages = pagesAsync.value;
+    final learning = ref
+        .watch(storyLearningProvider((id: s.id, creator: s.isCreator)))
+        .value;
+    final ageSets = learning?.listening?.ageSets ?? const [];
+    final ages = {for (final a in ageSets) a.targetAge}.toList()..sort();
+    final hasAges = ageSets.length >= 2;
+    final age = hasAges ? (ages.contains(_age) ? _age! : ages.first) : null;
+    final interactions = hasAges
+        ? ageSets.firstWhere((a) => a.targetAge == age).items
+        : (learning?.listening?.items ?? const []);
+    final quizItems = learning?.quiz?.items ?? const [];
+    final hasQuiz = (pages?.isNotEmpty ?? false) && quizItems.isNotEmpty;
     final Widget reader;
     if (pagesAsync.hasError && pages == null) {
       final e = pagesAsync.error;
@@ -182,66 +199,96 @@ class _StoryPreviewScreenState extends ConsumerState<StoryPreviewScreen> {
         title: 'Truyện chưa có nội dung',
       );
     } else {
-      final index = _page.clamp(0, pages.length - 1);
-      final p = pages[index];
+      final total = pages.length + (hasQuiz ? 1 : 0);
+      final index = _page.clamp(0, total - 1);
+      final onQuiz = hasQuiz && index == pages.length;
+      final p = pages[onQuiz ? pages.length - 1 : index];
+      final pageItems = onQuiz
+          ? const <Never>[]
+          : (learningByPage(pages, interactions)[index] ?? const []);
       final shot = _shot.clamp(0, p.images.isEmpty ? 0 : p.images.length - 1);
       reader = Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Stack(
-                children: [
-                  AspectRatio(
-                    aspectRatio: 16 / 9,
-                    child: TtNetworkImage(
-                      url: p.images.isEmpty ? s.coverImageUrl : p.images[shot],
-                      radius: BorderRadius.circular(TtRadius.md),
-                    ),
-                  ),
-                  if (p.audio.isNotEmpty)
-                    Positioned(
-                      top: 8,
-                      right: 8,
-                      child: TtIconButton(
-                        icon: _playing
-                            ? Icons.stop_rounded
-                            : Icons.volume_up_rounded,
-                        tooltip: _playing ? 'Dừng đọc' : 'Nghe giọng đọc',
-                        size: 44,
-                        onPressed: () => _toggleAudio(p.audio),
-                      ),
-                    ),
-                ],
-              ),
-              if (p.images.length > 1) ...[
-                const SizedBox(height: 8),
-                Wrap(
-                  spacing: 8,
-                  runSpacing: 8,
-                  children: [
-                    for (var i = 0; i < p.images.length; i++)
-                      ChoiceChip(
-                        label: Text('Tranh ${i + 1}'),
-                        selected: i == shot,
-                        showCheckmark: false,
-                        selectedColor: tt.gold,
-                        labelStyle: TextStyle(
-                          color: i == shot ? TtColors.light.inkWarm : tt.text,
+          if (hasAges && !onQuiz) ...[
+            PreviewAgeChips(
+              ages: ages,
+              selected: age ?? ages.first,
+              onSelected: (a) => setState(() => _age = a),
+            ),
+            const SizedBox(height: 12),
+          ],
+          (onQuiz
+                  ? PreviewQuizPage(items: quizItems)
+                  : Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        Stack(
+                          children: [
+                            AspectRatio(
+                              aspectRatio: 16 / 9,
+                              child: TtNetworkImage(
+                                url: p.images.isEmpty
+                                    ? s.coverImageUrl
+                                    : p.images[shot],
+                                radius: BorderRadius.circular(TtRadius.md),
+                              ),
+                            ),
+                            if (p.audio.isNotEmpty && !onQuiz)
+                              Positioned(
+                                top: 8,
+                                right: 8,
+                                child: TtIconButton(
+                                  icon: _playing
+                                      ? Icons.stop_rounded
+                                      : Icons.volume_up_rounded,
+                                  tooltip: _playing
+                                      ? 'Dừng đọc'
+                                      : 'Nghe giọng đọc',
+                                  size: 44,
+                                  onPressed: () => _toggleAudio(p.audio),
+                                ),
+                              ),
+                          ],
                         ),
-                        onSelected: (_) => setState(() => _shot = i),
-                      ),
-                  ],
-                ),
-              ],
-              const SizedBox(height: 12),
-              Text(
-                p.text.isEmpty ? 'Trang này chưa có chữ.' : p.text,
-                style: textTheme.bodyLarge?.copyWith(fontSize: 17),
-              ),
-            ],
-          ).animate(key: ValueKey(index)).fadeIn(duration: 240.ms),
+                        if (p.images.length > 1) ...[
+                          const SizedBox(height: 8),
+                          Wrap(
+                            spacing: 8,
+                            runSpacing: 8,
+                            children: [
+                              for (var i = 0; i < p.images.length; i++)
+                                ChoiceChip(
+                                  label: Text('Tranh ${i + 1}'),
+                                  selected: i == shot,
+                                  showCheckmark: false,
+                                  selectedColor: tt.gold,
+                                  labelStyle: TextStyle(
+                                    color: i == shot
+                                        ? TtColors.light.inkWarm
+                                        : tt.text,
+                                  ),
+                                  onSelected: (_) => setState(() => _shot = i),
+                                ),
+                            ],
+                          ),
+                        ],
+                        const SizedBox(height: 12),
+                        Text(
+                          p.text.isEmpty ? 'Trang này chưa có chữ.' : p.text,
+                          style: textTheme.bodyLarge?.copyWith(fontSize: 17),
+                        ),
+                        if (pageItems.isNotEmpty) ...[
+                          const SizedBox(height: 12),
+                          for (var k = 0; k < pageItems.length; k++) ...[
+                            if (k > 0) const SizedBox(height: 12),
+                            PreviewInteractionCard(item: pageItems[k], index: k),
+                          ],
+                        ],
+                      ],
+                    ))
+              .animate(key: ValueKey(index))
+              .fadeIn(duration: 240.ms),
           const SizedBox(height: 12),
           Row(
             children: [
@@ -252,7 +299,7 @@ class _StoryPreviewScreenState extends ConsumerState<StoryPreviewScreen> {
               ),
               Expanded(
                 child: Text(
-                  'Trang ${index + 1} / ${pages.length}',
+                  'Trang ${index + 1} / $total',
                   textAlign: TextAlign.center,
                   style: textTheme.titleSmall,
                 ),
@@ -260,7 +307,7 @@ class _StoryPreviewScreenState extends ConsumerState<StoryPreviewScreen> {
               TtIconButton(
                 icon: Icons.chevron_right_rounded,
                 tooltip: 'Trang sau',
-                onPressed: index < pages.length - 1
+                onPressed: index < total - 1
                     ? () => _go(index + 1)
                     : null,
               ),

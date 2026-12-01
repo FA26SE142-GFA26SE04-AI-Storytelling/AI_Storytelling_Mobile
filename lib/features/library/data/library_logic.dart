@@ -219,7 +219,12 @@ class LibraryShelves {
 }
 
 /// Một trang khi xem trước: chữ, tranh và giọng đọc (đã sẵn sàng) của cảnh đó.
-typedef PreviewPage = ({String text, List<String> images, List<String> audio});
+typedef PreviewPage = ({
+  String text,
+  List<String> images,
+  List<String> audio,
+  int? sceneIndex,
+});
 
 /// Tách nội dung thành các cảnh: theo đoạn; nếu chỉ có một đoạn thì gom mỗi 3 câu.
 List<String> splitScenes(String content) {
@@ -251,7 +256,8 @@ List<PreviewPage> previewPages(String content, StoryMediaPackageDto? pack) {
     ..sort((a, b) => a.sceneIndex.compareTo(b.sceneIndex));
   if (scenes.isEmpty) {
     return [
-      for (final t in texts) (text: t, images: const [], audio: const []),
+      for (final t in texts)
+        (text: t, images: const [], audio: const [], sceneIndex: null),
     ];
   }
   return [
@@ -278,6 +284,7 @@ List<PreviewPage> previewPages(String content, StoryMediaPackageDto? pack) {
             for (final a in audio)
               if (a.status == 'Ready' && (a.url ?? '').isNotEmpty) a.url!,
           ],
+          sceneIndex: scene.sceneIndex,
         );
       }(),
   ];

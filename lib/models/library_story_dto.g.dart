@@ -24,6 +24,9 @@ _LibraryStoryDto _$LibraryStoryDtoFromJson(Map<String, dynamic> json) =>
       createdAt: json['createdAt'] == null
           ? null
           : DateTime.parse(json['createdAt'] as String),
+      publishedAt: json['publishedAt'] == null
+          ? null
+          : DateTime.parse(json['publishedAt'] as String),
       viewCount: (json['viewCount'] as num?)?.toInt(),
       favoriteCount: (json['favoriteCount'] as num?)?.toInt(),
       hasQuiz: json['hasQuiz'] as bool?,
@@ -45,6 +48,7 @@ Map<String, dynamic> _$LibraryStoryDtoToJson(_LibraryStoryDto instance) =>
       'authorUserId': instance.authorUserId,
       'authorName': instance.authorName,
       'createdAt': instance.createdAt?.toIso8601String(),
+      'publishedAt': instance.publishedAt?.toIso8601String(),
       'viewCount': instance.viewCount,
       'favoriteCount': instance.favoriteCount,
       'hasQuiz': instance.hasQuiz,
