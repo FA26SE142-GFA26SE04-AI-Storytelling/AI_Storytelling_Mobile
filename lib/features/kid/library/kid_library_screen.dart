@@ -25,6 +25,7 @@ class KidLibraryState {
   final bool isLoadingMore;
   final String? errorMessage;
   final List<ChildStory> stories;
+  final List<ChildStory> reading;
   final bool isLocked;
   final int? unlockStoryId;
   final String? lockedMessage;
@@ -37,6 +38,7 @@ class KidLibraryState {
     this.isLoadingMore = false,
     this.errorMessage,
     this.stories = const <ChildStory>[],
+    this.reading = const <ChildStory>[],
     this.isLocked = false,
     this.unlockStoryId,
     this.lockedMessage,
@@ -51,6 +53,7 @@ class KidLibraryState {
     String? errorMessage,
     bool clearError = false,
     List<ChildStory>? stories,
+    List<ChildStory>? reading,
     bool? isLocked,
     int? unlockStoryId,
     String? lockedMessage,
@@ -63,6 +66,7 @@ class KidLibraryState {
       isLoadingMore: isLoadingMore ?? this.isLoadingMore,
       errorMessage: clearError ? null : (errorMessage ?? this.errorMessage),
       stories: stories ?? this.stories,
+      reading: reading ?? this.reading,
       isLocked: isLocked ?? this.isLocked,
       unlockStoryId: unlockStoryId ?? this.unlockStoryId,
       lockedMessage: lockedMessage ?? this.lockedMessage,
@@ -77,12 +81,34 @@ class KidLibraryState {
 
 class KidLibraryController extends Notifier<KidLibraryState> {
   int _requestId = 0;
+  int _readingRequestId = 0;
   static const int _pageSize = 20;
 
   @override
   KidLibraryState build() {
     Future.microtask(() => loadInitial());
     return const KidLibraryState();
+  }
+
+  Future<void> refreshReading() async {
+    final reqId = ++_readingRequestId;
+    if (state.searchQuery.trim().isNotEmpty) {
+      state = state.copyWith(reading: const <ChildStory>[]);
+      return;
+    }
+
+    try {
+      final page = await ref.read(kidReadingRepositoryProvider).storyPage(
+        source: 'reading',
+        pageIndex: 1,
+        pageSize: _pageSize,
+      );
+      if (reqId != _readingRequestId) return;
+      state = state.copyWith(reading: page.items);
+    } catch (_) {
+      if (reqId != _readingRequestId) return;
+      state = state.copyWith(reading: const <ChildStory>[]);
+    }
   }
 
   Future<void> loadInitial({
@@ -97,6 +123,7 @@ class KidLibraryController extends Notifier<KidLibraryState> {
       clearError: true,
       searchQuery: query,
     );
+    unawaited(refreshReading());
 
     try {
       final repository = ref.read(kidReadingRepositoryProvider);
@@ -486,6 +513,10 @@ class _KidLibraryScreenState extends ConsumerState<KidLibraryScreen> {
                     if (state.isLocked)
                       SliverToBoxAdapter(
                           child: _buildLockedCard(context, state)),
+                    if (!state.isLocked && state.reading.isNotEmpty)
+                      SliverToBoxAdapter(
+                        child: _buildReadingStrip(context, state.reading),
+                      ),
                     SliverPadding(
                       padding: const EdgeInsets.all(16),
                       sliver: SliverGrid(
@@ -528,22 +559,69 @@ class _KidLibraryScreenState extends ConsumerState<KidLibraryScreen> {
     );
   }
 
-  Widget _buildStoryCard(BuildContext context, ChildStory story) {
+  Widget _buildStoryCard(
+    BuildContext context,
+    ChildStory story, {
+    bool resume = false,
+  }) {
     final tt = context.tt;
 
     return TtCard(
       padding: const EdgeInsets.all(10),
-      onTap: () => context.push('/kid/read/${story.storyId}'),
+      onTap: () => context.push('/kid/read/${story.storyId}').then((_) {
+        if (mounted) {
+          ref.read(kidLibraryControllerProvider.notifier).refreshReading();
+        }
+      }),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           Expanded(
-            child: SizedBox.expand(
-              child: TtNetworkImage(
-                url: story.coverImageUrl,
-                fit: BoxFit.cover,
-                radius: BorderRadius.circular(TtRadius.md),
-              ),
+            child: Stack(
+              children: [
+                SizedBox.expand(
+                  child: TtNetworkImage(
+                    url: story.coverImageUrl,
+                    fit: BoxFit.cover,
+                    radius: BorderRadius.circular(TtRadius.md),
+                  ),
+                ),
+                if (resume)
+                  Positioned(
+                    top: 6,
+                    left: 6,
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 8,
+                        vertical: 3,
+                      ),
+                      decoration: BoxDecoration(
+                        color: tt.gold,
+                        borderRadius: BorderRadius.circular(999),
+                      ),
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Icon(
+                            Icons.bookmark_rounded,
+                            size: 14,
+                            color: tt.text,
+                          ),
+                          const SizedBox(width: 4),
+                          Text(
+                            'Đọc tiếp',
+                            style: TextStyle(
+                              fontFamily: 'Nunito',
+                              fontSize: 12,
+                              fontWeight: FontWeight.w800,
+                              color: tt.text,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+              ],
             ),
           ),
           const SizedBox(height: 8),
@@ -556,6 +634,59 @@ class _KidLibraryScreenState extends ConsumerState<KidLibraryScreen> {
               fontSize: 16,
               fontWeight: FontWeight.bold,
               color: tt.text,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildReadingStrip(BuildContext context, List<ChildStory> reading) {
+    final tt = context.tt;
+
+    return Container(
+      margin: const EdgeInsets.fromLTRB(16, 16, 16, 0),
+      decoration: BoxDecoration(
+        color: tt.gold.withValues(alpha: 0.16),
+        borderRadius: BorderRadius.circular(TtRadius.lg),
+        border: Border.all(
+          color: tt.goldDeep.withValues(alpha: 0.6),
+          width: 1.5,
+        ),
+      ),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Padding(
+            padding: const EdgeInsets.all(12),
+            child: Row(
+              children: [
+                Icon(Icons.bookmark_rounded, color: tt.goldDeep, size: 24),
+                const SizedBox(width: 8),
+                Text(
+                  'Đọc dở',
+                  style: TextStyle(
+                    fontFamily: 'Baloo2',
+                    fontSize: 20,
+                    fontWeight: FontWeight.bold,
+                    color: tt.text,
+                  ),
+                ),
+              ],
+            ),
+          ),
+          SizedBox(
+            height: 200,
+            child: ListView.separated(
+              scrollDirection: Axis.horizontal,
+              padding: const EdgeInsets.fromLTRB(12, 0, 12, 12),
+              itemCount: reading.length,
+              separatorBuilder: (_, _) => const SizedBox(width: 12),
+              itemBuilder: (context, i) => SizedBox(
+                width: 130,
+                child: _buildStoryCard(context, reading[i], resume: true),
+              ),
             ),
           ),
         ],

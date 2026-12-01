@@ -10,10 +10,16 @@ import 'package:ai_storytelling_mobile/models/child_reading_dto.dart';
 
 class StoryPageCall {
   final String? search;
+  final String? source;
   final int pageIndex;
   final int pageSize;
 
-  StoryPageCall({this.search, required this.pageIndex, required this.pageSize});
+  StoryPageCall({
+    this.search,
+    this.source,
+    required this.pageIndex,
+    required this.pageSize,
+  });
 }
 
 class FakeKidReadingRepository implements KidReadingRepository {
@@ -24,11 +30,13 @@ class FakeKidReadingRepository implements KidReadingRepository {
   @override
   Future<ChildStoryPage> storyPage({
     String? search,
+    String? source,
     int pageIndex = 1,
     int pageSize = 20,
   }) async {
     final call = StoryPageCall(
       search: search,
+      source: source,
       pageIndex: pageIndex,
       pageSize: pageSize,
     );
@@ -424,6 +432,82 @@ void main() {
       final state = container.read(kidLibraryControllerProvider);
       expect(state.pageIndex, 1);
       expect(state.searchQuery, 'doraemon');
+    });
+
+    test('loadInitial khong search -> state.reading lay tu storyPage source reading', () async {
+      final fakeRepo = FakeKidReadingRepository();
+      fakeRepo.onStoryPage = (call) => call.source == 'reading'
+          ? ChildStoryPage(
+              items: makeStories(3, startId: 100),
+              pageIndex: 1,
+              pageSize: 20,
+              totalCount: 3,
+            )
+          : ChildStoryPage(
+              items: makeStories(10),
+              pageIndex: call.pageIndex,
+              pageSize: call.pageSize,
+              totalCount: 10,
+            );
+
+      final container = ProviderContainer(
+        overrides: [kidReadingRepositoryProvider.overrideWithValue(fakeRepo)],
+      );
+      addTearDown(container.dispose);
+      final subscription = container.listen(
+        kidLibraryControllerProvider,
+        (_, _) {},
+      );
+      addTearDown(subscription.close);
+
+      await settle(container);
+      fakeRepo.storyPageCalls.clear();
+
+      await container.read(kidLibraryControllerProvider.notifier).loadInitial();
+      await Future<void>.delayed(Duration.zero);
+
+      final state = container.read(kidLibraryControllerProvider);
+      expect(state.reading.map((s) => s.storyId).toList(), [100, 101, 102]);
+      expect(state.stories.length, 10);
+      expect(
+        fakeRepo.storyPageCalls.where((c) => c.source == 'reading'),
+        isNotEmpty,
+      );
+    });
+
+    test('loadInitial co search -> khong goi source reading, reading rong', () async {
+      final fakeRepo = FakeKidReadingRepository();
+      fakeRepo.onStoryPage = (call) => ChildStoryPage(
+            items: makeStories(5),
+            pageIndex: call.pageIndex,
+            pageSize: 20,
+            totalCount: 5,
+          );
+
+      final container = ProviderContainer(
+        overrides: [kidReadingRepositoryProvider.overrideWithValue(fakeRepo)],
+      );
+      addTearDown(container.dispose);
+      final subscription = container.listen(
+        kidLibraryControllerProvider,
+        (_, _) {},
+      );
+      addTearDown(subscription.close);
+
+      await settle(container);
+      fakeRepo.storyPageCalls.clear();
+
+      await container
+          .read(kidLibraryControllerProvider.notifier)
+          .loadInitial(search: 'doraemon');
+      await settle(container);
+
+      expect(
+        fakeRepo.storyPageCalls.where((c) => c.source == 'reading'),
+        isEmpty,
+      );
+      final state = container.read(kidLibraryControllerProvider);
+      expect(state.reading, isEmpty);
     });
   });
 }

@@ -208,6 +208,7 @@ class FakeKidReadingRepository implements KidReadingRepository {
   @override
   Future<ChildStoryPage> storyPage({
     String? search,
+    String? source,
     int pageIndex = 1,
     int pageSize = 20,
   }) => throw UnimplementedError();

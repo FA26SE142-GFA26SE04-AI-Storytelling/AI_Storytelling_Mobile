@@ -19,6 +19,7 @@ abstract class KidReadingRepository {
 
   Future<ChildStoryPage> storyPage({
     String? search,
+    String? source,
     int pageIndex = 1,
     int pageSize = 20,
   });
@@ -242,6 +243,7 @@ class ApiKidReadingRepository implements KidReadingRepository {
   @override
   Future<ChildStoryPage> storyPage({
     String? search,
+    String? source,
     int pageIndex = 1,
     int pageSize = 20,
   }) => _childCall(() async {
@@ -251,6 +253,9 @@ class ApiKidReadingRepository implements KidReadingRepository {
     };
     if (search != null && search.trim().isNotEmpty) {
       queryParams['search'] = search.trim();
+    }
+    if (source != null && source.isNotEmpty) {
+      queryParams['source'] = source;
     }
 
     final response = await dio.get<dynamic>(
