@@ -15,6 +15,7 @@ abstract class LibraryStoryDto with _$LibraryStoryDto {
     String? genre,
     String? moralLesson,
     @Default('') String ageBand,
+    int? targetAge,
     @Default('') String source,
     @Default('') String status,
     @Default(false) bool isPublished,

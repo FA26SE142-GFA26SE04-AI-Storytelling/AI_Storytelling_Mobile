@@ -130,8 +130,8 @@ class _StoryPreviewScreenState extends ConsumerState<StoryPreviewScreen> {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     line('Nguồn', sourceLabels[s.sourceKey]!),
-                    if (s.ageBand.isNotEmpty)
-                      line('Độ tuổi', ageLabel(s.ageBand)),
+                    if (s.targetAge != null)
+                      line('Độ tuổi', storyAgeLabel(s.targetAge)),
                     line('Chủ đề', s.topic),
                     if ((s.moralLesson ?? '').trim().isNotEmpty)
                       line('Bài học', s.moralLesson!.trim()),

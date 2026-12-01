@@ -74,6 +74,9 @@ String ageLabel(String band) => switch (band) {
   _ => '${band.replaceFirst(RegExp('^Age_'), '').replaceFirst('_', '–')} tuổi',
 };
 
+/// Tuổi cụ thể của truyện (targetAge từ API); không có thì rỗng (không hiện nhóm tuổi).
+String storyAgeLabel(int? targetAge) => targetAge != null ? '$targetAge tuổi' : '';
+
 /// Gộp GET /Story và GET /Story/community theo id (bản community giữ số lượt),
 /// chỉ giữ truyện đã công khai ở nhóm hiển thị, mới tạo xếp trước.
 List<LibraryStoryDto> mergeLibrary(

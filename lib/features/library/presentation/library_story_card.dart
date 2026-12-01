@@ -61,7 +61,7 @@ class _LibraryStoryCardState extends State<LibraryStoryCard> {
     final badge = Theme.of(context).textTheme.labelLarge;
     final meta = libraryCardMetaStyle(context);
     final metaHeight = MediaQuery.textScalerOf(context).scale(11.5) * 1.3;
-    final age = ageLabel(story.ageBand);
+    final age = storyAgeLabel(story.targetAge);
     final quiz = story.hasQuiz == true;
     final hasStats = !widget.showStatus &&
         (story.viewCount != null || story.favoriteCount != null);

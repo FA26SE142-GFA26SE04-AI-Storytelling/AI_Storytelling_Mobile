@@ -148,8 +148,8 @@ class _LibraryBannerState extends State<LibraryBanner> {
                                         spacing: 6,
                                         runSpacing: 4,
                                         children: [
-                                          if (s.ageBand.isNotEmpty)
-                                            tag(ageLabel(s.ageBand)),
+                                          if (s.targetAge != null)
+                                            tag(storyAgeLabel(s.targetAge)),
                                           tag(s.topic),
                                         ],
                                       ),

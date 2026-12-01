@@ -11,6 +11,7 @@ LibraryStoryDto _story(
   bool? hasQuiz,
   String? author = 'Cô Lan',
   int? views,
+  int? targetAge,
 }) => LibraryStoryDto(
   id: id,
   title: title,
@@ -24,6 +25,7 @@ LibraryStoryDto _story(
   viewCount: views,
   favoriteCount: views == null ? null : 3,
   hasQuiz: hasQuiz,
+  targetAge: targetAge,
 );
 
 Future<void> _pump(
@@ -72,7 +74,19 @@ void main() {
     expect(find.byTooltip('Có câu đố sau khi đọc'), findsOneWidget);
     expect(find.text('Cô Lan'), findsNothing);
     expect(find.text('1.234 chữ'), findsNothing);
-    expect(find.text('9–10 tuổi'), findsNWidgets(3));
+    expect(find.textContaining('tuổi'), findsNothing);
+  });
+
+  testWidgets('có targetAge thì hiện tuổi cụ thể, không có thì không hiện tuổi', (
+    tester,
+  ) async {
+    await _pump(tester, [
+      _story(1, title: 'Truyện A', targetAge: 7),
+      _story(2, title: 'Truyện B'),
+    ]);
+    expect(find.text('7 tuổi'), findsOneWidget);
+    expect(find.textContaining('tuổi'), findsOneWidget);
+    expect(find.textContaining('·'), findsNothing);
   });
 
   testWidgets('có lượt thì hiện huy hiệu', (tester) async {
