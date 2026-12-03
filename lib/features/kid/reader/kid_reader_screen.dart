@@ -28,9 +28,16 @@ import 'kid_vocab_sheet.dart';
 
 /// Màn đọc truyện của bé. Route: /kid/read/:storyId
 class KidReaderScreen extends ConsumerStatefulWidget {
-  const KidReaderScreen({super.key, required this.storyId});
+  const KidReaderScreen({
+    super.key,
+    required this.storyId,
+    this.fromStart = false,
+  });
 
   final String storyId;
+
+  /// Đọc lại từ đầu thay vì tiếp tục ở trang đã lưu.
+  final bool fromStart;
 
   @override
   ConsumerState<KidReaderScreen> createState() => _KidReaderScreenState();
@@ -77,7 +84,7 @@ class _KidReaderScreenState extends ConsumerState<KidReaderScreen>
     WidgetsBinding.instance.addObserver(this);
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted) {
-        ref.read(kidReaderControllerProvider(widget.storyId).notifier).load();
+        ref.read(kidReaderControllerProvider(widget.storyId).notifier).load(fromStart: widget.fromStart);
       }
     });
   }

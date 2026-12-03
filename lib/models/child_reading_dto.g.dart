@@ -12,6 +12,10 @@ _ChildStory _$ChildStoryFromJson(Map<String, dynamic> json) => _ChildStory(
   coverImageUrl: json['coverImageUrl'] as String?,
   description: json['description'] as String?,
   source: json['source'] as String,
+  inProgress: json['inProgress'] as bool? ?? false,
+  lastPage: (json['lastPage'] as num?)?.toInt(),
+  totalPages: (json['totalPages'] as num?)?.toInt(),
+  completionPercent: (json['completionPercent'] as num?)?.toInt(),
 );
 
 Map<String, dynamic> _$ChildStoryToJson(_ChildStory instance) =>
@@ -21,6 +25,10 @@ Map<String, dynamic> _$ChildStoryToJson(_ChildStory instance) =>
       'coverImageUrl': instance.coverImageUrl,
       'description': instance.description,
       'source': instance.source,
+      'inProgress': instance.inProgress,
+      'lastPage': instance.lastPage,
+      'totalPages': instance.totalPages,
+      'completionPercent': instance.completionPercent,
     };
 
 _ChildStoryPage _$ChildStoryPageFromJson(Map<String, dynamic> json) =>

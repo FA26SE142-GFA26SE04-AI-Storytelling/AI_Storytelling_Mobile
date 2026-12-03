@@ -16,7 +16,7 @@ T _$identity<T>(T value) => value;
 /// @nodoc
 mixin _$ChildStory {
 
- int get storyId; String get title; String? get coverImageUrl; String? get description; String get source;
+ int get storyId; String get title; String? get coverImageUrl; String? get description; String get source; bool get inProgress; int? get lastPage; int? get totalPages; int? get completionPercent;
 /// Create a copy of ChildStory
 /// with the given fields replaced by the non-null parameter values.
 @JsonKey(includeFromJson: false, includeToJson: false)
@@ -30,20 +30,20 @@ $ChildStoryCopyWith<ChildStory> get copyWith => _$ChildStoryCopyWithImpl<ChildSt
 @override
 bool operator ==(Object other) {
   final _this = this as ChildStory;
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is ChildStory&&(identical(other.storyId, _this.storyId) || other.storyId == _this.storyId)&&(identical(other.title, _this.title) || other.title == _this.title)&&(identical(other.coverImageUrl, _this.coverImageUrl) || other.coverImageUrl == _this.coverImageUrl)&&(identical(other.description, _this.description) || other.description == _this.description)&&(identical(other.source, _this.source) || other.source == _this.source));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is ChildStory&&(identical(other.storyId, _this.storyId) || other.storyId == _this.storyId)&&(identical(other.title, _this.title) || other.title == _this.title)&&(identical(other.coverImageUrl, _this.coverImageUrl) || other.coverImageUrl == _this.coverImageUrl)&&(identical(other.description, _this.description) || other.description == _this.description)&&(identical(other.source, _this.source) || other.source == _this.source)&&(identical(other.inProgress, _this.inProgress) || other.inProgress == _this.inProgress)&&(identical(other.lastPage, _this.lastPage) || other.lastPage == _this.lastPage)&&(identical(other.totalPages, _this.totalPages) || other.totalPages == _this.totalPages)&&(identical(other.completionPercent, _this.completionPercent) || other.completionPercent == _this.completionPercent));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
 int get hashCode {
   final _this = this as ChildStory;
-  return Object.hash(runtimeType,_this.storyId,_this.title,_this.coverImageUrl,_this.description,_this.source);
+  return Object.hash(runtimeType,_this.storyId,_this.title,_this.coverImageUrl,_this.description,_this.source,_this.inProgress,_this.lastPage,_this.totalPages,_this.completionPercent);
 }
 
 @override
 String toString() {
   final _this = this as ChildStory;
-  return 'ChildStory(storyId: ${_this.storyId}, title: ${_this.title}, coverImageUrl: ${_this.coverImageUrl}, description: ${_this.description}, source: ${_this.source})';
+  return 'ChildStory(storyId: ${_this.storyId}, title: ${_this.title}, coverImageUrl: ${_this.coverImageUrl}, description: ${_this.description}, source: ${_this.source}, inProgress: ${_this.inProgress}, lastPage: ${_this.lastPage}, totalPages: ${_this.totalPages}, completionPercent: ${_this.completionPercent})';
 }
 
 
@@ -54,7 +54,7 @@ abstract mixin class $ChildStoryCopyWith<$Res>  {
   factory $ChildStoryCopyWith(ChildStory value, $Res Function(ChildStory) _then) = _$ChildStoryCopyWithImpl;
 @useResult
 $Res call({
- int storyId, String title, String? coverImageUrl, String? description, String source
+ int storyId, String title, String? coverImageUrl, String? description, String source, bool inProgress, int? lastPage, int? totalPages, int? completionPercent
 });
 
 
@@ -71,14 +71,18 @@ class _$ChildStoryCopyWithImpl<$Res>
 
 /// Create a copy of ChildStory
 /// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') @override $Res call({Object? storyId = null,Object? title = null,Object? coverImageUrl = freezed,Object? description = freezed,Object? source = null,}) {
+@pragma('vm:prefer-inline') @override $Res call({Object? storyId = null,Object? title = null,Object? coverImageUrl = freezed,Object? description = freezed,Object? source = null,Object? inProgress = null,Object? lastPage = freezed,Object? totalPages = freezed,Object? completionPercent = freezed,}) {
   return _then(ChildStory(
 storyId: null == storyId ? _self.storyId : storyId // ignore: cast_nullable_to_non_nullable
 as int,title: null == title ? _self.title : title // ignore: cast_nullable_to_non_nullable
 as String,coverImageUrl: freezed == coverImageUrl ? _self.coverImageUrl : coverImageUrl // ignore: cast_nullable_to_non_nullable
 as String?,description: freezed == description ? _self.description : description // ignore: cast_nullable_to_non_nullable
 as String?,source: null == source ? _self.source : source // ignore: cast_nullable_to_non_nullable
-as String,
+as String,inProgress: null == inProgress ? _self.inProgress : inProgress // ignore: cast_nullable_to_non_nullable
+as bool,lastPage: freezed == lastPage ? _self.lastPage : lastPage // ignore: cast_nullable_to_non_nullable
+as int?,totalPages: freezed == totalPages ? _self.totalPages : totalPages // ignore: cast_nullable_to_non_nullable
+as int?,completionPercent: freezed == completionPercent ? _self.completionPercent : completionPercent // ignore: cast_nullable_to_non_nullable
+as int?,
   ));
 }
 
@@ -163,10 +167,10 @@ return $default(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( int storyId,  String title,  String? coverImageUrl,  String? description,  String source)?  $default,{required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( int storyId,  String title,  String? coverImageUrl,  String? description,  String source,  bool inProgress,  int? lastPage,  int? totalPages,  int? completionPercent)?  $default,{required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case _ChildStory() when $default != null:
-return $default(_that.storyId,_that.title,_that.coverImageUrl,_that.description,_that.source);case _:
+return $default(_that.storyId,_that.title,_that.coverImageUrl,_that.description,_that.source,_that.inProgress,_that.lastPage,_that.totalPages,_that.completionPercent);case _:
   return orElse();
 
 }
@@ -184,10 +188,10 @@ return $default(_that.storyId,_that.title,_that.coverImageUrl,_that.description,
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( int storyId,  String title,  String? coverImageUrl,  String? description,  String source)  $default,) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( int storyId,  String title,  String? coverImageUrl,  String? description,  String source,  bool inProgress,  int? lastPage,  int? totalPages,  int? completionPercent)  $default,) {final _that = this;
 switch (_that) {
 case _ChildStory():
-return $default(_that.storyId,_that.title,_that.coverImageUrl,_that.description,_that.source);case _:
+return $default(_that.storyId,_that.title,_that.coverImageUrl,_that.description,_that.source,_that.inProgress,_that.lastPage,_that.totalPages,_that.completionPercent);case _:
   throw StateError('Unexpected subclass');
 
 }
@@ -204,10 +208,10 @@ return $default(_that.storyId,_that.title,_that.coverImageUrl,_that.description,
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( int storyId,  String title,  String? coverImageUrl,  String? description,  String source)?  $default,) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( int storyId,  String title,  String? coverImageUrl,  String? description,  String source,  bool inProgress,  int? lastPage,  int? totalPages,  int? completionPercent)?  $default,) {final _that = this;
 switch (_that) {
 case _ChildStory() when $default != null:
-return $default(_that.storyId,_that.title,_that.coverImageUrl,_that.description,_that.source);case _:
+return $default(_that.storyId,_that.title,_that.coverImageUrl,_that.description,_that.source,_that.inProgress,_that.lastPage,_that.totalPages,_that.completionPercent);case _:
   return null;
 
 }
@@ -219,7 +223,7 @@ return $default(_that.storyId,_that.title,_that.coverImageUrl,_that.description,
 @JsonSerializable()
 
 class _ChildStory implements ChildStory {
-  const _ChildStory({required this.storyId, required this.title, this.coverImageUrl, this.description, required this.source});
+  const _ChildStory({required this.storyId, required this.title, this.coverImageUrl, this.description, required this.source, this.inProgress = false, this.lastPage, this.totalPages, this.completionPercent});
   factory _ChildStory.fromJson(Map<String, dynamic> json) => _$ChildStoryFromJson(json);
 
 @override final  int storyId;
@@ -227,6 +231,10 @@ class _ChildStory implements ChildStory {
 @override final  String? coverImageUrl;
 @override final  String? description;
 @override final  String source;
+@override@JsonKey() final  bool inProgress;
+@override final  int? lastPage;
+@override final  int? totalPages;
+@override final  int? completionPercent;
 
 /// Create a copy of ChildStory
 /// with the given fields replaced by the non-null parameter values.
@@ -241,18 +249,18 @@ Map<String, dynamic> toJson() {
 
 @override
 bool operator ==(Object other) {
-    return identical(this, other) || (other.runtimeType == runtimeType&&other is _ChildStory&&(identical(other.storyId, storyId) || other.storyId == storyId)&&(identical(other.title, title) || other.title == title)&&(identical(other.coverImageUrl, coverImageUrl) || other.coverImageUrl == coverImageUrl)&&(identical(other.description, description) || other.description == description)&&(identical(other.source, source) || other.source == source));
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is _ChildStory&&(identical(other.storyId, storyId) || other.storyId == storyId)&&(identical(other.title, title) || other.title == title)&&(identical(other.coverImageUrl, coverImageUrl) || other.coverImageUrl == coverImageUrl)&&(identical(other.description, description) || other.description == description)&&(identical(other.source, source) || other.source == source)&&(identical(other.inProgress, inProgress) || other.inProgress == inProgress)&&(identical(other.lastPage, lastPage) || other.lastPage == lastPage)&&(identical(other.totalPages, totalPages) || other.totalPages == totalPages)&&(identical(other.completionPercent, completionPercent) || other.completionPercent == completionPercent));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
 int get hashCode {
-    return Object.hash(runtimeType,storyId,title,coverImageUrl,description,source);
+    return Object.hash(runtimeType,storyId,title,coverImageUrl,description,source,inProgress,lastPage,totalPages,completionPercent);
 }
 
 @override
 String toString() {
-    return 'ChildStory(storyId: $storyId, title: $title, coverImageUrl: $coverImageUrl, description: $description, source: $source)';
+    return 'ChildStory(storyId: $storyId, title: $title, coverImageUrl: $coverImageUrl, description: $description, source: $source, inProgress: $inProgress, lastPage: $lastPage, totalPages: $totalPages, completionPercent: $completionPercent)';
 }
 
 
@@ -263,7 +271,7 @@ abstract mixin class _$ChildStoryCopyWith<$Res> implements $ChildStoryCopyWith<$
   factory _$ChildStoryCopyWith(_ChildStory value, $Res Function(_ChildStory) _then) = __$ChildStoryCopyWithImpl;
 @override @useResult
 $Res call({
- int storyId, String title, String? coverImageUrl, String? description, String source
+ int storyId, String title, String? coverImageUrl, String? description, String source, bool inProgress, int? lastPage, int? totalPages, int? completionPercent
 });
 
 
@@ -280,14 +288,18 @@ class __$ChildStoryCopyWithImpl<$Res>
 
 /// Create a copy of ChildStory
 /// with the given fields replaced by the non-null parameter values.
-@override @pragma('vm:prefer-inline') $Res call({Object? storyId = null,Object? title = null,Object? coverImageUrl = freezed,Object? description = freezed,Object? source = null,}) {
+@override @pragma('vm:prefer-inline') $Res call({Object? storyId = null,Object? title = null,Object? coverImageUrl = freezed,Object? description = freezed,Object? source = null,Object? inProgress = null,Object? lastPage = freezed,Object? totalPages = freezed,Object? completionPercent = freezed,}) {
   return _then(_ChildStory(
 storyId: null == storyId ? _self.storyId : storyId // ignore: cast_nullable_to_non_nullable
 as int,title: null == title ? _self.title : title // ignore: cast_nullable_to_non_nullable
 as String,coverImageUrl: freezed == coverImageUrl ? _self.coverImageUrl : coverImageUrl // ignore: cast_nullable_to_non_nullable
 as String?,description: freezed == description ? _self.description : description // ignore: cast_nullable_to_non_nullable
 as String?,source: null == source ? _self.source : source // ignore: cast_nullable_to_non_nullable
-as String,
+as String,inProgress: null == inProgress ? _self.inProgress : inProgress // ignore: cast_nullable_to_non_nullable
+as bool,lastPage: freezed == lastPage ? _self.lastPage : lastPage // ignore: cast_nullable_to_non_nullable
+as int?,totalPages: freezed == totalPages ? _self.totalPages : totalPages // ignore: cast_nullable_to_non_nullable
+as int?,completionPercent: freezed == completionPercent ? _self.completionPercent : completionPercent // ignore: cast_nullable_to_non_nullable
+as int?,
   ));
 }
 

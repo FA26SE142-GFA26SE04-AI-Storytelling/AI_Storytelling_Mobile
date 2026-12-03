@@ -236,7 +236,7 @@ class KidReaderController extends Notifier<KidReaderState> {
   // ─── Khởi tải ──────────────────────────────────────────────────────────────
 
   /// Gọi start → content; kiểm tra sessionId/storyId khớp.
-  Future<void> load() async {
+  Future<void> load({bool fromStart = false}) async {
     if (_disposed) return;
     _safeSetState(state.copyWith(
       status: KidReaderStatus.loading,
@@ -277,8 +277,10 @@ class KidReaderController extends Notifier<KidReaderState> {
       final pages = buildKidReaderPages(loaded.scenes);
       final totalPages = pages.length;
 
-      // lastPage từ server là cảnh (1-based) → mở trang đầu của cảnh đó.
-      final startPage = firstPageOfScene(pages, started.lastPage - 1);
+      // Đọc từ đầu: trang đầu cảnh 0. Không thì mở trang đầu của cảnh lastPage (1-based) từ server.
+      final startPage = fromStart
+          ? firstPageOfScene(pages, 0)
+          : firstPageOfScene(pages, started.lastPage - 1);
 
       // Chế độ đọc ban đầu từ lastReadingMode.
       final initialMode =

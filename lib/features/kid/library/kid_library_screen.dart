@@ -17,6 +17,7 @@ import '../../../core/widgets/tt_text_field.dart';
 import '../../../core/widgets/tt_toast.dart';
 import '../../../models/child_reading_dto.dart';
 import '../data/kid_reading_repository.dart';
+import 'kid_story_popup.dart';
 
 // ─── Controller State ────────────────────────────────────────────────────────
 
@@ -568,11 +569,19 @@ class _KidLibraryScreenState extends ConsumerState<KidLibraryScreen> {
 
     return TtCard(
       padding: const EdgeInsets.all(10),
-      onTap: () => context.push('/kid/read/${story.storyId}').then((_) {
-        if (mounted) {
-          ref.read(kidLibraryControllerProvider.notifier).refreshReading();
-        }
-      }),
+      onTap: () async {
+        final choice = await showKidStoryPopup(context, story);
+        if (choice == null || !context.mounted) return;
+        context.push(
+          choice == KidStoryChoice.fromStart
+              ? '/kid/read/${story.storyId}?from=start'
+              : '/kid/read/${story.storyId}',
+        ).then((_) {
+          if (mounted) {
+            ref.read(kidLibraryControllerProvider.notifier).refreshReading();
+          }
+        });
+      },
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
@@ -586,7 +595,7 @@ class _KidLibraryScreenState extends ConsumerState<KidLibraryScreen> {
                     radius: BorderRadius.circular(TtRadius.md),
                   ),
                 ),
-                if (resume)
+                if (story.inProgress || resume)
                   Positioned(
                     top: 6,
                     left: 6,

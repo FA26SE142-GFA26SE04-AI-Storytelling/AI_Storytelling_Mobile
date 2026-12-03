@@ -13,6 +13,10 @@ abstract class ChildStory with _$ChildStory {
     String? coverImageUrl,
     String? description,
     required String source,
+    @Default(false) bool inProgress,
+    int? lastPage,
+    int? totalPages,
+    int? completionPercent,
   }) = _ChildStory;
 
   factory ChildStory.fromJson(Map<String, dynamic> json) =>

@@ -211,8 +211,10 @@ final appRouterProvider = Provider<GoRouter>((ref) {
       ),
       GoRoute(
         path: AppRoutes.kidRead,
-        builder: (context, state) =>
-            KidReaderScreen(storyId: state.pathParameters['storyId']!),
+        builder: (context, state) => KidReaderScreen(
+          storyId: state.pathParameters['storyId']!,
+          fromStart: state.uri.queryParameters['from'] == 'start',
+        ),
       ),
       GoRoute(
         path: AppRoutes.kidLibrary,
