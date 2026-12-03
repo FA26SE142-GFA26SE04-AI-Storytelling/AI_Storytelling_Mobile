@@ -171,6 +171,7 @@ class _StoryTile extends StatelessWidget {
     final tt = context.tt;
     final textTheme = Theme.of(context).textTheme;
     final latest = items.first;
+    final completion = storyCompletion(items);
     final coverW = (width - 24 - 3).clamp(60.0, 110.0);
     final titleStyle = textTheme.titleSmall;
     // Giữ chỗ đúng 2 dòng tên để các ô cùng hàng thẳng hàng.
@@ -212,7 +213,17 @@ class _StoryTile extends StatelessWidget {
           Wrap(
             spacing: 6,
             runSpacing: 6,
-            children: feedbackChips(context, latest, withDate: false),
+            children: [
+              if (completion != null)
+                LearningChip(
+                  label: completion == 100
+                      ? '⭐ Hoàn thành 100%'
+                      : 'Hoàn thành $completion%',
+                  color: completion == 100 ? tt.goldDeep : tt.okInk,
+                  fill: completion == 100 ? tt.gold : null,
+                ),
+              ...feedbackChips(context, latest, withDate: false),
+            ],
           ),
           const SizedBox(height: 8),
           Text(
@@ -356,7 +367,12 @@ class _StoryDetailState extends ConsumerState<_StoryDetail> {
               icon: Icons.emoji_events_rounded,
               title:
                   '${bestRun == null ? 'Lần gần nhất' : 'Lần tốt nhất'} · Lần ${ordinalOf(top, topIdx)} · ${learningShortDate(top.completedAt ?? top.startedAt)}',
-              child: LearningSessionRings(item: top, quiz: quiz, topGap: 0),
+              child: LearningSessionRings(
+                item: top,
+                quiz: quiz,
+                completion: storyCompletion(items),
+                topGap: 0,
+              ),
             ),
           LearningPart(
             icon: Icons.history_rounded,

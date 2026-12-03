@@ -182,4 +182,74 @@ void main() {
     await _pump(tester, const LearningListeningPart(items: [], skipped: []));
     expect(find.text('Chưa làm'), findsNothing);
   });
+
+  group('storyCompletion', () {
+    ParentReadingFeedbackItemDto session({
+      int id = 1,
+      int pages = 0,
+      int totalPages = 0,
+      List<ParentListeningFeedbackDto> listening = const [],
+      List<ParentSkippedListeningDto> skipped = const [],
+      int quizTotal = 0,
+      double? quizBest,
+    }) =>
+        ParentReadingFeedbackItemDto(
+          sessionId: id,
+          storyId: 1,
+          title: 'T',
+          pagesCompleted: pages,
+          totalPages: totalPages,
+          listeningInteractions: listening,
+          skippedListeningInteractions: skipped,
+          quizTotalQuestions: quizTotal,
+          quizBestPercent: quizBest,
+        );
+
+    test('đủ cả đọc, tương tác đúng ngay và câu đố 100% thì trả về 100', () {
+      final item = session(
+        pages: 4,
+        totalPages: 4,
+        listening: [_done(1), _done(2)],
+        quizTotal: 5,
+        quizBest: 100,
+      );
+      // (100 + 100 + 100) / 3 = 100
+      expect(storyCompletion([item]), 100);
+    });
+
+    test('đọc 50%, tương tác đã làm nhưng sai hết và câu đố chưa làm thì trả về 50', () {
+      final item = session(
+        pages: 2,
+        totalPages: 4,
+        listening: [
+          _done(1, match: false),
+          _done(2, match: false),
+          _done(3, match: false),
+          _done(4, match: false),
+        ],
+        quizTotal: 5,
+        quizBest: null,
+      );
+      // Đọc = 50, Tương tác = 4/4 = 100 (đã làm, todo = 0), Câu đố = 0 -> (50 + 100 + 0) / 3 = 50
+      expect(storyCompletion([item]), 50);
+    });
+
+    test('chỉ có câu đố điểm thấp nhưng đã làm thì phần câu đố là 100', () {
+      final item = session(quizTotal: 5, quizBest: 20);
+      // quizBestPercent != null -> phần câu đố = 100 -> 100 / 1 = 100
+      expect(storyCompletion([item]), 100);
+    });
+
+    test('lấy giá trị lớn nhất mỗi phần giữa các lần đọc', () {
+      final run1 = session(id: 1, pages: 4, totalPages: 10);
+      final run2 = session(id: 2, pages: 7, totalPages: 10);
+      // max(40, 70) = 70 -> 70 / 1 = 70
+      expect(storyCompletion([run1, run2]), 70);
+    });
+
+    test('không có số liệu nào thì trả về null', () {
+      final item = session();
+      expect(storyCompletion([item]), isNull);
+    });
+  });
 }
