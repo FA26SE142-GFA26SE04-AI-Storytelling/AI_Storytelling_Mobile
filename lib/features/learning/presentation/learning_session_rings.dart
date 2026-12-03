@@ -96,6 +96,36 @@ String ringStatsText(ParentReadingFeedbackItemDto item) {
   ].join(' · ');
 }
 
+int _roundHalfUp(double x) => (x + 0.5).floor();
+
+/// % hoàn thành tổng hợp của một truyện (tối đa mỗi phần Đọc / Tương tác / Câu đố giữa các lần đọc, rồi lấy trung bình).
+int? storyCompletion(List<ParentReadingFeedbackItemDto> items) {
+  int? readMax;
+  int? listenMax;
+  int? quizMax;
+
+  for (final item in items) {
+    final st = ringStats(item);
+    if (item.totalPages > 0) {
+      readMax = readMax == null ? st.readPct : math.max(readMax, st.readPct);
+    }
+    if (st.listenTotal > 0) {
+      final done = st.listenTotal - st.todo;
+      final pct = _roundHalfUp(done / st.listenTotal * 100);
+      listenMax = listenMax == null ? pct : math.max(listenMax, pct);
+    }
+    if (item.quizTotalQuestions > 0) {
+      final pct = item.quizBestPercent != null ? 100 : 0;
+      quizMax = quizMax == null ? pct : math.max(quizMax, pct);
+    }
+  }
+
+  final parts = [?readMax, ?listenMax, ?quizMax];
+  if (parts.isEmpty) return null;
+  final sum = parts.reduce((a, b) => a + b);
+  return _roundHalfUp(sum / parts.length);
+}
+
 /// Hàng vòng phần trăm của một lần đọc: Đọc, Tương tác khi nghe, Đọc to
 /// (như SessionRings của web) và Câu đố của truyện khi có [quiz]. Không có số liệu nào thì không hiện.
 class LearningSessionRings extends StatelessWidget {
@@ -103,6 +133,7 @@ class LearningSessionRings extends StatelessWidget {
     super.key,
     required this.item,
     this.quiz,
+    this.completion,
     this.topGap = 12,
   });
 
@@ -110,6 +141,7 @@ class LearningSessionRings extends StatelessWidget {
 
   /// Điểm câu đố tốt nhất của cả truyện và số lần làm.
   final ({int percent, int runs})? quiz;
+  final int? completion;
   final double topGap;
 
   @override
@@ -126,8 +158,18 @@ class LearningSessionRings extends StatelessWidget {
       _Seg('Chưa làm', st.todo, tt.line2, track: true),
     ];
     final q = quiz == null ? null : _pct(quiz!.percent);
+    final c = completion;
 
     final rings = <Widget>[
+      if (c != null)
+        _Ring(
+          title: 'Hoàn thành',
+          percent: c,
+          segs: [_Seg('Hoàn thành', c, tt.gold)],
+          total: 100,
+          caption: 'Đọc · Tương tác · Câu đố',
+          semantics: 'Hoàn thành $c%',
+        ),
       if (item.totalPages > 0)
         _Ring(
           title: 'Đọc',

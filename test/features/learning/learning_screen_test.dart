@@ -683,7 +683,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.textContaining('Lần tốt nhất · Lần 1'), findsOneWidget);
-    expect(find.text('100%'), findsOneWidget);
+    expect(find.text('100%'), findsNWidgets(2)); // Đọc 100% và Hoàn thành 100%
     expect(find.text('8/8 trang'), findsOneWidget);
     // Chip "Tốt nhất" chỉ ở dòng Lần 1; chip "Lần gần nhất" vẫn ở đầu bảng.
     expect(
