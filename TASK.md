@@ -185,3 +185,4 @@ Tham khảo web: `features/learning`, `roadmapService.ts`, `storyWishService.ts`
 - [x] Bỏ nút "Lưu trữ" ở màn Duyệt (đã bỏ thao tác lưu trữ truyện của phụ huynh).
 - [x] Cài đặt an toàn tự lưu, bỏ nút "Lưu" cố định.
 - [x] Theo phạm vi mới (15/11): thanh đáy là Trang chủ · Bé · Học tập · Tài khoản (19/11 đổi Bé → Tìm kiếm); bỏ màn Studio, Duyệt, Thư viện, Thanh toán của phụ huynh.
+- [x] % hoàn thành truyện và popup truyện ở thư viện của bé (03/12, đồng bộ web): Kết quả đọc có nhãn "Hoàn thành X%" và vòng "Hoàn thành" (đọc + tương tác đã làm + câu đố đã làm, lấy lần cao nhất mỗi phần; đo tiến độ, không đo độ đúng). Thư viện của bé: bấm bìa mở popup ([kid_story_popup.dart](lib/features/kid/library/kid_story_popup.dart)) có đường trang với ếch, "Trang x/y", thanh hoàn thành, nút Đọc từ đầu (`/kid/read/:id?from=start`) / Đọc tiếp hoặc Đọc truyện. Cần BE nhánh `feat/child-story-progress`. Chưa chạy thử trên thiết bị.
