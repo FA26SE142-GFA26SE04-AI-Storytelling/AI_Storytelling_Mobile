@@ -78,6 +78,14 @@ _ParentReadingFeedbackItemDto _$ParentReadingFeedbackItemDtoFromJson(
           )
           .toList() ??
       const <ParentListeningFeedbackDto>[],
+  skippedListeningInteractions:
+      (json['skippedListeningInteractions'] as List<dynamic>?)
+          ?.map(
+            (e) =>
+                ParentSkippedListeningDto.fromJson(e as Map<String, dynamic>),
+          )
+          .toList() ??
+      const <ParentSkippedListeningDto>[],
 );
 
 Map<String, dynamic> _$ParentReadingFeedbackItemDtoToJson(
@@ -112,6 +120,7 @@ Map<String, dynamic> _$ParentReadingFeedbackItemDtoToJson(
   'readingMode': instance.readingMode,
   'retell': instance.retell,
   'listeningInteractions': instance.listeningInteractions,
+  'skippedListeningInteractions': instance.skippedListeningInteractions,
 };
 
 _ConversationAnswerDto _$ConversationAnswerDtoFromJson(
@@ -223,6 +232,26 @@ Map<String, dynamic> _$ParentListeningFeedbackDtoToJson(
   'unclearWords': instance.unclearWords,
   'speaker': instance.speaker,
   'lines': instance.lines,
+};
+
+_ParentSkippedListeningDto _$ParentSkippedListeningDtoFromJson(
+  Map<String, dynamic> json,
+) => _ParentSkippedListeningDto(
+  interactionId: (json['interactionId'] as num?)?.toInt() ?? 0,
+  type: json['type'] as String? ?? '',
+  prompt: json['prompt'] as String?,
+  graded: json['graded'] as bool? ?? false,
+  sceneIndex: (json['sceneIndex'] as num?)?.toInt() ?? 0,
+);
+
+Map<String, dynamic> _$ParentSkippedListeningDtoToJson(
+  _ParentSkippedListeningDto instance,
+) => <String, dynamic>{
+  'interactionId': instance.interactionId,
+  'type': instance.type,
+  'prompt': instance.prompt,
+  'graded': instance.graded,
+  'sceneIndex': instance.sceneIndex,
 };
 
 _ParentListeningChoiceDto _$ParentListeningChoiceDtoFromJson(

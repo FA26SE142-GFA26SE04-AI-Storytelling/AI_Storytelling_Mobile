@@ -10,6 +10,7 @@ import '../../../models/child_profile_dto.dart';
 import '../../../models/parent_reading_feedback_dto.dart';
 import 'learning_listening_part.dart';
 import 'learning_providers.dart';
+import 'learning_session_rings.dart';
 import 'learning_summary_card.dart';
 import 'learning_widgets.dart';
 import 'summary_audio.dart';
@@ -73,7 +74,7 @@ class _SessionBody extends StatelessWidget {
       if (item.quizTotalQuestions > 0)
         _Part(
           icon: Icons.quiz_rounded,
-          title: 'Câu đố',
+          title: 'Câu đố của truyện',
           child: _QuizPart(item: item),
         ),
       if (item.wordsCollected.isNotEmpty)
@@ -95,11 +96,15 @@ class _SessionBody extends StatelessWidget {
           title: 'Bé trả lời',
           child: _AnswersPart(answers: item.conversationAnswers),
         ),
-      if (item.listeningInteractions.isNotEmpty)
+      if (item.listeningInteractions.isNotEmpty ||
+          item.skippedListeningInteractions.isNotEmpty)
         _Part(
           icon: Icons.hearing_rounded,
           title: 'Tương tác khi nghe',
-          child: LearningListeningPart(items: item.listeningInteractions),
+          child: LearningListeningPart(
+            items: item.listeningInteractions,
+            skipped: item.skippedListeningInteractions,
+          ),
         ),
       if (item.retell != null)
         _RetellPart(child: child, item: item, audio: audio),
@@ -170,38 +175,6 @@ class _Part extends StatelessWidget {
   }
 }
 
-/// Thanh tiến độ vàng có nhãn bên phải.
-class _Bar extends StatelessWidget {
-  const _Bar({required this.value, this.label});
-
-  final double value;
-  final String? label;
-
-  @override
-  Widget build(BuildContext context) {
-    final tt = context.tt;
-    return Row(
-      children: [
-        Expanded(
-          child: ClipRRect(
-            borderRadius: BorderRadius.circular(TtRadius.full),
-            child: LinearProgressIndicator(
-              value: value.clamp(0, 1),
-              minHeight: 10,
-              backgroundColor: tt.surface2,
-              valueColor: AlwaysStoppedAnimation(tt.gold),
-            ),
-          ),
-        ),
-        if (label != null) ...[
-          const SizedBox(width: 10),
-          Text(label!, style: Theme.of(context).textTheme.titleSmall),
-        ],
-      ],
-    );
-  }
-}
-
 class _SummaryPart extends StatelessWidget {
   const _SummaryPart({required this.item});
 
@@ -233,12 +206,6 @@ class _SummaryPart extends StatelessWidget {
                 color: tt.muted,
                 icon: Icons.schedule_rounded,
               ),
-              if (item.totalPages > 0)
-                LearningChip(
-                  label: '${item.pagesCompleted}/${item.totalPages} trang',
-                  color: tt.muted,
-                  icon: Icons.description_outlined,
-                ),
               if (ordinal != null && ordinal >= 2)
                 LearningChip(
                   label: 'Lần $ordinal',
@@ -271,14 +238,8 @@ class _SummaryPart extends StatelessWidget {
               ),
             ],
           ),
+          LearningSessionRings(item: item),
           if (!done) ...[
-            if (item.totalPages > 0) ...[
-              const SizedBox(height: 12),
-              _Bar(
-                value: item.pagesCompleted / item.totalPages,
-                label: '${item.pagesCompleted}/${item.totalPages}',
-              ),
-            ],
             if (item.laterCompleted || stopped) ...[
               const SizedBox(height: 12),
               Wrap(
@@ -516,11 +477,6 @@ class _ReadAloudPart extends StatelessWidget {
           Text(
             '${ra.segmentsPracticed} đoạn · ${ra.attempts} lần thử',
             style: textTheme.bodyMedium,
-          ),
-          const SizedBox(height: 8),
-          _Bar(
-            value: ra.goodPercent / 100,
-            label: '${ra.goodPercent.round()}% chữ đọc tốt',
           ),
           const SizedBox(height: 8),
           LearningChip(

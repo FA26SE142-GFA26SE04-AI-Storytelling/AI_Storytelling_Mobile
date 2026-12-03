@@ -62,6 +62,14 @@ String? listeningOutcome(List<ParentListeningChoiceDto> choices) {
   return 'Đã xem đáp án';
 }
 
+/// Kết quả hiện ở huy hiệu của cả tương tác (cũng là phần của vòng "Tương tác khi nghe"); null khi không chấm hoặc chấm theo từng thẻ.
+String? listeningOutcomeOf(ParentListeningFeedbackDto it) =>
+    it.graded && !_perCard.contains(it.type) ? listeningOutcome(it.choices) : null;
+
+/// Tương tác chưa làm có nằm trong mẫu số của vòng không (cùng luật với [listeningOutcomeOf]).
+bool skippedCountsInRing(ParentSkippedListeningDto s) =>
+    s.graded && !_perCard.contains(s.type);
+
 /// Nhãn vị trí của ô (slotKey) dễ hiểu cho phụ huynh; null nếu khoá lạ.
 String? slotLabel(String slotKey) {
   if (slotKey == 'column:1') return 'Chỉ có ở nhân vật thứ nhất';
@@ -86,19 +94,28 @@ Widget _outcomeChip(TtColors tt, String text) => LearningChip(
 
 /// Mục "Tương tác khi nghe" trong chi tiết lần đọc: mỗi tương tác một thẻ.
 class LearningListeningPart extends StatelessWidget {
-  const LearningListeningPart({super.key, required this.items});
+  const LearningListeningPart({
+    super.key,
+    required this.items,
+    this.skipped = const [],
+  });
 
   final List<ParentListeningFeedbackDto> items;
+  final List<ParentSkippedListeningDto> skipped;
 
   @override
   Widget build(BuildContext context) {
+    final cards = <Widget>[
+      for (final it in items) _ListeningCard(it: it),
+      for (final s in skipped) _SkippedCard(s: s),
+    ];
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        for (var i = 0; i < items.length; i++)
+        for (var i = 0; i < cards.length; i++)
           Padding(
-            padding: EdgeInsets.only(bottom: i == items.length - 1 ? 0 : 8),
-            child: _ListeningCard(it: items[i]),
+            padding: EdgeInsets.only(bottom: i == cards.length - 1 ? 0 : 8),
+            child: cards[i],
           ),
       ],
     );
@@ -125,7 +142,7 @@ class _ListeningCard extends StatelessWidget {
                 c.answerText!,
           ];
     final tries = it.type == 'AlternateReading' || perCard ? 0 : it.choiceCount;
-    final outcome = it.graded && !perCard ? listeningOutcome(it.choices) : null;
+    final outcome = listeningOutcomeOf(it);
     final steps = it.steps.entries.where((e) => e.value != null).toList();
     final placements = [...it.placements]
       ..sort((a, b) => (a.slotKey ?? '').compareTo(b.slotKey ?? ''));
@@ -256,6 +273,19 @@ class _ListeningCard extends StatelessWidget {
       ],
     ];
 
+    return _CardFrame(children: body);
+  }
+}
+
+/// Khung thẻ tương tác: viền vàng bên trái, các dòng cách nhau 6px.
+class _CardFrame extends StatelessWidget {
+  const _CardFrame({required this.children});
+
+  final List<Widget> children;
+
+  @override
+  Widget build(BuildContext context) {
+    final tt = context.tt;
     return Container(
       clipBehavior: Clip.antiAlias,
       decoration: BoxDecoration(
@@ -271,13 +301,34 @@ class _ListeningCard extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            for (var i = 0; i < body.length; i++) ...[
+            for (var i = 0; i < children.length; i++) ...[
               if (i > 0) const SizedBox(height: 6),
-              body[i],
+              children[i],
             ],
           ],
         ),
       ),
+    );
+  }
+}
+
+/// Tương tác con chưa làm: tên loại, câu hỏi (nếu có) và chip "Chưa làm".
+class _SkippedCard extends StatelessWidget {
+  const _SkippedCard({required this.s});
+
+  final ParentSkippedListeningDto s;
+
+  @override
+  Widget build(BuildContext context) {
+    final tt = context.tt;
+    final textTheme = Theme.of(context).textTheme;
+    return _CardFrame(
+      children: [
+        Text(listeningTypeLabel[s.type] ?? 'Tương tác', style: textTheme.titleSmall),
+        Wrap(children: [LearningChip(label: 'Chưa làm', color: tt.muted)]),
+        if ((s.prompt ?? '').isNotEmpty)
+          Text(s.prompt!, style: textTheme.bodyMedium?.copyWith(color: tt.muted)),
+      ],
     );
   }
 }

@@ -487,6 +487,8 @@ void main() {
       expect(find.text('Sóc leo cây cao'), findsOneWidget);
       expect(find.byTooltip('Nghe bé kể lại'), findsOneWidget);
 
+      await tester.ensureVisible(find.byTooltip('Xoá phần kể lại').first);
+      await tester.pumpAndSettle();
       await tester.tap(find.byTooltip('Xoá phần kể lại').first);
       await tester.pumpAndSettle();
       expect(find.text('Xoá phần kể lại?'), findsOneWidget);
@@ -590,14 +592,17 @@ void main() {
     for (final t in [
       'Tóm tắt',
       'Cảm nhận',
-      'Đọc to',
-      'Câu đố',
+      'Câu đố của truyện',
       'Từ mới',
       'Bé trả lời',
       'Kể lại',
     ]) {
       expect(find.text(t), findsOneWidget, reason: t);
     }
+    // Tiêu đề mục + tiêu đề vòng phần trăm.
+    expect(find.text('Đọc to'), findsNWidgets(2));
+    expect(find.text('83%'), findsOneWidget);
+    expect(find.text('8/8 trang'), findsOneWidget);
     expect(find.text('5 phút'), findsOneWidget);
     expect(find.text('+20 EXP'), findsOneWidget);
     expect(find.text('Nghe là chính'), findsOneWidget);

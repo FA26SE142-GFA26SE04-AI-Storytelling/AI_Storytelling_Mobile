@@ -18,7 +18,8 @@ mixin _$ParentReadingFeedbackItemDto {
 
  int get sessionId; int get storyId; String get title; DateTime? get completedAt; String? get feeling; String? get feelingLabel; int get quizTotalQuestions; double? get quizBestPercent;/// Câu bé trả lời ở các điểm dừng cảm xúc/cảm nhận trong lần đọc này.
  List<ConversationAnswerDto> get conversationAnswers; String? get status; String? get startedAt; int get timeSpentSeconds; int get pagesCompleted; int get totalPages; int get readCount; int? get readOrdinal; bool get laterCompleted; int get quizRunCount; double? get quizLatestPercent; ParentReadAloudSummaryDto? get readAloud; ParentReadAloudPracticeDto? get readAloudPractice; int get readAloudRecordingCount; List<StoryEmotionDto> get emotions; ParentReflectionBriefDto? get reflection; int get expEarned; List<ParentCollectedWordDto> get wordsCollected; String? get readingMode; ParentRetellBriefDto? get retell;/// Con đã làm gì ở từng tương tác khi nghe (tuổi 6–9); Backend cũ không có.
- List<ParentListeningFeedbackDto> get listeningInteractions;
+ List<ParentListeningFeedbackDto> get listeningInteractions;/// Tương tác khi nghe của truyện mà con chưa làm trong lần đọc này.
+ List<ParentSkippedListeningDto> get skippedListeningInteractions;
 /// Create a copy of ParentReadingFeedbackItemDto
 /// with the given fields replaced by the non-null parameter values.
 @JsonKey(includeFromJson: false, includeToJson: false)
@@ -32,20 +33,20 @@ $ParentReadingFeedbackItemDtoCopyWith<ParentReadingFeedbackItemDto> get copyWith
 @override
 bool operator ==(Object other) {
   final _this = this as ParentReadingFeedbackItemDto;
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is ParentReadingFeedbackItemDto&&(identical(other.sessionId, _this.sessionId) || other.sessionId == _this.sessionId)&&(identical(other.storyId, _this.storyId) || other.storyId == _this.storyId)&&(identical(other.title, _this.title) || other.title == _this.title)&&(identical(other.completedAt, _this.completedAt) || other.completedAt == _this.completedAt)&&(identical(other.feeling, _this.feeling) || other.feeling == _this.feeling)&&(identical(other.feelingLabel, _this.feelingLabel) || other.feelingLabel == _this.feelingLabel)&&(identical(other.quizTotalQuestions, _this.quizTotalQuestions) || other.quizTotalQuestions == _this.quizTotalQuestions)&&(identical(other.quizBestPercent, _this.quizBestPercent) || other.quizBestPercent == _this.quizBestPercent)&&const DeepCollectionEquality().equals(other.conversationAnswers, _this.conversationAnswers)&&(identical(other.status, _this.status) || other.status == _this.status)&&(identical(other.startedAt, _this.startedAt) || other.startedAt == _this.startedAt)&&(identical(other.timeSpentSeconds, _this.timeSpentSeconds) || other.timeSpentSeconds == _this.timeSpentSeconds)&&(identical(other.pagesCompleted, _this.pagesCompleted) || other.pagesCompleted == _this.pagesCompleted)&&(identical(other.totalPages, _this.totalPages) || other.totalPages == _this.totalPages)&&(identical(other.readCount, _this.readCount) || other.readCount == _this.readCount)&&(identical(other.readOrdinal, _this.readOrdinal) || other.readOrdinal == _this.readOrdinal)&&(identical(other.laterCompleted, _this.laterCompleted) || other.laterCompleted == _this.laterCompleted)&&(identical(other.quizRunCount, _this.quizRunCount) || other.quizRunCount == _this.quizRunCount)&&(identical(other.quizLatestPercent, _this.quizLatestPercent) || other.quizLatestPercent == _this.quizLatestPercent)&&(identical(other.readAloud, _this.readAloud) || other.readAloud == _this.readAloud)&&(identical(other.readAloudPractice, _this.readAloudPractice) || other.readAloudPractice == _this.readAloudPractice)&&(identical(other.readAloudRecordingCount, _this.readAloudRecordingCount) || other.readAloudRecordingCount == _this.readAloudRecordingCount)&&const DeepCollectionEquality().equals(other.emotions, _this.emotions)&&(identical(other.reflection, _this.reflection) || other.reflection == _this.reflection)&&(identical(other.expEarned, _this.expEarned) || other.expEarned == _this.expEarned)&&const DeepCollectionEquality().equals(other.wordsCollected, _this.wordsCollected)&&(identical(other.readingMode, _this.readingMode) || other.readingMode == _this.readingMode)&&(identical(other.retell, _this.retell) || other.retell == _this.retell)&&const DeepCollectionEquality().equals(other.listeningInteractions, _this.listeningInteractions));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is ParentReadingFeedbackItemDto&&(identical(other.sessionId, _this.sessionId) || other.sessionId == _this.sessionId)&&(identical(other.storyId, _this.storyId) || other.storyId == _this.storyId)&&(identical(other.title, _this.title) || other.title == _this.title)&&(identical(other.completedAt, _this.completedAt) || other.completedAt == _this.completedAt)&&(identical(other.feeling, _this.feeling) || other.feeling == _this.feeling)&&(identical(other.feelingLabel, _this.feelingLabel) || other.feelingLabel == _this.feelingLabel)&&(identical(other.quizTotalQuestions, _this.quizTotalQuestions) || other.quizTotalQuestions == _this.quizTotalQuestions)&&(identical(other.quizBestPercent, _this.quizBestPercent) || other.quizBestPercent == _this.quizBestPercent)&&const DeepCollectionEquality().equals(other.conversationAnswers, _this.conversationAnswers)&&(identical(other.status, _this.status) || other.status == _this.status)&&(identical(other.startedAt, _this.startedAt) || other.startedAt == _this.startedAt)&&(identical(other.timeSpentSeconds, _this.timeSpentSeconds) || other.timeSpentSeconds == _this.timeSpentSeconds)&&(identical(other.pagesCompleted, _this.pagesCompleted) || other.pagesCompleted == _this.pagesCompleted)&&(identical(other.totalPages, _this.totalPages) || other.totalPages == _this.totalPages)&&(identical(other.readCount, _this.readCount) || other.readCount == _this.readCount)&&(identical(other.readOrdinal, _this.readOrdinal) || other.readOrdinal == _this.readOrdinal)&&(identical(other.laterCompleted, _this.laterCompleted) || other.laterCompleted == _this.laterCompleted)&&(identical(other.quizRunCount, _this.quizRunCount) || other.quizRunCount == _this.quizRunCount)&&(identical(other.quizLatestPercent, _this.quizLatestPercent) || other.quizLatestPercent == _this.quizLatestPercent)&&(identical(other.readAloud, _this.readAloud) || other.readAloud == _this.readAloud)&&(identical(other.readAloudPractice, _this.readAloudPractice) || other.readAloudPractice == _this.readAloudPractice)&&(identical(other.readAloudRecordingCount, _this.readAloudRecordingCount) || other.readAloudRecordingCount == _this.readAloudRecordingCount)&&const DeepCollectionEquality().equals(other.emotions, _this.emotions)&&(identical(other.reflection, _this.reflection) || other.reflection == _this.reflection)&&(identical(other.expEarned, _this.expEarned) || other.expEarned == _this.expEarned)&&const DeepCollectionEquality().equals(other.wordsCollected, _this.wordsCollected)&&(identical(other.readingMode, _this.readingMode) || other.readingMode == _this.readingMode)&&(identical(other.retell, _this.retell) || other.retell == _this.retell)&&const DeepCollectionEquality().equals(other.listeningInteractions, _this.listeningInteractions)&&const DeepCollectionEquality().equals(other.skippedListeningInteractions, _this.skippedListeningInteractions));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
 int get hashCode {
   final _this = this as ParentReadingFeedbackItemDto;
-  return Object.hashAll([runtimeType,_this.sessionId,_this.storyId,_this.title,_this.completedAt,_this.feeling,_this.feelingLabel,_this.quizTotalQuestions,_this.quizBestPercent,const DeepCollectionEquality().hash(_this.conversationAnswers),_this.status,_this.startedAt,_this.timeSpentSeconds,_this.pagesCompleted,_this.totalPages,_this.readCount,_this.readOrdinal,_this.laterCompleted,_this.quizRunCount,_this.quizLatestPercent,_this.readAloud,_this.readAloudPractice,_this.readAloudRecordingCount,const DeepCollectionEquality().hash(_this.emotions),_this.reflection,_this.expEarned,const DeepCollectionEquality().hash(_this.wordsCollected),_this.readingMode,_this.retell,const DeepCollectionEquality().hash(_this.listeningInteractions)]);
+  return Object.hashAll([runtimeType,_this.sessionId,_this.storyId,_this.title,_this.completedAt,_this.feeling,_this.feelingLabel,_this.quizTotalQuestions,_this.quizBestPercent,const DeepCollectionEquality().hash(_this.conversationAnswers),_this.status,_this.startedAt,_this.timeSpentSeconds,_this.pagesCompleted,_this.totalPages,_this.readCount,_this.readOrdinal,_this.laterCompleted,_this.quizRunCount,_this.quizLatestPercent,_this.readAloud,_this.readAloudPractice,_this.readAloudRecordingCount,const DeepCollectionEquality().hash(_this.emotions),_this.reflection,_this.expEarned,const DeepCollectionEquality().hash(_this.wordsCollected),_this.readingMode,_this.retell,const DeepCollectionEquality().hash(_this.listeningInteractions),const DeepCollectionEquality().hash(_this.skippedListeningInteractions)]);
 }
 
 @override
 String toString() {
   final _this = this as ParentReadingFeedbackItemDto;
-  return 'ParentReadingFeedbackItemDto(sessionId: ${_this.sessionId}, storyId: ${_this.storyId}, title: ${_this.title}, completedAt: ${_this.completedAt}, feeling: ${_this.feeling}, feelingLabel: ${_this.feelingLabel}, quizTotalQuestions: ${_this.quizTotalQuestions}, quizBestPercent: ${_this.quizBestPercent}, conversationAnswers: ${_this.conversationAnswers}, status: ${_this.status}, startedAt: ${_this.startedAt}, timeSpentSeconds: ${_this.timeSpentSeconds}, pagesCompleted: ${_this.pagesCompleted}, totalPages: ${_this.totalPages}, readCount: ${_this.readCount}, readOrdinal: ${_this.readOrdinal}, laterCompleted: ${_this.laterCompleted}, quizRunCount: ${_this.quizRunCount}, quizLatestPercent: ${_this.quizLatestPercent}, readAloud: ${_this.readAloud}, readAloudPractice: ${_this.readAloudPractice}, readAloudRecordingCount: ${_this.readAloudRecordingCount}, emotions: ${_this.emotions}, reflection: ${_this.reflection}, expEarned: ${_this.expEarned}, wordsCollected: ${_this.wordsCollected}, readingMode: ${_this.readingMode}, retell: ${_this.retell}, listeningInteractions: ${_this.listeningInteractions})';
+  return 'ParentReadingFeedbackItemDto(sessionId: ${_this.sessionId}, storyId: ${_this.storyId}, title: ${_this.title}, completedAt: ${_this.completedAt}, feeling: ${_this.feeling}, feelingLabel: ${_this.feelingLabel}, quizTotalQuestions: ${_this.quizTotalQuestions}, quizBestPercent: ${_this.quizBestPercent}, conversationAnswers: ${_this.conversationAnswers}, status: ${_this.status}, startedAt: ${_this.startedAt}, timeSpentSeconds: ${_this.timeSpentSeconds}, pagesCompleted: ${_this.pagesCompleted}, totalPages: ${_this.totalPages}, readCount: ${_this.readCount}, readOrdinal: ${_this.readOrdinal}, laterCompleted: ${_this.laterCompleted}, quizRunCount: ${_this.quizRunCount}, quizLatestPercent: ${_this.quizLatestPercent}, readAloud: ${_this.readAloud}, readAloudPractice: ${_this.readAloudPractice}, readAloudRecordingCount: ${_this.readAloudRecordingCount}, emotions: ${_this.emotions}, reflection: ${_this.reflection}, expEarned: ${_this.expEarned}, wordsCollected: ${_this.wordsCollected}, readingMode: ${_this.readingMode}, retell: ${_this.retell}, listeningInteractions: ${_this.listeningInteractions}, skippedListeningInteractions: ${_this.skippedListeningInteractions})';
 }
 
 
@@ -56,7 +57,7 @@ abstract mixin class $ParentReadingFeedbackItemDtoCopyWith<$Res>  {
   factory $ParentReadingFeedbackItemDtoCopyWith(ParentReadingFeedbackItemDto value, $Res Function(ParentReadingFeedbackItemDto) _then) = _$ParentReadingFeedbackItemDtoCopyWithImpl;
 @useResult
 $Res call({
- int sessionId, int storyId, String title, DateTime? completedAt, String? feeling, String? feelingLabel, int quizTotalQuestions, double? quizBestPercent, List<ConversationAnswerDto> conversationAnswers, String? status, String? startedAt, int timeSpentSeconds, int pagesCompleted, int totalPages, int readCount, int? readOrdinal, bool laterCompleted, int quizRunCount, double? quizLatestPercent, ParentReadAloudSummaryDto? readAloud, ParentReadAloudPracticeDto? readAloudPractice, int readAloudRecordingCount, List<StoryEmotionDto> emotions, ParentReflectionBriefDto? reflection, int expEarned, List<ParentCollectedWordDto> wordsCollected, String? readingMode, ParentRetellBriefDto? retell, List<ParentListeningFeedbackDto> listeningInteractions
+ int sessionId, int storyId, String title, DateTime? completedAt, String? feeling, String? feelingLabel, int quizTotalQuestions, double? quizBestPercent, List<ConversationAnswerDto> conversationAnswers, String? status, String? startedAt, int timeSpentSeconds, int pagesCompleted, int totalPages, int readCount, int? readOrdinal, bool laterCompleted, int quizRunCount, double? quizLatestPercent, ParentReadAloudSummaryDto? readAloud, ParentReadAloudPracticeDto? readAloudPractice, int readAloudRecordingCount, List<StoryEmotionDto> emotions, ParentReflectionBriefDto? reflection, int expEarned, List<ParentCollectedWordDto> wordsCollected, String? readingMode, ParentRetellBriefDto? retell, List<ParentListeningFeedbackDto> listeningInteractions, List<ParentSkippedListeningDto> skippedListeningInteractions
 });
 
 
@@ -73,7 +74,7 @@ class _$ParentReadingFeedbackItemDtoCopyWithImpl<$Res>
 
 /// Create a copy of ParentReadingFeedbackItemDto
 /// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') @override $Res call({Object? sessionId = null,Object? storyId = null,Object? title = null,Object? completedAt = freezed,Object? feeling = freezed,Object? feelingLabel = freezed,Object? quizTotalQuestions = null,Object? quizBestPercent = freezed,Object? conversationAnswers = null,Object? status = freezed,Object? startedAt = freezed,Object? timeSpentSeconds = null,Object? pagesCompleted = null,Object? totalPages = null,Object? readCount = null,Object? readOrdinal = freezed,Object? laterCompleted = null,Object? quizRunCount = null,Object? quizLatestPercent = freezed,Object? readAloud = freezed,Object? readAloudPractice = freezed,Object? readAloudRecordingCount = null,Object? emotions = null,Object? reflection = freezed,Object? expEarned = null,Object? wordsCollected = null,Object? readingMode = freezed,Object? retell = freezed,Object? listeningInteractions = null,}) {
+@pragma('vm:prefer-inline') @override $Res call({Object? sessionId = null,Object? storyId = null,Object? title = null,Object? completedAt = freezed,Object? feeling = freezed,Object? feelingLabel = freezed,Object? quizTotalQuestions = null,Object? quizBestPercent = freezed,Object? conversationAnswers = null,Object? status = freezed,Object? startedAt = freezed,Object? timeSpentSeconds = null,Object? pagesCompleted = null,Object? totalPages = null,Object? readCount = null,Object? readOrdinal = freezed,Object? laterCompleted = null,Object? quizRunCount = null,Object? quizLatestPercent = freezed,Object? readAloud = freezed,Object? readAloudPractice = freezed,Object? readAloudRecordingCount = null,Object? emotions = null,Object? reflection = freezed,Object? expEarned = null,Object? wordsCollected = null,Object? readingMode = freezed,Object? retell = freezed,Object? listeningInteractions = null,Object? skippedListeningInteractions = null,}) {
   return _then(ParentReadingFeedbackItemDto(
 sessionId: null == sessionId ? _self.sessionId : sessionId // ignore: cast_nullable_to_non_nullable
 as int,storyId: null == storyId ? _self.storyId : storyId // ignore: cast_nullable_to_non_nullable
@@ -104,7 +105,8 @@ as int,wordsCollected: null == wordsCollected ? _self.wordsCollected : wordsColl
 as List<ParentCollectedWordDto>,readingMode: freezed == readingMode ? _self.readingMode : readingMode // ignore: cast_nullable_to_non_nullable
 as String?,retell: freezed == retell ? _self.retell : retell // ignore: cast_nullable_to_non_nullable
 as ParentRetellBriefDto?,listeningInteractions: null == listeningInteractions ? _self.listeningInteractions : listeningInteractions // ignore: cast_nullable_to_non_nullable
-as List<ParentListeningFeedbackDto>,
+as List<ParentListeningFeedbackDto>,skippedListeningInteractions: null == skippedListeningInteractions ? _self.skippedListeningInteractions : skippedListeningInteractions // ignore: cast_nullable_to_non_nullable
+as List<ParentSkippedListeningDto>,
   ));
 }
 /// Create a copy of ParentReadingFeedbackItemDto
@@ -237,10 +239,10 @@ return $default(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( int sessionId,  int storyId,  String title,  DateTime? completedAt,  String? feeling,  String? feelingLabel,  int quizTotalQuestions,  double? quizBestPercent,  List<ConversationAnswerDto> conversationAnswers,  String? status,  String? startedAt,  int timeSpentSeconds,  int pagesCompleted,  int totalPages,  int readCount,  int? readOrdinal,  bool laterCompleted,  int quizRunCount,  double? quizLatestPercent,  ParentReadAloudSummaryDto? readAloud,  ParentReadAloudPracticeDto? readAloudPractice,  int readAloudRecordingCount,  List<StoryEmotionDto> emotions,  ParentReflectionBriefDto? reflection,  int expEarned,  List<ParentCollectedWordDto> wordsCollected,  String? readingMode,  ParentRetellBriefDto? retell,  List<ParentListeningFeedbackDto> listeningInteractions)?  $default,{required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( int sessionId,  int storyId,  String title,  DateTime? completedAt,  String? feeling,  String? feelingLabel,  int quizTotalQuestions,  double? quizBestPercent,  List<ConversationAnswerDto> conversationAnswers,  String? status,  String? startedAt,  int timeSpentSeconds,  int pagesCompleted,  int totalPages,  int readCount,  int? readOrdinal,  bool laterCompleted,  int quizRunCount,  double? quizLatestPercent,  ParentReadAloudSummaryDto? readAloud,  ParentReadAloudPracticeDto? readAloudPractice,  int readAloudRecordingCount,  List<StoryEmotionDto> emotions,  ParentReflectionBriefDto? reflection,  int expEarned,  List<ParentCollectedWordDto> wordsCollected,  String? readingMode,  ParentRetellBriefDto? retell,  List<ParentListeningFeedbackDto> listeningInteractions,  List<ParentSkippedListeningDto> skippedListeningInteractions)?  $default,{required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case _ParentReadingFeedbackItemDto() when $default != null:
-return $default(_that.sessionId,_that.storyId,_that.title,_that.completedAt,_that.feeling,_that.feelingLabel,_that.quizTotalQuestions,_that.quizBestPercent,_that.conversationAnswers,_that.status,_that.startedAt,_that.timeSpentSeconds,_that.pagesCompleted,_that.totalPages,_that.readCount,_that.readOrdinal,_that.laterCompleted,_that.quizRunCount,_that.quizLatestPercent,_that.readAloud,_that.readAloudPractice,_that.readAloudRecordingCount,_that.emotions,_that.reflection,_that.expEarned,_that.wordsCollected,_that.readingMode,_that.retell,_that.listeningInteractions);case _:
+return $default(_that.sessionId,_that.storyId,_that.title,_that.completedAt,_that.feeling,_that.feelingLabel,_that.quizTotalQuestions,_that.quizBestPercent,_that.conversationAnswers,_that.status,_that.startedAt,_that.timeSpentSeconds,_that.pagesCompleted,_that.totalPages,_that.readCount,_that.readOrdinal,_that.laterCompleted,_that.quizRunCount,_that.quizLatestPercent,_that.readAloud,_that.readAloudPractice,_that.readAloudRecordingCount,_that.emotions,_that.reflection,_that.expEarned,_that.wordsCollected,_that.readingMode,_that.retell,_that.listeningInteractions,_that.skippedListeningInteractions);case _:
   return orElse();
 
 }
@@ -258,10 +260,10 @@ return $default(_that.sessionId,_that.storyId,_that.title,_that.completedAt,_tha
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( int sessionId,  int storyId,  String title,  DateTime? completedAt,  String? feeling,  String? feelingLabel,  int quizTotalQuestions,  double? quizBestPercent,  List<ConversationAnswerDto> conversationAnswers,  String? status,  String? startedAt,  int timeSpentSeconds,  int pagesCompleted,  int totalPages,  int readCount,  int? readOrdinal,  bool laterCompleted,  int quizRunCount,  double? quizLatestPercent,  ParentReadAloudSummaryDto? readAloud,  ParentReadAloudPracticeDto? readAloudPractice,  int readAloudRecordingCount,  List<StoryEmotionDto> emotions,  ParentReflectionBriefDto? reflection,  int expEarned,  List<ParentCollectedWordDto> wordsCollected,  String? readingMode,  ParentRetellBriefDto? retell,  List<ParentListeningFeedbackDto> listeningInteractions)  $default,) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( int sessionId,  int storyId,  String title,  DateTime? completedAt,  String? feeling,  String? feelingLabel,  int quizTotalQuestions,  double? quizBestPercent,  List<ConversationAnswerDto> conversationAnswers,  String? status,  String? startedAt,  int timeSpentSeconds,  int pagesCompleted,  int totalPages,  int readCount,  int? readOrdinal,  bool laterCompleted,  int quizRunCount,  double? quizLatestPercent,  ParentReadAloudSummaryDto? readAloud,  ParentReadAloudPracticeDto? readAloudPractice,  int readAloudRecordingCount,  List<StoryEmotionDto> emotions,  ParentReflectionBriefDto? reflection,  int expEarned,  List<ParentCollectedWordDto> wordsCollected,  String? readingMode,  ParentRetellBriefDto? retell,  List<ParentListeningFeedbackDto> listeningInteractions,  List<ParentSkippedListeningDto> skippedListeningInteractions)  $default,) {final _that = this;
 switch (_that) {
 case _ParentReadingFeedbackItemDto():
-return $default(_that.sessionId,_that.storyId,_that.title,_that.completedAt,_that.feeling,_that.feelingLabel,_that.quizTotalQuestions,_that.quizBestPercent,_that.conversationAnswers,_that.status,_that.startedAt,_that.timeSpentSeconds,_that.pagesCompleted,_that.totalPages,_that.readCount,_that.readOrdinal,_that.laterCompleted,_that.quizRunCount,_that.quizLatestPercent,_that.readAloud,_that.readAloudPractice,_that.readAloudRecordingCount,_that.emotions,_that.reflection,_that.expEarned,_that.wordsCollected,_that.readingMode,_that.retell,_that.listeningInteractions);case _:
+return $default(_that.sessionId,_that.storyId,_that.title,_that.completedAt,_that.feeling,_that.feelingLabel,_that.quizTotalQuestions,_that.quizBestPercent,_that.conversationAnswers,_that.status,_that.startedAt,_that.timeSpentSeconds,_that.pagesCompleted,_that.totalPages,_that.readCount,_that.readOrdinal,_that.laterCompleted,_that.quizRunCount,_that.quizLatestPercent,_that.readAloud,_that.readAloudPractice,_that.readAloudRecordingCount,_that.emotions,_that.reflection,_that.expEarned,_that.wordsCollected,_that.readingMode,_that.retell,_that.listeningInteractions,_that.skippedListeningInteractions);case _:
   throw StateError('Unexpected subclass');
 
 }
@@ -278,10 +280,10 @@ return $default(_that.sessionId,_that.storyId,_that.title,_that.completedAt,_tha
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( int sessionId,  int storyId,  String title,  DateTime? completedAt,  String? feeling,  String? feelingLabel,  int quizTotalQuestions,  double? quizBestPercent,  List<ConversationAnswerDto> conversationAnswers,  String? status,  String? startedAt,  int timeSpentSeconds,  int pagesCompleted,  int totalPages,  int readCount,  int? readOrdinal,  bool laterCompleted,  int quizRunCount,  double? quizLatestPercent,  ParentReadAloudSummaryDto? readAloud,  ParentReadAloudPracticeDto? readAloudPractice,  int readAloudRecordingCount,  List<StoryEmotionDto> emotions,  ParentReflectionBriefDto? reflection,  int expEarned,  List<ParentCollectedWordDto> wordsCollected,  String? readingMode,  ParentRetellBriefDto? retell,  List<ParentListeningFeedbackDto> listeningInteractions)?  $default,) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( int sessionId,  int storyId,  String title,  DateTime? completedAt,  String? feeling,  String? feelingLabel,  int quizTotalQuestions,  double? quizBestPercent,  List<ConversationAnswerDto> conversationAnswers,  String? status,  String? startedAt,  int timeSpentSeconds,  int pagesCompleted,  int totalPages,  int readCount,  int? readOrdinal,  bool laterCompleted,  int quizRunCount,  double? quizLatestPercent,  ParentReadAloudSummaryDto? readAloud,  ParentReadAloudPracticeDto? readAloudPractice,  int readAloudRecordingCount,  List<StoryEmotionDto> emotions,  ParentReflectionBriefDto? reflection,  int expEarned,  List<ParentCollectedWordDto> wordsCollected,  String? readingMode,  ParentRetellBriefDto? retell,  List<ParentListeningFeedbackDto> listeningInteractions,  List<ParentSkippedListeningDto> skippedListeningInteractions)?  $default,) {final _that = this;
 switch (_that) {
 case _ParentReadingFeedbackItemDto() when $default != null:
-return $default(_that.sessionId,_that.storyId,_that.title,_that.completedAt,_that.feeling,_that.feelingLabel,_that.quizTotalQuestions,_that.quizBestPercent,_that.conversationAnswers,_that.status,_that.startedAt,_that.timeSpentSeconds,_that.pagesCompleted,_that.totalPages,_that.readCount,_that.readOrdinal,_that.laterCompleted,_that.quizRunCount,_that.quizLatestPercent,_that.readAloud,_that.readAloudPractice,_that.readAloudRecordingCount,_that.emotions,_that.reflection,_that.expEarned,_that.wordsCollected,_that.readingMode,_that.retell,_that.listeningInteractions);case _:
+return $default(_that.sessionId,_that.storyId,_that.title,_that.completedAt,_that.feeling,_that.feelingLabel,_that.quizTotalQuestions,_that.quizBestPercent,_that.conversationAnswers,_that.status,_that.startedAt,_that.timeSpentSeconds,_that.pagesCompleted,_that.totalPages,_that.readCount,_that.readOrdinal,_that.laterCompleted,_that.quizRunCount,_that.quizLatestPercent,_that.readAloud,_that.readAloudPractice,_that.readAloudRecordingCount,_that.emotions,_that.reflection,_that.expEarned,_that.wordsCollected,_that.readingMode,_that.retell,_that.listeningInteractions,_that.skippedListeningInteractions);case _:
   return null;
 
 }
@@ -293,7 +295,7 @@ return $default(_that.sessionId,_that.storyId,_that.title,_that.completedAt,_tha
 @JsonSerializable()
 
 class _ParentReadingFeedbackItemDto implements ParentReadingFeedbackItemDto {
-  const _ParentReadingFeedbackItemDto({required this.sessionId, required this.storyId, required this.title, this.completedAt, this.feeling, this.feelingLabel, this.quizTotalQuestions = 0, this.quizBestPercent,  List<ConversationAnswerDto> conversationAnswers = const <ConversationAnswerDto>[], this.status, this.startedAt, this.timeSpentSeconds = 0, this.pagesCompleted = 0, this.totalPages = 0, this.readCount = 0, this.readOrdinal, this.laterCompleted = false, this.quizRunCount = 0, this.quizLatestPercent, this.readAloud, this.readAloudPractice, this.readAloudRecordingCount = 0,  List<StoryEmotionDto> emotions = const <StoryEmotionDto>[], this.reflection, this.expEarned = 0,  List<ParentCollectedWordDto> wordsCollected = const <ParentCollectedWordDto>[], this.readingMode, this.retell,  List<ParentListeningFeedbackDto> listeningInteractions = const <ParentListeningFeedbackDto>[]}): _conversationAnswers = conversationAnswers,_emotions = emotions,_wordsCollected = wordsCollected,_listeningInteractions = listeningInteractions;
+  const _ParentReadingFeedbackItemDto({required this.sessionId, required this.storyId, required this.title, this.completedAt, this.feeling, this.feelingLabel, this.quizTotalQuestions = 0, this.quizBestPercent,  List<ConversationAnswerDto> conversationAnswers = const <ConversationAnswerDto>[], this.status, this.startedAt, this.timeSpentSeconds = 0, this.pagesCompleted = 0, this.totalPages = 0, this.readCount = 0, this.readOrdinal, this.laterCompleted = false, this.quizRunCount = 0, this.quizLatestPercent, this.readAloud, this.readAloudPractice, this.readAloudRecordingCount = 0,  List<StoryEmotionDto> emotions = const <StoryEmotionDto>[], this.reflection, this.expEarned = 0,  List<ParentCollectedWordDto> wordsCollected = const <ParentCollectedWordDto>[], this.readingMode, this.retell,  List<ParentListeningFeedbackDto> listeningInteractions = const <ParentListeningFeedbackDto>[],  List<ParentSkippedListeningDto> skippedListeningInteractions = const <ParentSkippedListeningDto>[]}): _conversationAnswers = conversationAnswers,_emotions = emotions,_wordsCollected = wordsCollected,_listeningInteractions = listeningInteractions,_skippedListeningInteractions = skippedListeningInteractions;
   factory _ParentReadingFeedbackItemDto.fromJson(Map<String, dynamic> json) => _$ParentReadingFeedbackItemDtoFromJson(json);
 
 @override final  int sessionId;
@@ -353,6 +355,15 @@ class _ParentReadingFeedbackItemDto implements ParentReadingFeedbackItemDto {
   return EqualUnmodifiableListView(_listeningInteractions);
 }
 
+/// Tương tác khi nghe của truyện mà con chưa làm trong lần đọc này.
+ final  List<ParentSkippedListeningDto> _skippedListeningInteractions;
+/// Tương tác khi nghe của truyện mà con chưa làm trong lần đọc này.
+@override@JsonKey() List<ParentSkippedListeningDto> get skippedListeningInteractions {
+  if (_skippedListeningInteractions is EqualUnmodifiableListView) return _skippedListeningInteractions;
+  // ignore: implicit_dynamic_type
+  return EqualUnmodifiableListView(_skippedListeningInteractions);
+}
+
 
 /// Create a copy of ParentReadingFeedbackItemDto
 /// with the given fields replaced by the non-null parameter values.
@@ -367,18 +378,18 @@ Map<String, dynamic> toJson() {
 
 @override
 bool operator ==(Object other) {
-    return identical(this, other) || (other.runtimeType == runtimeType&&other is _ParentReadingFeedbackItemDto&&(identical(other.sessionId, sessionId) || other.sessionId == sessionId)&&(identical(other.storyId, storyId) || other.storyId == storyId)&&(identical(other.title, title) || other.title == title)&&(identical(other.completedAt, completedAt) || other.completedAt == completedAt)&&(identical(other.feeling, feeling) || other.feeling == feeling)&&(identical(other.feelingLabel, feelingLabel) || other.feelingLabel == feelingLabel)&&(identical(other.quizTotalQuestions, quizTotalQuestions) || other.quizTotalQuestions == quizTotalQuestions)&&(identical(other.quizBestPercent, quizBestPercent) || other.quizBestPercent == quizBestPercent)&&const DeepCollectionEquality().equals(other.conversationAnswers, _conversationAnswers)&&(identical(other.status, status) || other.status == status)&&(identical(other.startedAt, startedAt) || other.startedAt == startedAt)&&(identical(other.timeSpentSeconds, timeSpentSeconds) || other.timeSpentSeconds == timeSpentSeconds)&&(identical(other.pagesCompleted, pagesCompleted) || other.pagesCompleted == pagesCompleted)&&(identical(other.totalPages, totalPages) || other.totalPages == totalPages)&&(identical(other.readCount, readCount) || other.readCount == readCount)&&(identical(other.readOrdinal, readOrdinal) || other.readOrdinal == readOrdinal)&&(identical(other.laterCompleted, laterCompleted) || other.laterCompleted == laterCompleted)&&(identical(other.quizRunCount, quizRunCount) || other.quizRunCount == quizRunCount)&&(identical(other.quizLatestPercent, quizLatestPercent) || other.quizLatestPercent == quizLatestPercent)&&(identical(other.readAloud, readAloud) || other.readAloud == readAloud)&&(identical(other.readAloudPractice, readAloudPractice) || other.readAloudPractice == readAloudPractice)&&(identical(other.readAloudRecordingCount, readAloudRecordingCount) || other.readAloudRecordingCount == readAloudRecordingCount)&&const DeepCollectionEquality().equals(other.emotions, _emotions)&&(identical(other.reflection, reflection) || other.reflection == reflection)&&(identical(other.expEarned, expEarned) || other.expEarned == expEarned)&&const DeepCollectionEquality().equals(other.wordsCollected, _wordsCollected)&&(identical(other.readingMode, readingMode) || other.readingMode == readingMode)&&(identical(other.retell, retell) || other.retell == retell)&&const DeepCollectionEquality().equals(other.listeningInteractions, _listeningInteractions));
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is _ParentReadingFeedbackItemDto&&(identical(other.sessionId, sessionId) || other.sessionId == sessionId)&&(identical(other.storyId, storyId) || other.storyId == storyId)&&(identical(other.title, title) || other.title == title)&&(identical(other.completedAt, completedAt) || other.completedAt == completedAt)&&(identical(other.feeling, feeling) || other.feeling == feeling)&&(identical(other.feelingLabel, feelingLabel) || other.feelingLabel == feelingLabel)&&(identical(other.quizTotalQuestions, quizTotalQuestions) || other.quizTotalQuestions == quizTotalQuestions)&&(identical(other.quizBestPercent, quizBestPercent) || other.quizBestPercent == quizBestPercent)&&const DeepCollectionEquality().equals(other.conversationAnswers, _conversationAnswers)&&(identical(other.status, status) || other.status == status)&&(identical(other.startedAt, startedAt) || other.startedAt == startedAt)&&(identical(other.timeSpentSeconds, timeSpentSeconds) || other.timeSpentSeconds == timeSpentSeconds)&&(identical(other.pagesCompleted, pagesCompleted) || other.pagesCompleted == pagesCompleted)&&(identical(other.totalPages, totalPages) || other.totalPages == totalPages)&&(identical(other.readCount, readCount) || other.readCount == readCount)&&(identical(other.readOrdinal, readOrdinal) || other.readOrdinal == readOrdinal)&&(identical(other.laterCompleted, laterCompleted) || other.laterCompleted == laterCompleted)&&(identical(other.quizRunCount, quizRunCount) || other.quizRunCount == quizRunCount)&&(identical(other.quizLatestPercent, quizLatestPercent) || other.quizLatestPercent == quizLatestPercent)&&(identical(other.readAloud, readAloud) || other.readAloud == readAloud)&&(identical(other.readAloudPractice, readAloudPractice) || other.readAloudPractice == readAloudPractice)&&(identical(other.readAloudRecordingCount, readAloudRecordingCount) || other.readAloudRecordingCount == readAloudRecordingCount)&&const DeepCollectionEquality().equals(other.emotions, _emotions)&&(identical(other.reflection, reflection) || other.reflection == reflection)&&(identical(other.expEarned, expEarned) || other.expEarned == expEarned)&&const DeepCollectionEquality().equals(other.wordsCollected, _wordsCollected)&&(identical(other.readingMode, readingMode) || other.readingMode == readingMode)&&(identical(other.retell, retell) || other.retell == retell)&&const DeepCollectionEquality().equals(other.listeningInteractions, _listeningInteractions)&&const DeepCollectionEquality().equals(other.skippedListeningInteractions, _skippedListeningInteractions));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
 int get hashCode {
-    return Object.hashAll([runtimeType,sessionId,storyId,title,completedAt,feeling,feelingLabel,quizTotalQuestions,quizBestPercent,const DeepCollectionEquality().hash(_conversationAnswers),status,startedAt,timeSpentSeconds,pagesCompleted,totalPages,readCount,readOrdinal,laterCompleted,quizRunCount,quizLatestPercent,readAloud,readAloudPractice,readAloudRecordingCount,const DeepCollectionEquality().hash(_emotions),reflection,expEarned,const DeepCollectionEquality().hash(_wordsCollected),readingMode,retell,const DeepCollectionEquality().hash(_listeningInteractions)]);
+    return Object.hashAll([runtimeType,sessionId,storyId,title,completedAt,feeling,feelingLabel,quizTotalQuestions,quizBestPercent,const DeepCollectionEquality().hash(_conversationAnswers),status,startedAt,timeSpentSeconds,pagesCompleted,totalPages,readCount,readOrdinal,laterCompleted,quizRunCount,quizLatestPercent,readAloud,readAloudPractice,readAloudRecordingCount,const DeepCollectionEquality().hash(_emotions),reflection,expEarned,const DeepCollectionEquality().hash(_wordsCollected),readingMode,retell,const DeepCollectionEquality().hash(_listeningInteractions),const DeepCollectionEquality().hash(_skippedListeningInteractions)]);
 }
 
 @override
 String toString() {
-    return 'ParentReadingFeedbackItemDto(sessionId: $sessionId, storyId: $storyId, title: $title, completedAt: $completedAt, feeling: $feeling, feelingLabel: $feelingLabel, quizTotalQuestions: $quizTotalQuestions, quizBestPercent: $quizBestPercent, conversationAnswers: $conversationAnswers, status: $status, startedAt: $startedAt, timeSpentSeconds: $timeSpentSeconds, pagesCompleted: $pagesCompleted, totalPages: $totalPages, readCount: $readCount, readOrdinal: $readOrdinal, laterCompleted: $laterCompleted, quizRunCount: $quizRunCount, quizLatestPercent: $quizLatestPercent, readAloud: $readAloud, readAloudPractice: $readAloudPractice, readAloudRecordingCount: $readAloudRecordingCount, emotions: $emotions, reflection: $reflection, expEarned: $expEarned, wordsCollected: $wordsCollected, readingMode: $readingMode, retell: $retell, listeningInteractions: $listeningInteractions)';
+    return 'ParentReadingFeedbackItemDto(sessionId: $sessionId, storyId: $storyId, title: $title, completedAt: $completedAt, feeling: $feeling, feelingLabel: $feelingLabel, quizTotalQuestions: $quizTotalQuestions, quizBestPercent: $quizBestPercent, conversationAnswers: $conversationAnswers, status: $status, startedAt: $startedAt, timeSpentSeconds: $timeSpentSeconds, pagesCompleted: $pagesCompleted, totalPages: $totalPages, readCount: $readCount, readOrdinal: $readOrdinal, laterCompleted: $laterCompleted, quizRunCount: $quizRunCount, quizLatestPercent: $quizLatestPercent, readAloud: $readAloud, readAloudPractice: $readAloudPractice, readAloudRecordingCount: $readAloudRecordingCount, emotions: $emotions, reflection: $reflection, expEarned: $expEarned, wordsCollected: $wordsCollected, readingMode: $readingMode, retell: $retell, listeningInteractions: $listeningInteractions, skippedListeningInteractions: $skippedListeningInteractions)';
 }
 
 
@@ -389,7 +400,7 @@ abstract mixin class _$ParentReadingFeedbackItemDtoCopyWith<$Res> implements $Pa
   factory _$ParentReadingFeedbackItemDtoCopyWith(_ParentReadingFeedbackItemDto value, $Res Function(_ParentReadingFeedbackItemDto) _then) = __$ParentReadingFeedbackItemDtoCopyWithImpl;
 @override @useResult
 $Res call({
- int sessionId, int storyId, String title, DateTime? completedAt, String? feeling, String? feelingLabel, int quizTotalQuestions, double? quizBestPercent, List<ConversationAnswerDto> conversationAnswers, String? status, String? startedAt, int timeSpentSeconds, int pagesCompleted, int totalPages, int readCount, int? readOrdinal, bool laterCompleted, int quizRunCount, double? quizLatestPercent, ParentReadAloudSummaryDto? readAloud, ParentReadAloudPracticeDto? readAloudPractice, int readAloudRecordingCount, List<StoryEmotionDto> emotions, ParentReflectionBriefDto? reflection, int expEarned, List<ParentCollectedWordDto> wordsCollected, String? readingMode, ParentRetellBriefDto? retell, List<ParentListeningFeedbackDto> listeningInteractions
+ int sessionId, int storyId, String title, DateTime? completedAt, String? feeling, String? feelingLabel, int quizTotalQuestions, double? quizBestPercent, List<ConversationAnswerDto> conversationAnswers, String? status, String? startedAt, int timeSpentSeconds, int pagesCompleted, int totalPages, int readCount, int? readOrdinal, bool laterCompleted, int quizRunCount, double? quizLatestPercent, ParentReadAloudSummaryDto? readAloud, ParentReadAloudPracticeDto? readAloudPractice, int readAloudRecordingCount, List<StoryEmotionDto> emotions, ParentReflectionBriefDto? reflection, int expEarned, List<ParentCollectedWordDto> wordsCollected, String? readingMode, ParentRetellBriefDto? retell, List<ParentListeningFeedbackDto> listeningInteractions, List<ParentSkippedListeningDto> skippedListeningInteractions
 });
 
 
@@ -406,7 +417,7 @@ class __$ParentReadingFeedbackItemDtoCopyWithImpl<$Res>
 
 /// Create a copy of ParentReadingFeedbackItemDto
 /// with the given fields replaced by the non-null parameter values.
-@override @pragma('vm:prefer-inline') $Res call({Object? sessionId = null,Object? storyId = null,Object? title = null,Object? completedAt = freezed,Object? feeling = freezed,Object? feelingLabel = freezed,Object? quizTotalQuestions = null,Object? quizBestPercent = freezed,Object? conversationAnswers = null,Object? status = freezed,Object? startedAt = freezed,Object? timeSpentSeconds = null,Object? pagesCompleted = null,Object? totalPages = null,Object? readCount = null,Object? readOrdinal = freezed,Object? laterCompleted = null,Object? quizRunCount = null,Object? quizLatestPercent = freezed,Object? readAloud = freezed,Object? readAloudPractice = freezed,Object? readAloudRecordingCount = null,Object? emotions = null,Object? reflection = freezed,Object? expEarned = null,Object? wordsCollected = null,Object? readingMode = freezed,Object? retell = freezed,Object? listeningInteractions = null,}) {
+@override @pragma('vm:prefer-inline') $Res call({Object? sessionId = null,Object? storyId = null,Object? title = null,Object? completedAt = freezed,Object? feeling = freezed,Object? feelingLabel = freezed,Object? quizTotalQuestions = null,Object? quizBestPercent = freezed,Object? conversationAnswers = null,Object? status = freezed,Object? startedAt = freezed,Object? timeSpentSeconds = null,Object? pagesCompleted = null,Object? totalPages = null,Object? readCount = null,Object? readOrdinal = freezed,Object? laterCompleted = null,Object? quizRunCount = null,Object? quizLatestPercent = freezed,Object? readAloud = freezed,Object? readAloudPractice = freezed,Object? readAloudRecordingCount = null,Object? emotions = null,Object? reflection = freezed,Object? expEarned = null,Object? wordsCollected = null,Object? readingMode = freezed,Object? retell = freezed,Object? listeningInteractions = null,Object? skippedListeningInteractions = null,}) {
   return _then(_ParentReadingFeedbackItemDto(
 sessionId: null == sessionId ? _self.sessionId : sessionId // ignore: cast_nullable_to_non_nullable
 as int,storyId: null == storyId ? _self.storyId : storyId // ignore: cast_nullable_to_non_nullable
@@ -437,7 +448,8 @@ as int,wordsCollected: null == wordsCollected ? _self._wordsCollected : wordsCol
 as List<ParentCollectedWordDto>,readingMode: freezed == readingMode ? _self.readingMode : readingMode // ignore: cast_nullable_to_non_nullable
 as String?,retell: freezed == retell ? _self.retell : retell // ignore: cast_nullable_to_non_nullable
 as ParentRetellBriefDto?,listeningInteractions: null == listeningInteractions ? _self._listeningInteractions : listeningInteractions // ignore: cast_nullable_to_non_nullable
-as List<ParentListeningFeedbackDto>,
+as List<ParentListeningFeedbackDto>,skippedListeningInteractions: null == skippedListeningInteractions ? _self._skippedListeningInteractions : skippedListeningInteractions // ignore: cast_nullable_to_non_nullable
+as List<ParentSkippedListeningDto>,
   ));
 }
 
@@ -1151,6 +1163,288 @@ as List<String>,unclearWords: null == unclearWords ? _self._unclearWords : uncle
 as List<String>,speaker: freezed == speaker ? _self.speaker : speaker // ignore: cast_nullable_to_non_nullable
 as String?,lines: null == lines ? _self._lines : lines // ignore: cast_nullable_to_non_nullable
 as List<ParentListeningLineDto>,
+  ));
+}
+
+
+}
+
+
+/// @nodoc
+mixin _$ParentSkippedListeningDto {
+
+ int get interactionId; String get type; String? get prompt; bool get graded; int get sceneIndex;
+/// Create a copy of ParentSkippedListeningDto
+/// with the given fields replaced by the non-null parameter values.
+@JsonKey(includeFromJson: false, includeToJson: false)
+@pragma('vm:prefer-inline')
+$ParentSkippedListeningDtoCopyWith<ParentSkippedListeningDto> get copyWith => _$ParentSkippedListeningDtoCopyWithImpl<ParentSkippedListeningDto>(this as ParentSkippedListeningDto, _$identity);
+
+  /// Serializes this ParentSkippedListeningDto to a JSON map.
+  Map<String, dynamic> toJson();
+
+
+@override
+bool operator ==(Object other) {
+  final _this = this as ParentSkippedListeningDto;
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is ParentSkippedListeningDto&&(identical(other.interactionId, _this.interactionId) || other.interactionId == _this.interactionId)&&(identical(other.type, _this.type) || other.type == _this.type)&&(identical(other.prompt, _this.prompt) || other.prompt == _this.prompt)&&(identical(other.graded, _this.graded) || other.graded == _this.graded)&&(identical(other.sceneIndex, _this.sceneIndex) || other.sceneIndex == _this.sceneIndex));
+}
+
+@JsonKey(includeFromJson: false, includeToJson: false)
+@override
+int get hashCode {
+  final _this = this as ParentSkippedListeningDto;
+  return Object.hash(runtimeType,_this.interactionId,_this.type,_this.prompt,_this.graded,_this.sceneIndex);
+}
+
+@override
+String toString() {
+  final _this = this as ParentSkippedListeningDto;
+  return 'ParentSkippedListeningDto(interactionId: ${_this.interactionId}, type: ${_this.type}, prompt: ${_this.prompt}, graded: ${_this.graded}, sceneIndex: ${_this.sceneIndex})';
+}
+
+
+}
+
+/// @nodoc
+abstract mixin class $ParentSkippedListeningDtoCopyWith<$Res>  {
+  factory $ParentSkippedListeningDtoCopyWith(ParentSkippedListeningDto value, $Res Function(ParentSkippedListeningDto) _then) = _$ParentSkippedListeningDtoCopyWithImpl;
+@useResult
+$Res call({
+ int interactionId, String type, String? prompt, bool graded, int sceneIndex
+});
+
+
+
+
+}
+/// @nodoc
+class _$ParentSkippedListeningDtoCopyWithImpl<$Res>
+    implements $ParentSkippedListeningDtoCopyWith<$Res> {
+  _$ParentSkippedListeningDtoCopyWithImpl(this._self, this._then);
+
+  final ParentSkippedListeningDto _self;
+  final $Res Function(ParentSkippedListeningDto) _then;
+
+/// Create a copy of ParentSkippedListeningDto
+/// with the given fields replaced by the non-null parameter values.
+@pragma('vm:prefer-inline') @override $Res call({Object? interactionId = null,Object? type = null,Object? prompt = freezed,Object? graded = null,Object? sceneIndex = null,}) {
+  return _then(ParentSkippedListeningDto(
+interactionId: null == interactionId ? _self.interactionId : interactionId // ignore: cast_nullable_to_non_nullable
+as int,type: null == type ? _self.type : type // ignore: cast_nullable_to_non_nullable
+as String,prompt: freezed == prompt ? _self.prompt : prompt // ignore: cast_nullable_to_non_nullable
+as String?,graded: null == graded ? _self.graded : graded // ignore: cast_nullable_to_non_nullable
+as bool,sceneIndex: null == sceneIndex ? _self.sceneIndex : sceneIndex // ignore: cast_nullable_to_non_nullable
+as int,
+  ));
+}
+
+}
+
+
+/// Adds pattern-matching-related methods to [ParentSkippedListeningDto].
+extension ParentSkippedListeningDtoPatterns on ParentSkippedListeningDto {
+/// A variant of `map` that fallback to returning `orElse`.
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case final Subclass value:
+///     return ...;
+///   case _:
+///     return orElse();
+/// }
+/// ```
+
+@optionalTypeArgs TResult maybeMap<TResult extends Object?>(TResult Function( _ParentSkippedListeningDto value)?  $default,{required TResult orElse(),}){
+final _that = this;
+switch (_that) {
+case _ParentSkippedListeningDto() when $default != null:
+return $default(_that);case _:
+  return orElse();
+
+}
+}
+/// A `switch`-like method, using callbacks.
+///
+/// Callbacks receives the raw object, upcasted.
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case final Subclass value:
+///     return ...;
+///   case final Subclass2 value:
+///     return ...;
+/// }
+/// ```
+
+@optionalTypeArgs TResult map<TResult extends Object?>(TResult Function( _ParentSkippedListeningDto value)  $default,){
+final _that = this;
+switch (_that) {
+case _ParentSkippedListeningDto():
+return $default(_that);case _:
+  throw StateError('Unexpected subclass');
+
+}
+}
+/// A variant of `map` that fallback to returning `null`.
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case final Subclass value:
+///     return ...;
+///   case _:
+///     return null;
+/// }
+/// ```
+
+@optionalTypeArgs TResult? mapOrNull<TResult extends Object?>(TResult? Function( _ParentSkippedListeningDto value)?  $default,){
+final _that = this;
+switch (_that) {
+case _ParentSkippedListeningDto() when $default != null:
+return $default(_that);case _:
+  return null;
+
+}
+}
+/// A variant of `when` that fallback to an `orElse` callback.
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case Subclass(:final field):
+///     return ...;
+///   case _:
+///     return orElse();
+/// }
+/// ```
+
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( int interactionId,  String type,  String? prompt,  bool graded,  int sceneIndex)?  $default,{required TResult orElse(),}) {final _that = this;
+switch (_that) {
+case _ParentSkippedListeningDto() when $default != null:
+return $default(_that.interactionId,_that.type,_that.prompt,_that.graded,_that.sceneIndex);case _:
+  return orElse();
+
+}
+}
+/// A `switch`-like method, using callbacks.
+///
+/// As opposed to `map`, this offers destructuring.
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case Subclass(:final field):
+///     return ...;
+///   case Subclass2(:final field2):
+///     return ...;
+/// }
+/// ```
+
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( int interactionId,  String type,  String? prompt,  bool graded,  int sceneIndex)  $default,) {final _that = this;
+switch (_that) {
+case _ParentSkippedListeningDto():
+return $default(_that.interactionId,_that.type,_that.prompt,_that.graded,_that.sceneIndex);case _:
+  throw StateError('Unexpected subclass');
+
+}
+}
+/// A variant of `when` that fallback to returning `null`
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case Subclass(:final field):
+///     return ...;
+///   case _:
+///     return null;
+/// }
+/// ```
+
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( int interactionId,  String type,  String? prompt,  bool graded,  int sceneIndex)?  $default,) {final _that = this;
+switch (_that) {
+case _ParentSkippedListeningDto() when $default != null:
+return $default(_that.interactionId,_that.type,_that.prompt,_that.graded,_that.sceneIndex);case _:
+  return null;
+
+}
+}
+
+}
+
+/// @nodoc
+@JsonSerializable()
+
+class _ParentSkippedListeningDto implements ParentSkippedListeningDto {
+  const _ParentSkippedListeningDto({this.interactionId = 0, this.type = '', this.prompt, this.graded = false, this.sceneIndex = 0});
+  factory _ParentSkippedListeningDto.fromJson(Map<String, dynamic> json) => _$ParentSkippedListeningDtoFromJson(json);
+
+@override@JsonKey() final  int interactionId;
+@override@JsonKey() final  String type;
+@override final  String? prompt;
+@override@JsonKey() final  bool graded;
+@override@JsonKey() final  int sceneIndex;
+
+/// Create a copy of ParentSkippedListeningDto
+/// with the given fields replaced by the non-null parameter values.
+@override @JsonKey(includeFromJson: false, includeToJson: false)
+@pragma('vm:prefer-inline')
+_$ParentSkippedListeningDtoCopyWith<_ParentSkippedListeningDto> get copyWith => __$ParentSkippedListeningDtoCopyWithImpl<_ParentSkippedListeningDto>(this, _$identity);
+
+@override
+Map<String, dynamic> toJson() {
+  return _$ParentSkippedListeningDtoToJson(this, );
+}
+
+@override
+bool operator ==(Object other) {
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is _ParentSkippedListeningDto&&(identical(other.interactionId, interactionId) || other.interactionId == interactionId)&&(identical(other.type, type) || other.type == type)&&(identical(other.prompt, prompt) || other.prompt == prompt)&&(identical(other.graded, graded) || other.graded == graded)&&(identical(other.sceneIndex, sceneIndex) || other.sceneIndex == sceneIndex));
+}
+
+@JsonKey(includeFromJson: false, includeToJson: false)
+@override
+int get hashCode {
+    return Object.hash(runtimeType,interactionId,type,prompt,graded,sceneIndex);
+}
+
+@override
+String toString() {
+    return 'ParentSkippedListeningDto(interactionId: $interactionId, type: $type, prompt: $prompt, graded: $graded, sceneIndex: $sceneIndex)';
+}
+
+
+}
+
+/// @nodoc
+abstract mixin class _$ParentSkippedListeningDtoCopyWith<$Res> implements $ParentSkippedListeningDtoCopyWith<$Res> {
+  factory _$ParentSkippedListeningDtoCopyWith(_ParentSkippedListeningDto value, $Res Function(_ParentSkippedListeningDto) _then) = __$ParentSkippedListeningDtoCopyWithImpl;
+@override @useResult
+$Res call({
+ int interactionId, String type, String? prompt, bool graded, int sceneIndex
+});
+
+
+
+
+}
+/// @nodoc
+class __$ParentSkippedListeningDtoCopyWithImpl<$Res>
+    implements _$ParentSkippedListeningDtoCopyWith<$Res> {
+  __$ParentSkippedListeningDtoCopyWithImpl(this._self, this._then);
+
+  final _ParentSkippedListeningDto _self;
+  final $Res Function(_ParentSkippedListeningDto) _then;
+
+/// Create a copy of ParentSkippedListeningDto
+/// with the given fields replaced by the non-null parameter values.
+@override @pragma('vm:prefer-inline') $Res call({Object? interactionId = null,Object? type = null,Object? prompt = freezed,Object? graded = null,Object? sceneIndex = null,}) {
+  return _then(_ParentSkippedListeningDto(
+interactionId: null == interactionId ? _self.interactionId : interactionId // ignore: cast_nullable_to_non_nullable
+as int,type: null == type ? _self.type : type // ignore: cast_nullable_to_non_nullable
+as String,prompt: freezed == prompt ? _self.prompt : prompt // ignore: cast_nullable_to_non_nullable
+as String?,graded: null == graded ? _self.graded : graded // ignore: cast_nullable_to_non_nullable
+as bool,sceneIndex: null == sceneIndex ? _self.sceneIndex : sceneIndex // ignore: cast_nullable_to_non_nullable
+as int,
   ));
 }
 

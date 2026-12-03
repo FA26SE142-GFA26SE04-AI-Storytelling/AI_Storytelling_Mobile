@@ -40,6 +40,9 @@ abstract class ParentReadingFeedbackItemDto with _$ParentReadingFeedbackItemDto 
     /// Con đã làm gì ở từng tương tác khi nghe (tuổi 6–9); Backend cũ không có.
     @Default(<ParentListeningFeedbackDto>[])
     List<ParentListeningFeedbackDto> listeningInteractions,
+    /// Tương tác khi nghe của truyện mà con chưa làm trong lần đọc này.
+    @Default(<ParentSkippedListeningDto>[])
+    List<ParentSkippedListeningDto> skippedListeningInteractions,
   }) = _ParentReadingFeedbackItemDto;
 
   factory ParentReadingFeedbackItemDto.fromJson(Map<String, dynamic> json) =>
@@ -93,6 +96,21 @@ abstract class ParentListeningFeedbackDto with _$ParentListeningFeedbackDto {
 
   factory ParentListeningFeedbackDto.fromJson(Map<String, dynamic> json) =>
       _$ParentListeningFeedbackDtoFromJson(json);
+}
+
+/// Một tương tác khi nghe con chưa làm.
+@freezed
+abstract class ParentSkippedListeningDto with _$ParentSkippedListeningDto {
+  const factory ParentSkippedListeningDto({
+    @Default(0) int interactionId,
+    @Default('') String type,
+    String? prompt,
+    @Default(false) bool graded,
+    @Default(0) int sceneIndex,
+  }) = _ParentSkippedListeningDto;
+
+  factory ParentSkippedListeningDto.fromJson(Map<String, dynamic> json) =>
+      _$ParentSkippedListeningDtoFromJson(json);
 }
 
 /// Một lần chọn; truth: TrueFalse; actionTargetOptionId: FollowAction/CauseEffect.
