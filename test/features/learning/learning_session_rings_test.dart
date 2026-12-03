@@ -118,6 +118,28 @@ void main() {
     expect(find.text('80%'), findsOneWidget);
   });
 
+  testWidgets('vòng câu đố chỉ hiện khi có quiz; ringStatsText khớp vòng', (tester) async {
+    final item = ParentReadingFeedbackItemDto(
+      sessionId: 1,
+      storyId: 1,
+      title: 'T',
+      totalPages: 8,
+      pagesCompleted: 3,
+      listeningInteractions: [_done(1)],
+      skippedListeningInteractions: [_skip(2)],
+    );
+    expect(ringStatsText(item), 'Đọc 38% · Tương tác 50%');
+    expect(ringStatsText(const ParentReadingFeedbackItemDto(sessionId: 1, storyId: 1, title: 'T')), '');
+    await _pump(tester, LearningSessionRings(item: item));
+    await tester.pumpAndSettle();
+    expect(find.text('Câu đố'), findsNothing);
+    await _pump(tester, LearningSessionRings(item: item, quiz: (percent: 90, runs: 2)));
+    await tester.pumpAndSettle();
+    expect(find.text('Câu đố'), findsOneWidget);
+    expect(find.text('90%'), findsOneWidget);
+    expect(find.text('Tốt nhất · 2 lần làm'), findsOneWidget);
+  });
+
   testWidgets('không có dữ liệu thì không vẽ vòng nào', (tester) async {
     const item = ParentReadingFeedbackItemDto(sessionId: 1, storyId: 1, title: 'T');
     await _pump(tester, const LearningSessionRings(item: item));

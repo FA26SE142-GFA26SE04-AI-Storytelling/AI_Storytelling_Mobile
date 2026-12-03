@@ -401,6 +401,22 @@ Future<(_FakeHome, _FakeLearning)> _pump(
 }
 
 /// Mở bảng các lần đọc của truyện rồi bảng chi tiết của lần có chữ [ordinal].
+/// Cuộn tới dòng lần đọc (danh sách lười) rồi bấm.
+Future<void> _tapRun(WidgetTester tester, String ordinal) async {
+  await tester.scrollUntilVisible(
+    _run(ordinal),
+    200,
+    scrollable: find.byType(Scrollable).last,
+  );
+  await tester.ensureVisible(_run(ordinal));
+  await tester.pumpAndSettle();
+  await tester.tap(_run(ordinal));
+  await tester.pumpAndSettle();
+}
+
+/// Dòng một lần đọc trong chi tiết truyện (không lẫn với tiêu đề "Lần gần nhất · Lần N").
+Finder _run(String ordinal) => find.textContaining(RegExp('^${RegExp.escape(ordinal)}'));
+
 Future<void> _openSession(
   WidgetTester tester,
   String runs,
@@ -408,8 +424,7 @@ Future<void> _openSession(
 ) async {
   await tester.tap(find.text(runs));
   await tester.pumpAndSettle();
-  await tester.tap(find.textContaining(ordinal));
-  await tester.pumpAndSettle();
+  await _tapRun(tester, ordinal);
 }
 
 Future<void> _openTab(WidgetTester tester, String label) async {
@@ -542,7 +557,7 @@ void main() {
       await tester.pumpAndSettle();
       expect(home.calls, contains('feedback:1:story:7'));
       for (final n in [3, 2, 1]) {
-        expect(find.textContaining('Lần $n ·'), findsOneWidget);
+        expect(_run('Lần $n ·'), findsOneWidget);
       }
       expect(tester.takeException(), isNull);
     },
@@ -558,14 +573,13 @@ void main() {
       for (var round = 0; round < 2; round++) {
         await tester.tap(find.text('3 lần đọc'));
         await tester.pumpAndSettle();
-        expect(find.textContaining('Lần 3 ·'), findsOneWidget);
-        expect(find.textContaining('Lần 2 ·'), findsOneWidget);
-        expect(find.textContaining('Lần 1 ·'), findsOneWidget);
+        expect(_run('Lần 3 ·'), findsOneWidget);
+        expect(_run('Lần 2 ·'), findsOneWidget);
+        expect(_run('Lần 1 ·'), findsOneWidget);
         expect(find.text('Dừng ở 3/8 trang'), findsOneWidget);
 
         // Lần dừng giữa chừng: có chip, không có phần cảm nhận.
-        await tester.tap(find.textContaining('Lần 2 ·'));
-        await tester.pumpAndSettle();
+        await _tapRun(tester, 'Lần 2 ·');
         expect(find.text('Sóc Bông · Lần 2'), findsOneWidget);
         expect(find.text('Đã dừng giữa chừng'), findsOneWidget);
         expect(find.text('Cảm nhận'), findsNothing);
@@ -578,6 +592,73 @@ void main() {
       expect(tester.takeException(), isNull);
     },
   );
+
+  testWidgets('Chi tiết truyện: vòng lần gần nhất, vòng câu đố tốt nhất, dòng số liệu từng lần', (
+    tester,
+  ) async {
+    ParentListeningFeedbackDto done(int id) => ParentListeningFeedbackDto(
+      interactionId: id,
+      type: 'Checkpoint',
+      graded: true,
+      choices: const [ParentListeningChoiceDto(isMatch: true)],
+    );
+    final home = _FakeHome()
+      ..items = [
+        ParentReadingFeedbackItemDto(
+          sessionId: 2,
+          storyId: 7,
+          title: 'Sóc Bông',
+          completedAt: DateTime.utc(2026, 11, 14),
+          status: 'Completed',
+          pagesCompleted: 8,
+          totalPages: 8,
+          readOrdinal: 2,
+          readCount: 2,
+          quizTotalQuestions: 5,
+          quizRunCount: 3,
+          quizBestPercent: 90,
+          listeningInteractions: [done(1), done(2)],
+          skippedListeningInteractions: const [
+            ParentSkippedListeningDto(interactionId: 3, type: 'Checkpoint', graded: true),
+            ParentSkippedListeningDto(interactionId: 4, type: 'RolePlay', graded: true),
+          ],
+        ),
+        ParentReadingFeedbackItemDto(
+          sessionId: 1,
+          storyId: 7,
+          title: 'Sóc Bông',
+          startedAt: '2026-11-10T01:00:00Z',
+          status: 'Abandoned',
+          pagesCompleted: 3,
+          totalPages: 8,
+          readOrdinal: 1,
+          readCount: 2,
+          quizTotalQuestions: 5,
+          quizRunCount: 3,
+          quizBestPercent: 90,
+        ),
+      ];
+    await _pump(tester, home: home, size: const Size(412, 1600));
+    await _openTab(tester, 'Kết quả đọc');
+    await tester.tap(find.text('2 lần đọc'));
+    await tester.pumpAndSettle();
+
+    expect(find.textContaining('Lần gần nhất · Lần 2'), findsOneWidget);
+    // Vòng của lần gần nhất: Đọc 100%, Tương tác 50% (2 đúng ngay + 2 chưa làm), Câu đố tốt nhất 90%.
+    expect(find.text('100%'), findsOneWidget);
+    expect(find.text('50%'), findsOneWidget);
+    expect(find.text('2/4 câu'), findsNWidgets(2));
+    expect(find.text('Câu đố'), findsOneWidget);
+    expect(find.text('90%'), findsOneWidget);
+    expect(find.text('Tốt nhất · 3 lần làm'), findsOneWidget);
+    // Hai dòng lần đọc có số liệu; lần dừng giữa chừng có chip.
+    expect(find.text('Đọc 100% · Tương tác 50%'), findsOneWidget);
+    expect(find.text('Đọc 38%'), findsOneWidget);
+    expect(find.text('Dừng ở 3/8 trang'), findsOneWidget);
+
+    await _tapRun(tester, 'Lần 1 ·');
+    expect(find.text('Sóc Bông · Lần 1'), findsOneWidget);
+  });
 
   testWidgets('Chi tiết lần đọc đầy đủ các mục theo dữ liệu', (tester) async {
     final home = _FakeHome()..items = _richItems();
@@ -599,10 +680,10 @@ void main() {
     ]) {
       expect(find.text(t), findsOneWidget, reason: t);
     }
-    // Tiêu đề mục + tiêu đề vòng phần trăm.
-    expect(find.text('Đọc to'), findsNWidgets(2));
-    expect(find.text('83%'), findsOneWidget);
-    expect(find.text('8/8 trang'), findsOneWidget);
+    // Tiêu đề mục + tiêu đề vòng phần trăm, và vòng của bảng truyện nằm dưới.
+    expect(find.text('Đọc to'), findsNWidgets(3));
+    expect(find.text('83%'), findsNWidgets(2));
+    expect(find.text('8/8 trang'), findsNWidgets(2));
     expect(find.text('5 phút'), findsOneWidget);
     expect(find.text('+20 EXP'), findsOneWidget);
     expect(find.text('Nghe là chính'), findsOneWidget);
@@ -730,8 +811,7 @@ void main() {
       await tester.tap(find.text('3 lần đọc'));
       await tester.pumpAndSettle();
       expect(tester.takeException(), isNull, reason: 'bảng lần đọc');
-      await tester.tap(find.textContaining('Lần 3 ·'));
-      await tester.pumpAndSettle();
+      await _tapRun(tester, 'Lần 3 ·');
       expect(find.text('Sóc Bông · Lần 3'), findsOneWidget);
       expect(tester.takeException(), isNull, reason: 'chi tiết lần đọc');
     });

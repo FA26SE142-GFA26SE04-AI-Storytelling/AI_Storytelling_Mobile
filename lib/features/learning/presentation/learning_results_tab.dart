@@ -10,6 +10,7 @@ import '../../../models/child_profile_dto.dart';
 import '../../../models/parent_reading_feedback_dto.dart';
 import '../../home/data/home_repository.dart';
 import 'learning_providers.dart';
+import 'learning_session_rings.dart';
 import 'learning_session_sheet.dart';
 import 'learning_widgets.dart';
 import 'summary_audio.dart';
@@ -235,7 +236,8 @@ class _StoryTile extends StatelessWidget {
   }
 }
 
-/// Bảng liệt kê các lần đọc của một truyện; bấm một lần để xem chi tiết.
+/// Chi tiết một truyện (như StoryDetail của web): bìa, vòng của lần đọc gần nhất,
+/// điểm câu đố tốt nhất và danh sách các lần đọc; bấm một lần để xem chi tiết lần đó.
 Future<void> showRunsSheet(
   BuildContext context, {
   required ChildProfileDto child,
@@ -245,8 +247,8 @@ Future<void> showRunsSheet(
   return showLearningSheet(
     context,
     title: items.first.title,
-    initialSize: 0.6,
-    builder: (controller) => _RunsList(
+    initialSize: 0.85,
+    builder: (controller) => _StoryDetail(
       controller: controller,
       child: child,
       items: items,
@@ -255,10 +257,10 @@ Future<void> showRunsSheet(
   );
 }
 
-/// Danh sách lần đọc trong bảng: tải đủ các lần đọc của riêng truyện này (lọc storyId),
-/// vì trang kết quả gộp chung mọi truyện nên các lần cũ có thể nằm ở trang sau.
-class _RunsList extends ConsumerStatefulWidget {
-  const _RunsList({
+/// Tải đủ các lần đọc của riêng truyện này (lọc storyId), vì trang kết quả gộp chung
+/// mọi truyện nên các lần cũ có thể nằm ở trang sau.
+class _StoryDetail extends ConsumerStatefulWidget {
+  const _StoryDetail({
     required this.controller,
     required this.child,
     required this.items,
@@ -271,10 +273,10 @@ class _RunsList extends ConsumerStatefulWidget {
   final SummaryAudio audio;
 
   @override
-  ConsumerState<_RunsList> createState() => _RunsListState();
+  ConsumerState<_StoryDetail> createState() => _StoryDetailState();
 }
 
-class _RunsListState extends ConsumerState<_RunsList> {
+class _StoryDetailState extends ConsumerState<_StoryDetail> {
   late final Future<ParentReadingFeedbackPageDto> _runs = ref
       .read(homeRepositoryProvider)
       // shortcut: chỉ lấy 50 lần mới nhất (pageSize tối đa của API); thêm tải tiếp khi có truyện đọc hơn 50 lần.
@@ -292,32 +294,104 @@ class _RunsListState extends ConsumerState<_RunsList> {
         // Chưa tải xong hoặc lỗi thì vẫn hiện các lần đã có trong trang.
         final fetched = snap.data?.items ?? const [];
         final items = fetched.isNotEmpty ? fetched : widget.items;
-        final title = items.first.title;
+        final latest = items.first;
+        final total = fetched.isNotEmpty
+            ? snap.data!.totalCount
+            : (latest.readCount > items.length ? latest.readCount : items.length);
+        int ordinalOf(ParentReadingFeedbackItemDto i, int idx) =>
+            i.readOrdinal ?? (items.length - idx);
+        final latestDate = learningShortDate(
+          latest.completedAt ?? latest.startedAt,
+        );
+        final best = latest.quizBestPercent;
+        final quiz =
+            latest.quizTotalQuestions > 0 &&
+                latest.quizRunCount > 0 &&
+                best != null
+            ? (percent: best.round(), runs: latest.quizRunCount)
+            : null;
+        final st = ringStats(latest);
+        final hasRings =
+            latest.totalPages > 0 ||
+            st.listenTotal > 0 ||
+            latest.readAloud != null ||
+            quiz != null;
+        final tt = context.tt;
+        final feeling = feelingChip(context, latest);
+
+        final parts = <Widget>[
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              StoryCover(storyId: latest.storyId, width: 64, height: 86),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Wrap(
+                  spacing: 8,
+                  runSpacing: 8,
+                  children: [
+                    LearningChip(
+                      label: '$total lần đọc',
+                      color: tt.okInk,
+                      icon: Icons.history_rounded,
+                    ),
+                    LearningChip(
+                      label: 'Lần gần nhất $latestDate',
+                      color: tt.muted,
+                      icon: Icons.event_rounded,
+                    ),
+                    ?feeling,
+                  ],
+                ),
+              ),
+            ],
+          ),
+          if (hasRings)
+            LearningPart(
+              icon: Icons.emoji_events_rounded,
+              title: 'Lần gần nhất · Lần ${ordinalOf(latest, 0)} · $latestDate',
+              child: LearningSessionRings(
+                item: latest,
+                quiz: quiz,
+                topGap: 0,
+              ),
+            ),
+          LearningPart(
+            icon: Icons.history_rounded,
+            title: 'Các lần đọc',
+            framed: false,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                for (var idx = 0; idx < items.length; idx++) ...[
+                  if (idx > 0) const SizedBox(height: 10),
+                  _RunRow(
+                        key: ValueKey(items[idx].sessionId),
+                        item: items[idx],
+                        ordinal: ordinalOf(items[idx], idx),
+                        onTap: () => showSessionSheet(
+                          context,
+                          child: widget.child,
+                          item: items[idx],
+                          title: latest.title,
+                          ordinal: ordinalOf(items[idx], idx),
+                          audio: widget.audio,
+                        ),
+                      )
+                      .animate(delay: (40 * (idx < 8 ? idx : 8)).ms)
+                      .fadeIn(duration: 260.ms)
+                      .slideX(begin: 0.06, end: 0, duration: 260.ms),
+                ],
+              ],
+            ),
+          ),
+        ];
         return ListView.separated(
           controller: widget.controller,
           padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
-          itemCount: items.length,
-          separatorBuilder: (_, _) => const SizedBox(height: 10),
-          itemBuilder: (context, idx) {
-            final i = items[idx];
-            final ordinal = i.readOrdinal ?? (items.length - idx);
-            return _RunRow(
-                  key: ValueKey(i.sessionId),
-                  item: i,
-                  ordinal: ordinal,
-                  onTap: () => showSessionSheet(
-                    context,
-                    child: widget.child,
-                    item: i,
-                    title: title,
-                    ordinal: ordinal,
-                    audio: widget.audio,
-                  ),
-                )
-                .animate(delay: (40 * (idx < 8 ? idx : 8)).ms)
-                .fadeIn(duration: 260.ms)
-                .slideX(begin: 0.06, end: 0, duration: 260.ms);
-          },
+          itemCount: parts.length,
+          separatorBuilder: (_, _) => const SizedBox(height: 12),
+          itemBuilder: (_, i) => parts[i],
         );
       },
     );
@@ -339,7 +413,8 @@ class _RunRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final tt = context.tt;
-    final quiz = quizChip(context, item);
+    final textTheme = Theme.of(context).textTheme;
+    final stats = ringStatsText(item);
     final unfinished = item.status != null && item.status != 'Completed';
     final radius = BorderRadius.circular(TtRadius.md);
     return Material(
@@ -361,22 +436,21 @@ class _RunRow extends StatelessWidget {
                   children: [
                     Text(
                       'Lần $ordinal · ${learningShortDate(item.completedAt ?? item.startedAt)}',
-                      style: Theme.of(context).textTheme.titleSmall,
+                      style: textTheme.titleSmall,
                     ),
-                    if (quiz != null || unfinished) ...[
+                    if (stats.isNotEmpty) ...[
+                      const SizedBox(height: 4),
+                      Text(
+                        stats,
+                        style: textTheme.bodyMedium?.copyWith(color: tt.muted),
+                      ),
+                    ],
+                    if (unfinished) ...[
                       const SizedBox(height: 6),
-                      Wrap(
-                        spacing: 6,
-                        runSpacing: 6,
-                        children: [
-                          ?quiz,
-                          if (unfinished)
-                            LearningChip(
-                              label:
-                                  'Dừng ở ${item.pagesCompleted}/${item.totalPages} trang',
-                              color: tt.warnInk,
-                            ),
-                        ],
+                      LearningChip(
+                        label:
+                            'Dừng ở ${item.pagesCompleted}/${item.totalPages} trang',
+                        color: tt.warnInk,
                       ),
                     ],
                   ],

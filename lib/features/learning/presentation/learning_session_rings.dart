@@ -22,72 +22,132 @@ class _Seg {
 
 int _pct(num n) => n.round().clamp(0, 100);
 
+/// Số liệu các vòng của một lần đọc; dùng chung để dòng tóm tắt khớp với vòng.
+class LearningRingStats {
+  const LearningRingStats({
+    required this.first,
+    required this.later,
+    required this.seen,
+    required this.todo,
+    required this.readPct,
+    required this.goodPct,
+  });
+
+  final int first;
+  final int later;
+  final int seen;
+  final int todo;
+  final int readPct;
+  final int goodPct;
+
+  int get listenTotal => first + later + seen + todo;
+  int get listenPct =>
+      listenTotal > 0 ? _pct((first + later) / listenTotal * 100) : 0;
+}
+
+LearningRingStats ringStats(ParentReadingFeedbackItemDto item) {
+  final outcomes = [
+    for (final it in item.listeningInteractions) ?listeningOutcomeOf(it),
+  ];
+  final first = outcomes.where((o) => o == 'Đúng ngay').length;
+  final later = outcomes
+      .where((o) => o.startsWith('Đúng') && o != 'Đúng ngay')
+      .length;
+  return LearningRingStats(
+    first: first,
+    later: later,
+    seen: outcomes.length - first - later,
+    todo: item.skippedListeningInteractions.where(skippedCountsInRing).length,
+    readPct: item.totalPages > 0
+        ? _pct(item.pagesCompleted / item.totalPages * 100)
+        : 0,
+    goodPct: _pct(item.readAloud?.goodPercent ?? 0),
+  );
+}
+
+/// Dòng số liệu gọn của một lần đọc ("Đọc 83% · Tương tác 50%"); rỗng khi không có số liệu.
+String ringStatsText(ParentReadingFeedbackItemDto item) {
+  final s = ringStats(item);
+  return [
+    if (item.totalPages > 0) 'Đọc ${s.readPct}%',
+    if (s.listenTotal > 0) 'Tương tác ${s.listenPct}%',
+  ].join(' · ');
+}
+
 /// Hàng vòng phần trăm của một lần đọc: Đọc, Tương tác khi nghe, Đọc to
-/// (như SessionRings của web). Không có số liệu nào thì không hiện.
+/// (như SessionRings của web) và Câu đố của truyện khi có [quiz]. Không có số liệu nào thì không hiện.
 class LearningSessionRings extends StatelessWidget {
-  const LearningSessionRings({super.key, required this.item});
+  const LearningSessionRings({
+    super.key,
+    required this.item,
+    this.quiz,
+    this.topGap = 12,
+  });
 
   final ParentReadingFeedbackItemDto item;
+
+  /// Điểm câu đố tốt nhất của cả truyện và số lần làm.
+  final ({int percent, int runs})? quiz;
+  final double topGap;
 
   @override
   Widget build(BuildContext context) {
     final tt = context.tt;
     final ra = item.readAloud;
-
-    final outcomes = [
-      for (final it in item.listeningInteractions) ?listeningOutcomeOf(it),
-    ];
-    final first = outcomes.where((o) => o == 'Đúng ngay').length;
-    final later = outcomes.where((o) => o.startsWith('Đúng') && o != 'Đúng ngay').length;
-    final seen = outcomes.length - first - later;
-    final todo = item.skippedListeningInteractions.where(skippedCountsInRing).length;
-    final total = outcomes.length + todo;
+    final st = ringStats(item);
+    final total = st.listenTotal;
     // Vòng tối cần nét đậm hơn nền khung nên dùng line2 thay vì line.
     final segs = [
-      _Seg('Đúng ngay', first, tt.primary),
-      _Seg('Đúng sau', later, tt.gold),
-      _Seg('Xem đáp án', seen, tt.muted),
-      _Seg('Chưa làm', todo, tt.line2, track: true),
+      _Seg('Đúng ngay', st.first, tt.primary),
+      _Seg('Đúng sau', st.later, tt.gold),
+      _Seg('Xem đáp án', st.seen, tt.muted),
+      _Seg('Chưa làm', st.todo, tt.line2, track: true),
     ];
-    final listenPct = total > 0 ? _pct((first + later) / total * 100) : 0;
-    final readPct = item.totalPages > 0
-        ? _pct(item.pagesCompleted / item.totalPages * 100)
-        : 0;
+    final q = quiz == null ? null : _pct(quiz!.percent);
 
     final rings = <Widget>[
       if (item.totalPages > 0)
         _Ring(
           title: 'Đọc',
-          percent: readPct,
-          segs: [_Seg('Đã đọc', readPct, tt.primary)],
+          percent: st.readPct,
+          segs: [_Seg('Đã đọc', st.readPct, tt.primary)],
           total: 100,
           caption: '${item.pagesCompleted}/${item.totalPages} trang',
           semantics:
-              'Đọc ${item.pagesCompleted} trên ${item.totalPages} trang, $readPct%',
+              'Đọc ${item.pagesCompleted} trên ${item.totalPages} trang, ${st.readPct}%',
         ),
       if (total > 0)
         _Ring(
           title: 'Tương tác khi nghe',
-          percent: listenPct,
+          percent: st.listenPct,
           segs: segs,
           total: total,
           legend: true,
           semantics:
-              'Tương tác khi nghe: $first đúng ngay, $later đúng sau, $seen xem đáp án, $todo chưa làm, $listenPct% đúng',
+              'Tương tác khi nghe: ${st.first} đúng ngay, ${st.later} đúng sau, ${st.seen} xem đáp án, ${st.todo} chưa làm, ${st.listenPct}% đúng',
         ),
       if (ra != null)
         _Ring(
           title: 'Đọc to',
-          percent: _pct(ra.goodPercent),
-          segs: [_Seg('Đọc tốt', _pct(ra.goodPercent), tt.primary)],
+          percent: st.goodPct,
+          segs: [_Seg('Đọc tốt', st.goodPct, tt.primary)],
           total: 100,
           caption: 'chữ đọc tốt',
-          semantics: 'Đọc to: ${_pct(ra.goodPercent)}% chữ đọc tốt',
+          semantics: 'Đọc to: ${st.goodPct}% chữ đọc tốt',
+        ),
+      if (q != null)
+        _Ring(
+          title: 'Câu đố',
+          percent: q,
+          segs: [_Seg('Tốt nhất', q, tt.gold)],
+          total: 100,
+          caption: 'Tốt nhất · ${quiz!.runs} lần làm',
+          semantics: 'Câu đố: tốt nhất $q% sau ${quiz!.runs} lần làm',
         ),
     ];
     if (rings.isEmpty) return const SizedBox.shrink();
     return Padding(
-      padding: const EdgeInsets.only(top: 12),
+      padding: EdgeInsets.only(top: topGap),
       child: Wrap(spacing: 16, runSpacing: 12, children: rings),
     );
   }

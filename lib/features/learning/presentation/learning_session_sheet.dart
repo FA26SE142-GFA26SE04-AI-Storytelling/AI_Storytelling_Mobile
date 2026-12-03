@@ -58,7 +58,7 @@ class _SessionBody extends StatelessWidget {
       if (item.reflection != null ||
           item.emotions.isNotEmpty ||
           item.feeling != null)
-        _Part(
+        LearningPart(
           icon: Icons.favorite_rounded,
           title: 'Cảm nhận',
           child: _FeelingPart(child: child, item: item, audio: audio),
@@ -66,19 +66,19 @@ class _SessionBody extends StatelessWidget {
       if (item.readAloud != null ||
           item.readAloudPractice != null ||
           item.readAloudRecordingCount > 0)
-        _Part(
+        LearningPart(
           icon: Icons.mic_rounded,
           title: 'Đọc to',
           child: _ReadAloudPart(item: item),
         ),
       if (item.quizTotalQuestions > 0)
-        _Part(
+        LearningPart(
           icon: Icons.quiz_rounded,
           title: 'Câu đố của truyện',
           child: _QuizPart(item: item),
         ),
       if (item.wordsCollected.isNotEmpty)
-        _Part(
+        LearningPart(
           icon: Icons.bookmarks_rounded,
           title: 'Từ mới',
           child: Wrap(
@@ -91,14 +91,14 @@ class _SessionBody extends StatelessWidget {
           ),
         ),
       if (item.conversationAnswers.isNotEmpty)
-        _Part(
+        LearningPart(
           icon: Icons.forum_rounded,
           title: 'Bé trả lời',
           child: _AnswersPart(answers: item.conversationAnswers),
         ),
       if (item.listeningInteractions.isNotEmpty ||
           item.skippedListeningInteractions.isNotEmpty)
-        _Part(
+        LearningPart(
           icon: Icons.hearing_rounded,
           title: 'Tương tác khi nghe',
           child: LearningListeningPart(
@@ -123,9 +123,10 @@ class _SessionBody extends StatelessWidget {
   }
 }
 
-/// Một mục có icon + tiêu đề; [framed] false thì nội dung tự có khung (vd thẻ kể lại).
-class _Part extends StatelessWidget {
-  const _Part({
+/// Một mục có icon + tiêu đề (dùng chung với bảng chi tiết truyện); [framed] false thì nội dung tự có khung (vd thẻ kể lại).
+class LearningPart extends StatelessWidget {
+  const LearningPart({
+    super.key,
     required this.icon,
     required this.title,
     required this.child,
@@ -191,7 +192,7 @@ class _SummaryPart extends StatelessWidget {
     final done = item.status == null || item.status == 'Completed';
     final stopped = item.status == 'Abandoned' || item.status == 'ForceExited';
 
-    return _Part(
+    return LearningPart(
       icon: Icons.menu_book_rounded,
       title: 'Tóm tắt',
       child: Column(
@@ -633,7 +634,7 @@ class _RetellPartState extends ConsumerState<_RetellPart> {
     );
 
     if (async.isLoading && !async.hasValue) {
-      return const _Part(
+      return const LearningPart(
         icon: Icons.record_voice_over_rounded,
         title: 'Kể lại',
         child: Center(
@@ -647,7 +648,7 @@ class _RetellPartState extends ConsumerState<_RetellPart> {
 
     final summary = async.value;
     if (summary == null) {
-      return _Part(
+      return LearningPart(
         icon: Icons.record_voice_over_rounded,
         title: 'Kể lại',
         child: Wrap(
@@ -672,7 +673,7 @@ class _RetellPartState extends ConsumerState<_RetellPart> {
       );
     }
 
-    return _Part(
+    return LearningPart(
       icon: Icons.record_voice_over_rounded,
       title: 'Kể lại',
       framed: false,
