@@ -297,7 +297,9 @@ class _StoryDetailState extends ConsumerState<_StoryDetail> {
         final latest = items.first;
         final total = fetched.isNotEmpty
             ? snap.data!.totalCount
-            : (latest.readCount > items.length ? latest.readCount : items.length);
+            : (latest.readCount > items.length
+                  ? latest.readCount
+                  : items.length);
         int ordinalOf(ParentReadingFeedbackItemDto i, int idx) =>
             i.readOrdinal ?? (items.length - idx);
         final latestDate = learningShortDate(
@@ -310,11 +312,14 @@ class _StoryDetailState extends ConsumerState<_StoryDetail> {
                 best != null
             ? (percent: best.round(), runs: latest.quizRunCount)
             : null;
-        final st = ringStats(latest);
+        final bestRun = bestReading(items);
+        final top = bestRun ?? items.first;
+        final topIdx = bestRun == null ? 0 : items.indexOf(bestRun);
+        final st = ringStats(top);
         final hasRings =
-            latest.totalPages > 0 ||
+            top.totalPages > 0 ||
             st.listenTotal > 0 ||
-            latest.readAloud != null ||
+            top.readAloud != null ||
             quiz != null;
         final tt = context.tt;
         final feeling = feelingChip(context, latest);
@@ -349,12 +354,9 @@ class _StoryDetailState extends ConsumerState<_StoryDetail> {
           if (hasRings)
             LearningPart(
               icon: Icons.emoji_events_rounded,
-              title: 'Lần gần nhất · Lần ${ordinalOf(latest, 0)} · $latestDate',
-              child: LearningSessionRings(
-                item: latest,
-                quiz: quiz,
-                topGap: 0,
-              ),
+              title:
+                  '${bestRun == null ? 'Lần gần nhất' : 'Lần tốt nhất'} · Lần ${ordinalOf(top, topIdx)} · ${learningShortDate(top.completedAt ?? top.startedAt)}',
+              child: LearningSessionRings(item: top, quiz: quiz, topGap: 0),
             ),
           LearningPart(
             icon: Icons.history_rounded,
@@ -369,6 +371,7 @@ class _StoryDetailState extends ConsumerState<_StoryDetail> {
                         key: ValueKey(items[idx].sessionId),
                         item: items[idx],
                         ordinal: ordinalOf(items[idx], idx),
+                        isBest: bestRun != null && idx == topIdx && items.length > 1,
                         onTap: () => showSessionSheet(
                           context,
                           child: widget.child,
@@ -403,11 +406,13 @@ class _RunRow extends StatelessWidget {
     super.key,
     required this.item,
     required this.ordinal,
+    required this.isBest,
     required this.onTap,
   });
 
   final ParentReadingFeedbackItemDto item;
   final int ordinal;
+  final bool isBest;
   final VoidCallback onTap;
 
   @override
@@ -434,9 +439,22 @@ class _RunRow extends StatelessWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(
-                      'Lần $ordinal · ${learningShortDate(item.completedAt ?? item.startedAt)}',
-                      style: textTheme.titleSmall,
+                    Wrap(
+                      spacing: 8,
+                      runSpacing: 4,
+                      crossAxisAlignment: WrapCrossAlignment.center,
+                      children: [
+                        Text(
+                          'Lần $ordinal · ${learningShortDate(item.completedAt ?? item.startedAt)}',
+                          style: textTheme.titleSmall,
+                        ),
+                        if (isBest)
+                          LearningChip(
+                            label: 'Tốt nhất',
+                            color: tt.goldDeep,
+                            fill: tt.gold,
+                          ),
+                      ],
                     ),
                     if (stats.isNotEmpty) ...[
                       const SizedBox(height: 4),
@@ -448,8 +466,9 @@ class _RunRow extends StatelessWidget {
                     if (unfinished) ...[
                       const SizedBox(height: 6),
                       LearningChip(
-                        label:
-                            'Dừng ở ${item.pagesCompleted}/${item.totalPages} trang',
+                        label: item.totalPages > 0
+                            ? 'Dừng ở ${item.pagesCompleted}/${item.totalPages} trang'
+                            : 'Dừng giữa chừng',
                         color: tt.warnInk,
                       ),
                     ],

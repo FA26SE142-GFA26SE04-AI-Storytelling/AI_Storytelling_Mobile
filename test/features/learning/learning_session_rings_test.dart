@@ -140,6 +140,27 @@ void main() {
     expect(find.text('Tốt nhất · 2 lần làm'), findsOneWidget);
   });
 
+  test('bestReading: điểm trung bình cao nhất, bằng điểm lấy lần mới, toàn 0% hoặc không có dữ liệu thì null', () {
+    ParentReadingFeedbackItemDto run(int id, {int pages = 0, int total = 0, double? good}) =>
+        ParentReadingFeedbackItemDto(
+          sessionId: id,
+          storyId: 1,
+          title: 'T',
+          pagesCompleted: pages,
+          totalPages: total,
+          readAloud: good == null ? null : ParentReadAloudSummaryDto(goodPercent: good),
+        );
+    // Chỉ tính vòng có dữ liệu: 100% (1 vòng) hơn (50% + 80%) / 2.
+    expect(bestReading([run(3, pages: 4, total: 8, good: 80), run(2, pages: 8, total: 8), run(1)])!.sessionId, 2);
+    // Bằng điểm: lấy lần mới (chỉ số thấp hơn).
+    expect(bestReading([run(3, pages: 8, total: 8), run(2, pages: 8, total: 8)])!.sessionId, 3);
+    // Lần có trang + nghe lẫn lộn: trung bình, không phải tổng.
+    expect(bestReading([run(2, pages: 2, total: 8, good: 100), run(1, pages: 4, total: 8)])!.sessionId, 2);
+    // Không có số liệu hoặc toàn 0% thì không có lần nào là "tốt nhất".
+    expect(bestReading([run(2), run(1)]), isNull);
+    expect(bestReading([run(2, pages: 0, total: 8), run(1, good: 0)]), isNull);
+  });
+
   testWidgets('không có dữ liệu thì không vẽ vòng nào', (tester) async {
     const item = ParentReadingFeedbackItemDto(sessionId: 1, storyId: 1, title: 'T');
     await _pump(tester, const LearningSessionRings(item: item));

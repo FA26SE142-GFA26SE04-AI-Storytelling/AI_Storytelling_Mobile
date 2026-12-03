@@ -65,6 +65,28 @@ LearningRingStats ringStats(ParentReadingFeedbackItemDto item) {
   );
 }
 
+/// Lần đọc tốt nhất: trung bình các % vòng mà lần đó có (Đọc nếu có trang, Tương tác nếu có câu, Đọc to nếu có đọc to) cao nhất.
+/// [items] xếp mới nhất trước; bằng điểm thì lấy lần mới hơn; không lần nào có điểm trung bình > 0 (hoặc không có số liệu) thì trả null.
+ParentReadingFeedbackItemDto? bestReading(List<ParentReadingFeedbackItemDto> items) {
+  ParentReadingFeedbackItemDto? best;
+  var bestScore = 0.0;
+  for (final i in items) {
+    final st = ringStats(i);
+    final pcts = [
+      if (i.totalPages > 0) st.readPct,
+      if (st.listenTotal > 0) st.listenPct,
+      if (i.readAloud != null) st.goodPct,
+    ];
+    if (pcts.isEmpty) continue;
+    final score = pcts.reduce((a, b) => a + b) / pcts.length;
+    if (score > bestScore) {
+      best = i;
+      bestScore = score;
+    }
+  }
+  return best;
+}
+
 /// Dòng số liệu gọn của một lần đọc ("Đọc 83% · Tương tác 50%"); rỗng khi không có số liệu.
 String ringStatsText(ParentReadingFeedbackItemDto item) {
   final s = ringStats(item);
