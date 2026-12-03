@@ -53,9 +53,11 @@ _ChildRoadmapDto _$ChildRoadmapDtoFromJson(
   Map<String, dynamic> json,
 ) => _ChildRoadmapDto(
   childProfileId: (json['childProfileId'] as num).toInt(),
-  open: json['open'] == null
-      ? null
-      : ChildRoadmapItemDto.fromJson(json['open'] as Map<String, dynamic>),
+  openItems:
+      (json['openItems'] as List<dynamic>?)
+          ?.map((e) => ChildRoadmapItemDto.fromJson(e as Map<String, dynamic>))
+          .toList() ??
+      const <ChildRoadmapItemDto>[],
   waiting:
       (json['waiting'] as List<dynamic>?)
           ?.map((e) => ChildRoadmapItemDto.fromJson(e as Map<String, dynamic>))
@@ -73,7 +75,7 @@ _ChildRoadmapDto _$ChildRoadmapDtoFromJson(
 Map<String, dynamic> _$ChildRoadmapDtoToJson(_ChildRoadmapDto instance) =>
     <String, dynamic>{
       'childProfileId': instance.childProfileId,
-      'open': instance.open,
+      'openItems': instance.openItems,
       'waiting': instance.waiting,
       'history': instance.history,
       'completedCount': instance.completedCount,

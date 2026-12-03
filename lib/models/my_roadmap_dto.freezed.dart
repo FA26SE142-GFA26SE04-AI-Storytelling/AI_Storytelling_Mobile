@@ -862,7 +862,7 @@ as String?,
 /// @nodoc
 mixin _$MyRoadmapDto {
 
- MyRoadmapOpenStoryDto? get open; List<MyRoadmapUpcomingDto> get upcoming; List<MyRoadmapDoneDto> get done; int get completedCount; int get totalCount; bool get isFinished;
+ List<MyRoadmapOpenStoryDto> get openStories; List<MyRoadmapUpcomingDto> get upcoming; List<MyRoadmapDoneDto> get done; int get completedCount; int get totalCount; bool get isFinished;
 /// Create a copy of MyRoadmapDto
 /// with the given fields replaced by the non-null parameter values.
 @JsonKey(includeFromJson: false, includeToJson: false)
@@ -876,20 +876,20 @@ $MyRoadmapDtoCopyWith<MyRoadmapDto> get copyWith => _$MyRoadmapDtoCopyWithImpl<M
 @override
 bool operator ==(Object other) {
   final _this = this as MyRoadmapDto;
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is MyRoadmapDto&&(identical(other.open, _this.open) || other.open == _this.open)&&const DeepCollectionEquality().equals(other.upcoming, _this.upcoming)&&const DeepCollectionEquality().equals(other.done, _this.done)&&(identical(other.completedCount, _this.completedCount) || other.completedCount == _this.completedCount)&&(identical(other.totalCount, _this.totalCount) || other.totalCount == _this.totalCount)&&(identical(other.isFinished, _this.isFinished) || other.isFinished == _this.isFinished));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is MyRoadmapDto&&const DeepCollectionEquality().equals(other.openStories, _this.openStories)&&const DeepCollectionEquality().equals(other.upcoming, _this.upcoming)&&const DeepCollectionEquality().equals(other.done, _this.done)&&(identical(other.completedCount, _this.completedCount) || other.completedCount == _this.completedCount)&&(identical(other.totalCount, _this.totalCount) || other.totalCount == _this.totalCount)&&(identical(other.isFinished, _this.isFinished) || other.isFinished == _this.isFinished));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
 int get hashCode {
   final _this = this as MyRoadmapDto;
-  return Object.hash(runtimeType,_this.open,const DeepCollectionEquality().hash(_this.upcoming),const DeepCollectionEquality().hash(_this.done),_this.completedCount,_this.totalCount,_this.isFinished);
+  return Object.hash(runtimeType,const DeepCollectionEquality().hash(_this.openStories),const DeepCollectionEquality().hash(_this.upcoming),const DeepCollectionEquality().hash(_this.done),_this.completedCount,_this.totalCount,_this.isFinished);
 }
 
 @override
 String toString() {
   final _this = this as MyRoadmapDto;
-  return 'MyRoadmapDto(open: ${_this.open}, upcoming: ${_this.upcoming}, done: ${_this.done}, completedCount: ${_this.completedCount}, totalCount: ${_this.totalCount}, isFinished: ${_this.isFinished})';
+  return 'MyRoadmapDto(openStories: ${_this.openStories}, upcoming: ${_this.upcoming}, done: ${_this.done}, completedCount: ${_this.completedCount}, totalCount: ${_this.totalCount}, isFinished: ${_this.isFinished})';
 }
 
 
@@ -900,11 +900,11 @@ abstract mixin class $MyRoadmapDtoCopyWith<$Res>  {
   factory $MyRoadmapDtoCopyWith(MyRoadmapDto value, $Res Function(MyRoadmapDto) _then) = _$MyRoadmapDtoCopyWithImpl;
 @useResult
 $Res call({
- MyRoadmapOpenStoryDto? open, List<MyRoadmapUpcomingDto> upcoming, List<MyRoadmapDoneDto> done, int completedCount, int totalCount, bool isFinished
+ List<MyRoadmapOpenStoryDto> openStories, List<MyRoadmapUpcomingDto> upcoming, List<MyRoadmapDoneDto> done, int completedCount, int totalCount, bool isFinished
 });
 
 
-$MyRoadmapOpenStoryDtoCopyWith<$Res>? get open;
+
 
 }
 /// @nodoc
@@ -917,10 +917,10 @@ class _$MyRoadmapDtoCopyWithImpl<$Res>
 
 /// Create a copy of MyRoadmapDto
 /// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') @override $Res call({Object? open = freezed,Object? upcoming = null,Object? done = null,Object? completedCount = null,Object? totalCount = null,Object? isFinished = null,}) {
+@pragma('vm:prefer-inline') @override $Res call({Object? openStories = null,Object? upcoming = null,Object? done = null,Object? completedCount = null,Object? totalCount = null,Object? isFinished = null,}) {
   return _then(MyRoadmapDto(
-open: freezed == open ? _self.open : open // ignore: cast_nullable_to_non_nullable
-as MyRoadmapOpenStoryDto?,upcoming: null == upcoming ? _self.upcoming : upcoming // ignore: cast_nullable_to_non_nullable
+openStories: null == openStories ? _self.openStories : openStories // ignore: cast_nullable_to_non_nullable
+as List<MyRoadmapOpenStoryDto>,upcoming: null == upcoming ? _self.upcoming : upcoming // ignore: cast_nullable_to_non_nullable
 as List<MyRoadmapUpcomingDto>,done: null == done ? _self.done : done // ignore: cast_nullable_to_non_nullable
 as List<MyRoadmapDoneDto>,completedCount: null == completedCount ? _self.completedCount : completedCount // ignore: cast_nullable_to_non_nullable
 as int,totalCount: null == totalCount ? _self.totalCount : totalCount // ignore: cast_nullable_to_non_nullable
@@ -928,19 +928,7 @@ as int,isFinished: null == isFinished ? _self.isFinished : isFinished // ignore:
 as bool,
   ));
 }
-/// Create a copy of MyRoadmapDto
-/// with the given fields replaced by the non-null parameter values.
-@override
-@pragma('vm:prefer-inline')
-$MyRoadmapOpenStoryDtoCopyWith<$Res>? get open {
-    if (_self.open == null) {
-    return null;
-  }
 
-  return $MyRoadmapOpenStoryDtoCopyWith<$Res>(_self.open!, (value) {
-    return _then(_self.copyWith(open: value));
-  });
-}
 }
 
 
@@ -1022,10 +1010,10 @@ return $default(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( MyRoadmapOpenStoryDto? open,  List<MyRoadmapUpcomingDto> upcoming,  List<MyRoadmapDoneDto> done,  int completedCount,  int totalCount,  bool isFinished)?  $default,{required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( List<MyRoadmapOpenStoryDto> openStories,  List<MyRoadmapUpcomingDto> upcoming,  List<MyRoadmapDoneDto> done,  int completedCount,  int totalCount,  bool isFinished)?  $default,{required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case _MyRoadmapDto() when $default != null:
-return $default(_that.open,_that.upcoming,_that.done,_that.completedCount,_that.totalCount,_that.isFinished);case _:
+return $default(_that.openStories,_that.upcoming,_that.done,_that.completedCount,_that.totalCount,_that.isFinished);case _:
   return orElse();
 
 }
@@ -1043,10 +1031,10 @@ return $default(_that.open,_that.upcoming,_that.done,_that.completedCount,_that.
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( MyRoadmapOpenStoryDto? open,  List<MyRoadmapUpcomingDto> upcoming,  List<MyRoadmapDoneDto> done,  int completedCount,  int totalCount,  bool isFinished)  $default,) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( List<MyRoadmapOpenStoryDto> openStories,  List<MyRoadmapUpcomingDto> upcoming,  List<MyRoadmapDoneDto> done,  int completedCount,  int totalCount,  bool isFinished)  $default,) {final _that = this;
 switch (_that) {
 case _MyRoadmapDto():
-return $default(_that.open,_that.upcoming,_that.done,_that.completedCount,_that.totalCount,_that.isFinished);case _:
+return $default(_that.openStories,_that.upcoming,_that.done,_that.completedCount,_that.totalCount,_that.isFinished);case _:
   throw StateError('Unexpected subclass');
 
 }
@@ -1063,10 +1051,10 @@ return $default(_that.open,_that.upcoming,_that.done,_that.completedCount,_that.
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( MyRoadmapOpenStoryDto? open,  List<MyRoadmapUpcomingDto> upcoming,  List<MyRoadmapDoneDto> done,  int completedCount,  int totalCount,  bool isFinished)?  $default,) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( List<MyRoadmapOpenStoryDto> openStories,  List<MyRoadmapUpcomingDto> upcoming,  List<MyRoadmapDoneDto> done,  int completedCount,  int totalCount,  bool isFinished)?  $default,) {final _that = this;
 switch (_that) {
 case _MyRoadmapDto() when $default != null:
-return $default(_that.open,_that.upcoming,_that.done,_that.completedCount,_that.totalCount,_that.isFinished);case _:
+return $default(_that.openStories,_that.upcoming,_that.done,_that.completedCount,_that.totalCount,_that.isFinished);case _:
   return null;
 
 }
@@ -1078,10 +1066,16 @@ return $default(_that.open,_that.upcoming,_that.done,_that.completedCount,_that.
 @JsonSerializable()
 
 class _MyRoadmapDto implements MyRoadmapDto {
-  const _MyRoadmapDto({this.open,  List<MyRoadmapUpcomingDto> upcoming = const <MyRoadmapUpcomingDto>[],  List<MyRoadmapDoneDto> done = const <MyRoadmapDoneDto>[], this.completedCount = 0, this.totalCount = 0, this.isFinished = false}): _upcoming = upcoming,_done = done;
+  const _MyRoadmapDto({ List<MyRoadmapOpenStoryDto> openStories = const <MyRoadmapOpenStoryDto>[],  List<MyRoadmapUpcomingDto> upcoming = const <MyRoadmapUpcomingDto>[],  List<MyRoadmapDoneDto> done = const <MyRoadmapDoneDto>[], this.completedCount = 0, this.totalCount = 0, this.isFinished = false}): _openStories = openStories,_upcoming = upcoming,_done = done;
   factory _MyRoadmapDto.fromJson(Map<String, dynamic> json) => _$MyRoadmapDtoFromJson(json);
 
-@override final  MyRoadmapOpenStoryDto? open;
+ final  List<MyRoadmapOpenStoryDto> _openStories;
+@override@JsonKey() List<MyRoadmapOpenStoryDto> get openStories {
+  if (_openStories is EqualUnmodifiableListView) return _openStories;
+  // ignore: implicit_dynamic_type
+  return EqualUnmodifiableListView(_openStories);
+}
+
  final  List<MyRoadmapUpcomingDto> _upcoming;
 @override@JsonKey() List<MyRoadmapUpcomingDto> get upcoming {
   if (_upcoming is EqualUnmodifiableListView) return _upcoming;
@@ -1113,18 +1107,18 @@ Map<String, dynamic> toJson() {
 
 @override
 bool operator ==(Object other) {
-    return identical(this, other) || (other.runtimeType == runtimeType&&other is _MyRoadmapDto&&(identical(other.open, open) || other.open == open)&&const DeepCollectionEquality().equals(other.upcoming, _upcoming)&&const DeepCollectionEquality().equals(other.done, _done)&&(identical(other.completedCount, completedCount) || other.completedCount == completedCount)&&(identical(other.totalCount, totalCount) || other.totalCount == totalCount)&&(identical(other.isFinished, isFinished) || other.isFinished == isFinished));
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is _MyRoadmapDto&&const DeepCollectionEquality().equals(other.openStories, _openStories)&&const DeepCollectionEquality().equals(other.upcoming, _upcoming)&&const DeepCollectionEquality().equals(other.done, _done)&&(identical(other.completedCount, completedCount) || other.completedCount == completedCount)&&(identical(other.totalCount, totalCount) || other.totalCount == totalCount)&&(identical(other.isFinished, isFinished) || other.isFinished == isFinished));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
 int get hashCode {
-    return Object.hash(runtimeType,open,const DeepCollectionEquality().hash(_upcoming),const DeepCollectionEquality().hash(_done),completedCount,totalCount,isFinished);
+    return Object.hash(runtimeType,const DeepCollectionEquality().hash(_openStories),const DeepCollectionEquality().hash(_upcoming),const DeepCollectionEquality().hash(_done),completedCount,totalCount,isFinished);
 }
 
 @override
 String toString() {
-    return 'MyRoadmapDto(open: $open, upcoming: $upcoming, done: $done, completedCount: $completedCount, totalCount: $totalCount, isFinished: $isFinished)';
+    return 'MyRoadmapDto(openStories: $openStories, upcoming: $upcoming, done: $done, completedCount: $completedCount, totalCount: $totalCount, isFinished: $isFinished)';
 }
 
 
@@ -1135,11 +1129,11 @@ abstract mixin class _$MyRoadmapDtoCopyWith<$Res> implements $MyRoadmapDtoCopyWi
   factory _$MyRoadmapDtoCopyWith(_MyRoadmapDto value, $Res Function(_MyRoadmapDto) _then) = __$MyRoadmapDtoCopyWithImpl;
 @override @useResult
 $Res call({
- MyRoadmapOpenStoryDto? open, List<MyRoadmapUpcomingDto> upcoming, List<MyRoadmapDoneDto> done, int completedCount, int totalCount, bool isFinished
+ List<MyRoadmapOpenStoryDto> openStories, List<MyRoadmapUpcomingDto> upcoming, List<MyRoadmapDoneDto> done, int completedCount, int totalCount, bool isFinished
 });
 
 
-@override $MyRoadmapOpenStoryDtoCopyWith<$Res>? get open;
+
 
 }
 /// @nodoc
@@ -1152,10 +1146,10 @@ class __$MyRoadmapDtoCopyWithImpl<$Res>
 
 /// Create a copy of MyRoadmapDto
 /// with the given fields replaced by the non-null parameter values.
-@override @pragma('vm:prefer-inline') $Res call({Object? open = freezed,Object? upcoming = null,Object? done = null,Object? completedCount = null,Object? totalCount = null,Object? isFinished = null,}) {
+@override @pragma('vm:prefer-inline') $Res call({Object? openStories = null,Object? upcoming = null,Object? done = null,Object? completedCount = null,Object? totalCount = null,Object? isFinished = null,}) {
   return _then(_MyRoadmapDto(
-open: freezed == open ? _self.open : open // ignore: cast_nullable_to_non_nullable
-as MyRoadmapOpenStoryDto?,upcoming: null == upcoming ? _self._upcoming : upcoming // ignore: cast_nullable_to_non_nullable
+openStories: null == openStories ? _self._openStories : openStories // ignore: cast_nullable_to_non_nullable
+as List<MyRoadmapOpenStoryDto>,upcoming: null == upcoming ? _self._upcoming : upcoming // ignore: cast_nullable_to_non_nullable
 as List<MyRoadmapUpcomingDto>,done: null == done ? _self._done : done // ignore: cast_nullable_to_non_nullable
 as List<MyRoadmapDoneDto>,completedCount: null == completedCount ? _self.completedCount : completedCount // ignore: cast_nullable_to_non_nullable
 as int,totalCount: null == totalCount ? _self.totalCount : totalCount // ignore: cast_nullable_to_non_nullable
@@ -1164,19 +1158,7 @@ as bool,
   ));
 }
 
-/// Create a copy of MyRoadmapDto
-/// with the given fields replaced by the non-null parameter values.
-@override
-@pragma('vm:prefer-inline')
-$MyRoadmapOpenStoryDtoCopyWith<$Res>? get open {
-    if (_self.open == null) {
-    return null;
-  }
 
-  return $MyRoadmapOpenStoryDtoCopyWith<$Res>(_self.open!, (value) {
-    return _then(_self.copyWith(open: value));
-  });
-}
 }
 
 // dart format on

@@ -99,12 +99,14 @@ class _FakeHome implements HomeRepository {
     if (childId == 4) return null;
     return ChildRoadmapDto(
       childProfileId: childId,
-      open: ChildRoadmapItemDto(
-        id: 10,
-        storyId: 100,
-        title: 'Đang đọc của bé $childId',
-        status: 'Open',
-      ),
+      openItems: [
+        ChildRoadmapItemDto(
+          id: 10,
+          storyId: 100,
+          title: 'Đang đọc của bé $childId',
+          status: 'Open',
+        ),
+      ],
       waiting: const [
         ChildRoadmapItemDto(
           id: 12,

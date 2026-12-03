@@ -93,7 +93,7 @@ class LearningOverviewTab extends ConsumerWidget {
       );
     } else if (g == null) {
       nowBody = const TtSkeleton(height: 96);
-    } else if (g.open == null) {
+    } else if (g.open.isEmpty) {
       nowBody = LearningEmpty(
         title: g.totalCount > 0
             ? '${child.nickname} đã đọc hết lộ trình'
@@ -102,46 +102,48 @@ class LearningOverviewTab extends ConsumerWidget {
         frogSize: 72,
       );
     } else {
-      final open = g.open!;
       final next = g.queued.take(3).toList();
       nowBody = Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Row(
-            children: [
-              StoryCover(storyId: open.storyId, width: 64, height: 86),
-              const SizedBox(width: 12),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      roadmapTitle(open),
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
-                      style: Theme.of(context).textTheme.titleMedium,
-                    ),
-                    if (open.expectedCompletionAt != null) ...[
-                      const SizedBox(height: 6),
-                      LearningChip(
-                        label: 'Hạn ${learningDate(open.expectedCompletionAt)}',
-                        color:
-                            open.expectedCompletionAt!.isBefore(DateTime.now())
-                            ? tt.danger
-                            : tt.muted,
-                        icon: Icons.schedule_rounded,
+          // Mỗi truyện đang mở một dòng; thanh tiến độ chung ở dưới cùng.
+          for (final open in g.open) ...[
+            Row(
+              children: [
+                StoryCover(storyId: open.storyId, width: 64, height: 86),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        roadmapTitle(open),
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                        style: Theme.of(context).textTheme.titleMedium,
                       ),
+                      if (open.expectedCompletionAt != null) ...[
+                        const SizedBox(height: 6),
+                        LearningChip(
+                          label:
+                              'Hạn ${learningDate(open.expectedCompletionAt)}',
+                          color:
+                              open.expectedCompletionAt!.isBefore(
+                                DateTime.now(),
+                              )
+                              ? tt.danger
+                              : tt.muted,
+                          icon: Icons.schedule_rounded,
+                        ),
+                      ],
                     ],
-                    const SizedBox(height: 10),
-                    RoadmapProgress(
-                      done: g.completedCount,
-                      total: g.totalCount,
-                    ),
-                  ],
+                  ),
                 ),
-              ),
-            ],
-          ),
+              ],
+            ),
+            const SizedBox(height: 10),
+          ],
+          RoadmapProgress(done: g.completedCount, total: g.totalCount),
           if (next.isNotEmpty) ...[
             const SizedBox(height: 14),
             Text('Tiếp theo', style: Theme.of(context).textTheme.titleSmall),

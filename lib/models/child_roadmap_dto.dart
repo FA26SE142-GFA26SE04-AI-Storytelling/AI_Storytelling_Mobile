@@ -30,20 +30,18 @@ abstract class ChildRoadmapItemDto with _$ChildRoadmapItemDto {
 abstract class ChildRoadmapDto with _$ChildRoadmapDto {
   const factory ChildRoadmapDto({
     required int childProfileId,
-    ChildRoadmapItemDto? open,
+    @Default(<ChildRoadmapItemDto>[]) List<ChildRoadmapItemDto> openItems,
     @Default(<ChildRoadmapItemDto>[]) List<ChildRoadmapItemDto> waiting,
     @Default(<ChildRoadmapItemDto>[]) List<ChildRoadmapItemDto> history,
     @Default(0) int completedCount,
     @Default(0) int totalCount,
   }) = _ChildRoadmapDto;
 
-  // Backend đổi `open` thành danh sách `openItems` (các truyện đang mở của chặng hiện tại).
-  // shortcut: chỉ lấy truyện đầu làm "Đang đọc"; chặng mở nhiều truyện thì cần hiện cả danh sách.
+  // Nhận cả dạng cũ `open` (một truyện) bằng cách gói thành danh sách 1 phần tử.
   factory ChildRoadmapDto.fromJson(Map<String, dynamic> json) =>
       _$ChildRoadmapDtoFromJson({
         ...json,
-        if (json['open'] == null && json['openItems'] is List &&
-            (json['openItems'] as List).isNotEmpty)
-          'open': (json['openItems'] as List).first,
+        if (json['openItems'] == null && json['open'] is Map)
+          'openItems': [json['open']],
       });
 }

@@ -92,7 +92,6 @@ class _KidRoadmapStripState extends State<KidRoadmapStrip> {
     final roadmap = widget.roadmap;
     final tt = context.tt;
     final reduce = MediaQuery.disableAnimationsOf(context);
-    final open = roadmap.open;
 
     final items = <_RoadmapItemData>[
       for (final d in roadmap.done)
@@ -103,7 +102,7 @@ class _KidRoadmapStripState extends State<KidRoadmapStrip> {
           type: _RoadmapItemType.done,
           isLocked: false,
         ),
-      if (open != null)
+      for (final open in roadmap.openStories)
         _RoadmapItemData(
           storyId: open.storyId,
           title: open.title,
@@ -159,7 +158,12 @@ class _KidRoadmapStripState extends State<KidRoadmapStrip> {
                 for (var i = 0; i < items.length; i++)
                   reveal(
                     _RoadmapStep(
-                      key: items[i].type == _RoadmapItemType.current
+                      // Chỉ truyện đang mở đầu tiên gắn khoá để tự cuộn tới.
+                      key:
+                          i ==
+                              items.indexWhere(
+                                (e) => e.type == _RoadmapItemType.current,
+                              )
                           ? _currentKey
                           : null,
                       item: items[i],

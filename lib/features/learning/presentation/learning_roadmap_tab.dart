@@ -24,7 +24,7 @@ const _skipReason = {
 /// Lộ trình chia nhóm như splitRoadmap của web: đang đọc / tiếp theo / đã đọc / đã gỡ-bỏ qua.
 class RoadmapGroups {
   RoadmapGroups(ChildRoadmapDto? r)
-    : open = r?.open,
+    : open = [...?r?.openItems],
       queued = [...?r?.waiting]
         ..sort((a, b) => a.position.compareTo(b.position)),
       done = [...?r?.history.where((i) => i.status == 'Completed')],
@@ -32,7 +32,7 @@ class RoadmapGroups {
       completedCount = r?.completedCount ?? 0,
       totalCount = r?.totalCount ?? 0;
 
-  final ChildRoadmapItemDto? open;
+  final List<ChildRoadmapItemDto> open;
   final List<ChildRoadmapItemDto> queued;
   final List<ChildRoadmapItemDto> done;
   final List<ChildRoadmapItemDto> off;
@@ -74,16 +74,17 @@ class LearningRoadmapTab extends ConsumerWidget {
       body = learningSkeleton();
     } else {
       final g = RoadmapGroups(async.value);
-      final empty = g.open == null && g.queued.isEmpty;
+      final empty = g.open.isEmpty && g.queued.isEmpty;
       {
         body = [
           // Lộ trình trống vẫn hiện khung (0/0) và lối thêm truyện.
           _ProgressCard(groups: g),
-          if (g.open != null)
+          if (g.open.isNotEmpty)
             LearningSection(
               title: 'Đang đọc',
-              child: _Step(
-                item: g.open!,
+              count: g.open.length > 1 ? g.open.length : null,
+              child: _Steps(
+                items: g.open,
                 label: 'Đang đọc',
                 color: tt.goldDeep,
               ),
@@ -139,7 +140,7 @@ class _ProgressCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final g = groups;
-    final done = g.open == null && g.queued.isEmpty;
+    final done = g.open.isEmpty && g.queued.isEmpty;
     return LearningSection(
       title: 'Tiến độ',
       trailing: done ? const TtFrog(mood: TtFrogMood.happy, size: 36) : null,

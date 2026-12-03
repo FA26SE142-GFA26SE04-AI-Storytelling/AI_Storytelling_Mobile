@@ -325,7 +325,7 @@ as bool,
 /// @nodoc
 mixin _$ChildRoadmapDto {
 
- int get childProfileId; ChildRoadmapItemDto? get open; List<ChildRoadmapItemDto> get waiting; List<ChildRoadmapItemDto> get history; int get completedCount; int get totalCount;
+ int get childProfileId; List<ChildRoadmapItemDto> get openItems; List<ChildRoadmapItemDto> get waiting; List<ChildRoadmapItemDto> get history; int get completedCount; int get totalCount;
 /// Create a copy of ChildRoadmapDto
 /// with the given fields replaced by the non-null parameter values.
 @JsonKey(includeFromJson: false, includeToJson: false)
@@ -339,20 +339,20 @@ $ChildRoadmapDtoCopyWith<ChildRoadmapDto> get copyWith => _$ChildRoadmapDtoCopyW
 @override
 bool operator ==(Object other) {
   final _this = this as ChildRoadmapDto;
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is ChildRoadmapDto&&(identical(other.childProfileId, _this.childProfileId) || other.childProfileId == _this.childProfileId)&&(identical(other.open, _this.open) || other.open == _this.open)&&const DeepCollectionEquality().equals(other.waiting, _this.waiting)&&const DeepCollectionEquality().equals(other.history, _this.history)&&(identical(other.completedCount, _this.completedCount) || other.completedCount == _this.completedCount)&&(identical(other.totalCount, _this.totalCount) || other.totalCount == _this.totalCount));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is ChildRoadmapDto&&(identical(other.childProfileId, _this.childProfileId) || other.childProfileId == _this.childProfileId)&&const DeepCollectionEquality().equals(other.openItems, _this.openItems)&&const DeepCollectionEquality().equals(other.waiting, _this.waiting)&&const DeepCollectionEquality().equals(other.history, _this.history)&&(identical(other.completedCount, _this.completedCount) || other.completedCount == _this.completedCount)&&(identical(other.totalCount, _this.totalCount) || other.totalCount == _this.totalCount));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
 int get hashCode {
   final _this = this as ChildRoadmapDto;
-  return Object.hash(runtimeType,_this.childProfileId,_this.open,const DeepCollectionEquality().hash(_this.waiting),const DeepCollectionEquality().hash(_this.history),_this.completedCount,_this.totalCount);
+  return Object.hash(runtimeType,_this.childProfileId,const DeepCollectionEquality().hash(_this.openItems),const DeepCollectionEquality().hash(_this.waiting),const DeepCollectionEquality().hash(_this.history),_this.completedCount,_this.totalCount);
 }
 
 @override
 String toString() {
   final _this = this as ChildRoadmapDto;
-  return 'ChildRoadmapDto(childProfileId: ${_this.childProfileId}, open: ${_this.open}, waiting: ${_this.waiting}, history: ${_this.history}, completedCount: ${_this.completedCount}, totalCount: ${_this.totalCount})';
+  return 'ChildRoadmapDto(childProfileId: ${_this.childProfileId}, openItems: ${_this.openItems}, waiting: ${_this.waiting}, history: ${_this.history}, completedCount: ${_this.completedCount}, totalCount: ${_this.totalCount})';
 }
 
 
@@ -363,11 +363,11 @@ abstract mixin class $ChildRoadmapDtoCopyWith<$Res>  {
   factory $ChildRoadmapDtoCopyWith(ChildRoadmapDto value, $Res Function(ChildRoadmapDto) _then) = _$ChildRoadmapDtoCopyWithImpl;
 @useResult
 $Res call({
- int childProfileId, ChildRoadmapItemDto? open, List<ChildRoadmapItemDto> waiting, List<ChildRoadmapItemDto> history, int completedCount, int totalCount
+ int childProfileId, List<ChildRoadmapItemDto> openItems, List<ChildRoadmapItemDto> waiting, List<ChildRoadmapItemDto> history, int completedCount, int totalCount
 });
 
 
-$ChildRoadmapItemDtoCopyWith<$Res>? get open;
+
 
 }
 /// @nodoc
@@ -380,30 +380,18 @@ class _$ChildRoadmapDtoCopyWithImpl<$Res>
 
 /// Create a copy of ChildRoadmapDto
 /// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') @override $Res call({Object? childProfileId = null,Object? open = freezed,Object? waiting = null,Object? history = null,Object? completedCount = null,Object? totalCount = null,}) {
+@pragma('vm:prefer-inline') @override $Res call({Object? childProfileId = null,Object? openItems = null,Object? waiting = null,Object? history = null,Object? completedCount = null,Object? totalCount = null,}) {
   return _then(ChildRoadmapDto(
 childProfileId: null == childProfileId ? _self.childProfileId : childProfileId // ignore: cast_nullable_to_non_nullable
-as int,open: freezed == open ? _self.open : open // ignore: cast_nullable_to_non_nullable
-as ChildRoadmapItemDto?,waiting: null == waiting ? _self.waiting : waiting // ignore: cast_nullable_to_non_nullable
+as int,openItems: null == openItems ? _self.openItems : openItems // ignore: cast_nullable_to_non_nullable
+as List<ChildRoadmapItemDto>,waiting: null == waiting ? _self.waiting : waiting // ignore: cast_nullable_to_non_nullable
 as List<ChildRoadmapItemDto>,history: null == history ? _self.history : history // ignore: cast_nullable_to_non_nullable
 as List<ChildRoadmapItemDto>,completedCount: null == completedCount ? _self.completedCount : completedCount // ignore: cast_nullable_to_non_nullable
 as int,totalCount: null == totalCount ? _self.totalCount : totalCount // ignore: cast_nullable_to_non_nullable
 as int,
   ));
 }
-/// Create a copy of ChildRoadmapDto
-/// with the given fields replaced by the non-null parameter values.
-@override
-@pragma('vm:prefer-inline')
-$ChildRoadmapItemDtoCopyWith<$Res>? get open {
-    if (_self.open == null) {
-    return null;
-  }
 
-  return $ChildRoadmapItemDtoCopyWith<$Res>(_self.open!, (value) {
-    return _then(_self.copyWith(open: value));
-  });
-}
 }
 
 
@@ -485,10 +473,10 @@ return $default(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( int childProfileId,  ChildRoadmapItemDto? open,  List<ChildRoadmapItemDto> waiting,  List<ChildRoadmapItemDto> history,  int completedCount,  int totalCount)?  $default,{required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( int childProfileId,  List<ChildRoadmapItemDto> openItems,  List<ChildRoadmapItemDto> waiting,  List<ChildRoadmapItemDto> history,  int completedCount,  int totalCount)?  $default,{required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case _ChildRoadmapDto() when $default != null:
-return $default(_that.childProfileId,_that.open,_that.waiting,_that.history,_that.completedCount,_that.totalCount);case _:
+return $default(_that.childProfileId,_that.openItems,_that.waiting,_that.history,_that.completedCount,_that.totalCount);case _:
   return orElse();
 
 }
@@ -506,10 +494,10 @@ return $default(_that.childProfileId,_that.open,_that.waiting,_that.history,_tha
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( int childProfileId,  ChildRoadmapItemDto? open,  List<ChildRoadmapItemDto> waiting,  List<ChildRoadmapItemDto> history,  int completedCount,  int totalCount)  $default,) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( int childProfileId,  List<ChildRoadmapItemDto> openItems,  List<ChildRoadmapItemDto> waiting,  List<ChildRoadmapItemDto> history,  int completedCount,  int totalCount)  $default,) {final _that = this;
 switch (_that) {
 case _ChildRoadmapDto():
-return $default(_that.childProfileId,_that.open,_that.waiting,_that.history,_that.completedCount,_that.totalCount);case _:
+return $default(_that.childProfileId,_that.openItems,_that.waiting,_that.history,_that.completedCount,_that.totalCount);case _:
   throw StateError('Unexpected subclass');
 
 }
@@ -526,10 +514,10 @@ return $default(_that.childProfileId,_that.open,_that.waiting,_that.history,_tha
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( int childProfileId,  ChildRoadmapItemDto? open,  List<ChildRoadmapItemDto> waiting,  List<ChildRoadmapItemDto> history,  int completedCount,  int totalCount)?  $default,) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( int childProfileId,  List<ChildRoadmapItemDto> openItems,  List<ChildRoadmapItemDto> waiting,  List<ChildRoadmapItemDto> history,  int completedCount,  int totalCount)?  $default,) {final _that = this;
 switch (_that) {
 case _ChildRoadmapDto() when $default != null:
-return $default(_that.childProfileId,_that.open,_that.waiting,_that.history,_that.completedCount,_that.totalCount);case _:
+return $default(_that.childProfileId,_that.openItems,_that.waiting,_that.history,_that.completedCount,_that.totalCount);case _:
   return null;
 
 }
@@ -541,11 +529,17 @@ return $default(_that.childProfileId,_that.open,_that.waiting,_that.history,_tha
 @JsonSerializable()
 
 class _ChildRoadmapDto implements ChildRoadmapDto {
-  const _ChildRoadmapDto({required this.childProfileId, this.open,  List<ChildRoadmapItemDto> waiting = const <ChildRoadmapItemDto>[],  List<ChildRoadmapItemDto> history = const <ChildRoadmapItemDto>[], this.completedCount = 0, this.totalCount = 0}): _waiting = waiting,_history = history;
+  const _ChildRoadmapDto({required this.childProfileId,  List<ChildRoadmapItemDto> openItems = const <ChildRoadmapItemDto>[],  List<ChildRoadmapItemDto> waiting = const <ChildRoadmapItemDto>[],  List<ChildRoadmapItemDto> history = const <ChildRoadmapItemDto>[], this.completedCount = 0, this.totalCount = 0}): _openItems = openItems,_waiting = waiting,_history = history;
   factory _ChildRoadmapDto.fromJson(Map<String, dynamic> json) => _$ChildRoadmapDtoFromJson(json);
 
 @override final  int childProfileId;
-@override final  ChildRoadmapItemDto? open;
+ final  List<ChildRoadmapItemDto> _openItems;
+@override@JsonKey() List<ChildRoadmapItemDto> get openItems {
+  if (_openItems is EqualUnmodifiableListView) return _openItems;
+  // ignore: implicit_dynamic_type
+  return EqualUnmodifiableListView(_openItems);
+}
+
  final  List<ChildRoadmapItemDto> _waiting;
 @override@JsonKey() List<ChildRoadmapItemDto> get waiting {
   if (_waiting is EqualUnmodifiableListView) return _waiting;
@@ -576,18 +570,18 @@ Map<String, dynamic> toJson() {
 
 @override
 bool operator ==(Object other) {
-    return identical(this, other) || (other.runtimeType == runtimeType&&other is _ChildRoadmapDto&&(identical(other.childProfileId, childProfileId) || other.childProfileId == childProfileId)&&(identical(other.open, open) || other.open == open)&&const DeepCollectionEquality().equals(other.waiting, _waiting)&&const DeepCollectionEquality().equals(other.history, _history)&&(identical(other.completedCount, completedCount) || other.completedCount == completedCount)&&(identical(other.totalCount, totalCount) || other.totalCount == totalCount));
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is _ChildRoadmapDto&&(identical(other.childProfileId, childProfileId) || other.childProfileId == childProfileId)&&const DeepCollectionEquality().equals(other.openItems, _openItems)&&const DeepCollectionEquality().equals(other.waiting, _waiting)&&const DeepCollectionEquality().equals(other.history, _history)&&(identical(other.completedCount, completedCount) || other.completedCount == completedCount)&&(identical(other.totalCount, totalCount) || other.totalCount == totalCount));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
 int get hashCode {
-    return Object.hash(runtimeType,childProfileId,open,const DeepCollectionEquality().hash(_waiting),const DeepCollectionEquality().hash(_history),completedCount,totalCount);
+    return Object.hash(runtimeType,childProfileId,const DeepCollectionEquality().hash(_openItems),const DeepCollectionEquality().hash(_waiting),const DeepCollectionEquality().hash(_history),completedCount,totalCount);
 }
 
 @override
 String toString() {
-    return 'ChildRoadmapDto(childProfileId: $childProfileId, open: $open, waiting: $waiting, history: $history, completedCount: $completedCount, totalCount: $totalCount)';
+    return 'ChildRoadmapDto(childProfileId: $childProfileId, openItems: $openItems, waiting: $waiting, history: $history, completedCount: $completedCount, totalCount: $totalCount)';
 }
 
 
@@ -598,11 +592,11 @@ abstract mixin class _$ChildRoadmapDtoCopyWith<$Res> implements $ChildRoadmapDto
   factory _$ChildRoadmapDtoCopyWith(_ChildRoadmapDto value, $Res Function(_ChildRoadmapDto) _then) = __$ChildRoadmapDtoCopyWithImpl;
 @override @useResult
 $Res call({
- int childProfileId, ChildRoadmapItemDto? open, List<ChildRoadmapItemDto> waiting, List<ChildRoadmapItemDto> history, int completedCount, int totalCount
+ int childProfileId, List<ChildRoadmapItemDto> openItems, List<ChildRoadmapItemDto> waiting, List<ChildRoadmapItemDto> history, int completedCount, int totalCount
 });
 
 
-@override $ChildRoadmapItemDtoCopyWith<$Res>? get open;
+
 
 }
 /// @nodoc
@@ -615,11 +609,11 @@ class __$ChildRoadmapDtoCopyWithImpl<$Res>
 
 /// Create a copy of ChildRoadmapDto
 /// with the given fields replaced by the non-null parameter values.
-@override @pragma('vm:prefer-inline') $Res call({Object? childProfileId = null,Object? open = freezed,Object? waiting = null,Object? history = null,Object? completedCount = null,Object? totalCount = null,}) {
+@override @pragma('vm:prefer-inline') $Res call({Object? childProfileId = null,Object? openItems = null,Object? waiting = null,Object? history = null,Object? completedCount = null,Object? totalCount = null,}) {
   return _then(_ChildRoadmapDto(
 childProfileId: null == childProfileId ? _self.childProfileId : childProfileId // ignore: cast_nullable_to_non_nullable
-as int,open: freezed == open ? _self.open : open // ignore: cast_nullable_to_non_nullable
-as ChildRoadmapItemDto?,waiting: null == waiting ? _self._waiting : waiting // ignore: cast_nullable_to_non_nullable
+as int,openItems: null == openItems ? _self._openItems : openItems // ignore: cast_nullable_to_non_nullable
+as List<ChildRoadmapItemDto>,waiting: null == waiting ? _self._waiting : waiting // ignore: cast_nullable_to_non_nullable
 as List<ChildRoadmapItemDto>,history: null == history ? _self._history : history // ignore: cast_nullable_to_non_nullable
 as List<ChildRoadmapItemDto>,completedCount: null == completedCount ? _self.completedCount : completedCount // ignore: cast_nullable_to_non_nullable
 as int,totalCount: null == totalCount ? _self.totalCount : totalCount // ignore: cast_nullable_to_non_nullable
@@ -627,19 +621,7 @@ as int,
   ));
 }
 
-/// Create a copy of ChildRoadmapDto
-/// with the given fields replaced by the non-null parameter values.
-@override
-@pragma('vm:prefer-inline')
-$ChildRoadmapItemDtoCopyWith<$Res>? get open {
-    if (_self.open == null) {
-    return null;
-  }
 
-  return $ChildRoadmapItemDtoCopyWith<$Res>(_self.open!, (value) {
-    return _then(_self.copyWith(open: value));
-  });
-}
 }
 
 // dart format on

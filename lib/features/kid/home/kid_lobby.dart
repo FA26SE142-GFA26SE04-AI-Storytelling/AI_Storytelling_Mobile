@@ -79,8 +79,12 @@ class _KidLobbyState extends State<KidLobby> {
       _off(code) ? () => showTtToast(context, kKidFeatureOffMessage) : open;
 
   void _onGo() {
-    final open = widget.roadmap.open;
-    if (open == null) return _go(_gate(kKidFeatureLibrary, widget.onLibrary));
+    // Nút chính đọc truyện mở đầu tiên; các truyện mở còn lại chọn trong "Hành trình".
+    final stories = widget.roadmap.openStories;
+    if (stories.isEmpty) {
+      return _go(_gate(kKidFeatureLibrary, widget.onLibrary));
+    }
+    final open = stories.first;
     if (open.isLocked) return showTtToast(context, kKidLockedStoryMessage);
     _go(() => widget.onRead(open.storyId));
   }
@@ -142,7 +146,7 @@ class _KidLobbyState extends State<KidLobby> {
     final reduce = MediaQuery.disableAnimationsOf(context);
     final earned = w.rewards?.badges.where((b) => b.earned).length;
     final water = w.rewards?.knowledgeTree.expToWater;
-    final hasOpen = w.roadmap.open != null;
+    final hasOpen = w.roadmap.openStories.isNotEmpty;
 
     Widget go = KidBtn3D(
       label: hasOpen ? 'Đọc ngay' : 'Chọn truyện',

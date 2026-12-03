@@ -213,7 +213,7 @@ class _KidReaderPageState extends State<KidReaderPage> {
   String? _resolveAloudHintMessage(String status, String? hint) {
     switch (hint) {
       case 'tone':
-        return 'Sai dấu, em thử lại nhé';
+        return 'Chưa đúng dấu, em thử lại nhé';
       case 'unclear':
         return 'Chưa nghe rõ';
       case 'different':

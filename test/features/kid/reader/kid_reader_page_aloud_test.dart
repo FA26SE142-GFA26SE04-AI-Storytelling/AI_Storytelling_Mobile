@@ -291,11 +291,11 @@ void main() {
         // Với span chứa 'Bé' (good) -> recognizer là null (kỳ vọng isNull)
         expect(beSpan.recognizer, isNull);
 
-        // Chạm chữ 'Na' -> kỳ vọng messages chứa 'Sai dấu, em thử lại nhé'
+        // Chạm chữ 'Na' -> kỳ vọng messages chứa 'Chưa đúng dấu, em thử lại nhé'
         final naRecognizer = naSpan.recognizer as TapGestureRecognizer?;
         expect(naRecognizer, isNotNull);
         naRecognizer!.onTap!();
-        expect(messages, contains('Sai dấu, em thử lại nhé'));
+        expect(messages, contains('Chưa đúng dấu, em thử lại nhé'));
 
         // Tương tự với span chứa 'học' -> 'Em quên đọc chữ này'
         final hocRecognizer = hocSpan.recognizer as TapGestureRecognizer?;

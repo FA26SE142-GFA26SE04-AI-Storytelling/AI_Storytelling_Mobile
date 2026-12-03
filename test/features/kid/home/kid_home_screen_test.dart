@@ -86,12 +86,14 @@ class EndedSession extends KidSessionController {
 }
 
 const openRoadmap = MyRoadmapDto(
-  open: MyRoadmapOpenStoryDto(
-    storyId: 10,
-    title: 'Chú ếch và hoa sen',
-    note: 'Đọc cho ngoan nhé',
-    isLocked: false,
-  ),
+  openStories: [
+    MyRoadmapOpenStoryDto(
+      storyId: 10,
+      title: 'Chú ếch và hoa sen',
+      note: 'Đọc cho ngoan nhé',
+      isLocked: false,
+    ),
+  ],
   done: [MyRoadmapDoneDto(storyId: 9, title: 'Truyện đã xong')],
   upcoming: [
     MyRoadmapUpcomingDto(
@@ -216,11 +218,13 @@ void main() {
 
   testWidgets('Truyện bị khoá: bấm Đọc chỉ hiện toast', (tester) async {
     const locked = MyRoadmapDto(
-      open: MyRoadmapOpenStoryDto(
-        storyId: 10,
-        title: 'Truyện khoá',
-        isLocked: true,
-      ),
+      openStories: [
+        MyRoadmapOpenStoryDto(
+          storyId: 10,
+          title: 'Truyện khoá',
+          isLocked: true,
+        ),
+      ],
     );
     await pumpHome(tester, locked);
     await tapAndSettleRoute(tester, find.text('ĐỌC NGAY'));
@@ -427,6 +431,20 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
+  testWidgets('Màn Hành trình: nhiều truyện đang mở đều hiện', (tester) async {
+    const two = MyRoadmapDto(
+      openStories: [
+        MyRoadmapOpenStoryDto(storyId: 10, title: 'Mở thứ nhất'),
+        MyRoadmapOpenStoryDto(storyId: 12, title: 'Mở thứ hai'),
+      ],
+    );
+    await pumpJourney(tester, two);
+    expect(find.text('Mở thứ nhất'), findsOneWidget);
+    expect(find.text('Mở thứ hai'), findsOneWidget);
+    expect(find.byIcon(Icons.play_circle_fill_rounded), findsNWidgets(2));
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets('Màn Hành trình: bấm chặng đã đọc / đang mở thì đọc', (
     tester,
   ) async {
@@ -448,11 +466,13 @@ void main() {
     tester,
   ) async {
     const locked = MyRoadmapDto(
-      open: MyRoadmapOpenStoryDto(
-        storyId: 10,
-        title: 'Truyện khoá',
-        isLocked: true,
-      ),
+      openStories: [
+        MyRoadmapOpenStoryDto(
+          storyId: 10,
+          title: 'Truyện khoá',
+          isLocked: true,
+        ),
+      ],
     );
     await pumpJourney(tester, locked);
     await tapAndSettleRoute(tester, find.text('Truyện khoá'));
@@ -473,11 +493,13 @@ void main() {
     tester,
   ) async {
     final long = MyRoadmapDto(
-      open: const MyRoadmapOpenStoryDto(
-        storyId: 50,
-        title: 'Đang đọc nè',
-        isLocked: false,
-      ),
+      openStories: const [
+        MyRoadmapOpenStoryDto(
+          storyId: 50,
+          title: 'Đang đọc nè',
+          isLocked: false,
+        ),
+      ],
       done: [
         for (var i = 1; i <= 8; i++)
           MyRoadmapDoneDto(storyId: i, title: 'Đã đọc $i'),

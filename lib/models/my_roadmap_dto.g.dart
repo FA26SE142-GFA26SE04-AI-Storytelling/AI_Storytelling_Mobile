@@ -64,30 +64,36 @@ Map<String, dynamic> _$MyRoadmapDoneDtoToJson(_MyRoadmapDoneDto instance) =>
       'completedAt': instance.completedAt,
     };
 
-_MyRoadmapDto _$MyRoadmapDtoFromJson(
-  Map<String, dynamic> json,
-) => _MyRoadmapDto(
-  open: json['open'] == null
-      ? null
-      : MyRoadmapOpenStoryDto.fromJson(json['open'] as Map<String, dynamic>),
-  upcoming:
-      (json['upcoming'] as List<dynamic>?)
-          ?.map((e) => MyRoadmapUpcomingDto.fromJson(e as Map<String, dynamic>))
-          .toList() ??
-      const <MyRoadmapUpcomingDto>[],
-  done:
-      (json['done'] as List<dynamic>?)
-          ?.map((e) => MyRoadmapDoneDto.fromJson(e as Map<String, dynamic>))
-          .toList() ??
-      const <MyRoadmapDoneDto>[],
-  completedCount: (json['completedCount'] as num?)?.toInt() ?? 0,
-  totalCount: (json['totalCount'] as num?)?.toInt() ?? 0,
-  isFinished: json['isFinished'] as bool? ?? false,
-);
+_MyRoadmapDto _$MyRoadmapDtoFromJson(Map<String, dynamic> json) =>
+    _MyRoadmapDto(
+      openStories:
+          (json['openStories'] as List<dynamic>?)
+              ?.map(
+                (e) =>
+                    MyRoadmapOpenStoryDto.fromJson(e as Map<String, dynamic>),
+              )
+              .toList() ??
+          const <MyRoadmapOpenStoryDto>[],
+      upcoming:
+          (json['upcoming'] as List<dynamic>?)
+              ?.map(
+                (e) => MyRoadmapUpcomingDto.fromJson(e as Map<String, dynamic>),
+              )
+              .toList() ??
+          const <MyRoadmapUpcomingDto>[],
+      done:
+          (json['done'] as List<dynamic>?)
+              ?.map((e) => MyRoadmapDoneDto.fromJson(e as Map<String, dynamic>))
+              .toList() ??
+          const <MyRoadmapDoneDto>[],
+      completedCount: (json['completedCount'] as num?)?.toInt() ?? 0,
+      totalCount: (json['totalCount'] as num?)?.toInt() ?? 0,
+      isFinished: json['isFinished'] as bool? ?? false,
+    );
 
 Map<String, dynamic> _$MyRoadmapDtoToJson(_MyRoadmapDto instance) =>
     <String, dynamic>{
-      'open': instance.open,
+      'openStories': instance.openStories,
       'upcoming': instance.upcoming,
       'done': instance.done,
       'completedCount': instance.completedCount,

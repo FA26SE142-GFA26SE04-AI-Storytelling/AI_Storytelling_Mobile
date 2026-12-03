@@ -48,7 +48,7 @@ abstract class MyRoadmapDoneDto with _$MyRoadmapDoneDto {
 @freezed
 abstract class MyRoadmapDto with _$MyRoadmapDto {
   const factory MyRoadmapDto({
-    MyRoadmapOpenStoryDto? open,
+    @Default(<MyRoadmapOpenStoryDto>[]) List<MyRoadmapOpenStoryDto> openStories,
     @Default(<MyRoadmapUpcomingDto>[]) List<MyRoadmapUpcomingDto> upcoming,
     @Default(<MyRoadmapDoneDto>[]) List<MyRoadmapDoneDto> done,
     @Default(0) int completedCount,
@@ -56,13 +56,11 @@ abstract class MyRoadmapDto with _$MyRoadmapDto {
     @Default(false) bool isFinished,
   }) = _MyRoadmapDto;
 
-  // Backend đổi `open` thành danh sách `openStories`.
-  // shortcut: chỉ lấy truyện đầu; chặng mở nhiều truyện thì cần hiện cả danh sách.
+  // Nhận cả dạng cũ `open` (một truyện) bằng cách gói thành danh sách 1 phần tử.
   factory MyRoadmapDto.fromJson(Map<String, dynamic> json) =>
       _$MyRoadmapDtoFromJson({
         ...json,
-        if (json['open'] == null && json['openStories'] is List &&
-            (json['openStories'] as List).isNotEmpty)
-          'open': (json['openStories'] as List).first,
+        if (json['openStories'] == null && json['open'] is Map)
+          'openStories': [json['open']],
       });
 }
