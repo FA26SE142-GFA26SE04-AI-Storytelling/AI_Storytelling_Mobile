@@ -8,6 +8,7 @@ import 'package:ai_storytelling_mobile/core/theme/kid_metrics.dart';
 import '../../../core/network/api_exception.dart';
 import '../../../core/theme/tt_colors.dart';
 import '../../../core/widgets/kid_panel.dart';
+import '../../../core/widgets/tt_network_image.dart';
 import '../../../core/widgets/tt_toast.dart';
 import '../../../models/child_reading_dto.dart';
 import '../data/kid_reading_repository.dart';
@@ -366,7 +367,6 @@ class _KidAfterReadingScreenState extends ConsumerState<KidAfterReadingScreen> {
     final badges = res.newBadges.map((c) => _badgeNames[c] ?? c).toList();
     final rewards = [
       if (res.isRetake) 'Em đọc lại truyện này',
-      if (totalExp > 0) '+$totalExp EXP',
       if (badges.isNotEmpty) 'Huy hiệu mới: ${badges.join(', ')}',
       if (res.roadmapStepCompleted) 'Thêm một bước hành trình',
     ];
@@ -382,54 +382,15 @@ class _KidAfterReadingScreenState extends ConsumerState<KidAfterReadingScreen> {
       body: SafeArea(
         child: Column(
           children: [
-            // ── Dòng phần thưởng (như web): EXP, huy hiệu mới, bước hành trình ──
-            if (rewards.isNotEmpty)
-              Padding(
-                padding: const EdgeInsets.fromLTRB(16, 10, 16, 0),
-                child:
-                    Container(
-                          width: double.infinity,
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 14,
-                            vertical: 8,
-                          ),
-                          decoration: BoxDecoration(
-                            color: tt.gold.withValues(alpha: 0.18),
-                            borderRadius: BorderRadius.circular(16),
-                            border: Border.all(color: tt.gold, width: 2),
-                          ),
-                          child: Row(
-                            children: [
-                              Icon(
-                                Icons.stars_rounded,
-                                color: tt.goldDeep,
-                                size: 26,
-                              ),
-                              const SizedBox(width: 8),
-                              Expanded(
-                                child: Text(
-                                  rewards.join(' · '),
-                                  maxLines: 2,
-                                  overflow: TextOverflow.ellipsis,
-                                  style: TextStyle(
-                                    fontFamily: 'Baloo2',
-                                    fontSize: 17,
-                                    fontWeight: FontWeight.w800,
-                                    color: tt.warnInk,
-                                  ),
-                                ),
-                              ),
-                            ],
-                          ),
-                        )
-                        .animate()
-                        .fadeIn(duration: 300.ms)
-                        .scale(
-                          begin: const Offset(0.96, 0.96),
-                          duration: 300.ms,
-                          curve: Curves.easeOutBack,
-                        ),
+            // ── Đầu màn (như web): bìa truyện bên trái, vòng % đã đọc chạy lên, EXP đếm từ +0 ──
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 10, 16, 0),
+              child: _AfterHeader(
+                cover: _tiles.isEmpty ? null : _tiles.first.imageUrl,
+                exp: totalExp,
+                notes: rewards,
               ),
+            ),
 
             // ── Nội dung trang — IndexedStack giữ state, animate overlay ──────
             Expanded(
@@ -566,6 +527,117 @@ class _KidAfterReadingScreenState extends ConsumerState<KidAfterReadingScreen> {
       onPressed: () {
         if (mounted) context.go('/kid');
       },
+    );
+  }
+}
+
+// ── Đầu màn sau khi đọc ───────────────────────────────────────────────────────
+
+/// Bìa truyện + vòng % đã đọc (đọc xong = 100%, backend cũng tính % theo trang) + chip EXP đếm lên.
+class _AfterHeader extends StatelessWidget {
+  const _AfterHeader({required this.cover, required this.exp, required this.notes});
+
+  final String? cover;
+  final int exp;
+  final List<String> notes;
+
+  @override
+  Widget build(BuildContext context) {
+    final tt = context.tt;
+    final reduce = MediaQuery.of(context).disableAnimations;
+    final style = TextStyle(fontFamily: 'Baloo2', fontWeight: FontWeight.w800, color: tt.warnInk);
+    return Container(
+      padding: const EdgeInsets.all(10),
+      decoration: BoxDecoration(
+        color: tt.gold.withValues(alpha: 0.18),
+        borderRadius: BorderRadius.circular(18),
+        border: Border.all(color: tt.goldDeep, width: 2),
+      ),
+      child: Row(
+        children: [
+          Container(
+            width: 64,
+            height: 86,
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(12),
+              border: Border.all(color: tt.goldDeep, width: 2),
+            ),
+            child: TtNetworkImage(url: cover, radius: BorderRadius.circular(10)),
+          ),
+          const SizedBox(width: 12),
+          TweenAnimationBuilder<double>(
+            tween: Tween(begin: reduce ? 1 : 0, end: 1),
+            duration: reduce ? Duration.zero : 1200.ms,
+            curve: Curves.easeOutCubic,
+            builder: (context, v, _) => Semantics(
+              label: 'Đã đọc 100% truyện',
+              child: SizedBox(
+                width: 64,
+                height: 64,
+                child: Stack(
+                  alignment: Alignment.center,
+                  children: [
+                    SizedBox.expand(
+                      child: CircularProgressIndicator(
+                        value: v,
+                        strokeWidth: 7,
+                        strokeCap: StrokeCap.round,
+                        color: tt.goldDeep,
+                        backgroundColor: tt.gold.withValues(alpha: 0.3),
+                      ),
+                    ),
+                    ExcludeSemantics(
+                      child: Text('${(v * 100).round()}%', style: style.copyWith(fontSize: 17)),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                TweenAnimationBuilder<double>(
+                  // Đổi `exp` (làm câu đố được thêm EXP) thì đếm tiếp từ số đang hiện.
+                  tween: Tween(begin: reduce ? exp.toDouble() : 0, end: exp.toDouble()),
+                  duration: reduce ? Duration.zero : 1000.ms,
+                  curve: Curves.easeOutCubic,
+                  builder: (context, v, _) => Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 4),
+                    decoration: BoxDecoration(
+                      color: tt.gold,
+                      borderRadius: BorderRadius.circular(999),
+                      boxShadow: [BoxShadow(color: tt.goldDeep, offset: const Offset(0, 3))],
+                    ),
+                    child: Semantics(
+                      label: 'Em nhận được $exp EXP',
+                      child: ExcludeSemantics(
+                        child: Text('+${v.round()} EXP', style: style.copyWith(fontSize: 20)),
+                      ),
+                    ),
+                  ),
+                ).animate(delay: 500.ms).scale(
+                      begin: const Offset(0.8, 0.8),
+                      duration: 300.ms,
+                      curve: Curves.easeOutBack,
+                    ),
+                if (notes.isNotEmpty) ...[
+                  const SizedBox(height: 6),
+                  Text(
+                    notes.join(' · '),
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    style: style.copyWith(fontSize: 15),
+                  ),
+                ],
+              ],
+            ),
+          ),
+        ],
+      ),
     );
   }
 }
