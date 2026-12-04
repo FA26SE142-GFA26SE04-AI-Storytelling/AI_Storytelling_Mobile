@@ -55,6 +55,7 @@ class _KidInteractionOrderingBodyState extends State<KidInteractionOrderingBody>
         enabled: !_s.busy && !_s.done,
         columns: pictures ? options.length.clamp(1, 3) : 1,
         slotMinHeight: pictures ? (phone ? 150 : 200) : 72,
+        flow: true,
         slotTone: (_) => ok ? KidCardTone.ok : KidCardTone.idle,
         onChanged: () => setState(() {}),
         card: (id, tone) => KidChoiceCard(

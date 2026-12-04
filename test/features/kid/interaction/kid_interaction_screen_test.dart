@@ -260,9 +260,14 @@ void main() {
         await tapText(tester, t);
         await tapText(tester, t);
       }
-      // Chạm-chọn-rồi-chạm-ô: chọn "Giữa" rồi chạm ô số 3.
+      // Ô nối nhau bằng mũi tên, không đánh số; chạm-chọn-rồi-chạm-ô: chọn "Giữa" rồi chạm ô trống còn lại (dấu +).
+      expect(find.byIcon(Icons.arrow_downward_rounded), findsNWidgets(2));
+      expect(find.text('3'), findsNothing);
       await tapText(tester, 'Giữa');
-      await tapText(tester, '3');
+      final empty = find.byIcon(Icons.add_rounded);
+      await tester.ensureVisible(empty);
+      await tester.tap(empty);
+      await settle(tester);
       await tapText(tester, 'Xong');
       expect(fake.requests.last, {'orderedOptionIds': [3, 1, 2]});
       expect(find.text('ĐỌC TIẾP'), findsNothing);
