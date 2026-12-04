@@ -6,6 +6,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter/material.dart';
 
 import '../../../core/theme/tt_colors.dart';
+import 'kid_croak.dart';
 import 'kid_frog_cue.dart';
 import 'kid_frog_painter.dart';
 import 'kid_pond_painter.dart';
@@ -22,8 +23,11 @@ const _pokes = [
   (_Motion.squash, KidFrogAction.wink),
 ];
 
-/// Không ai chạm chừng này thì ếch về cười mỉm.
+/// Không ai chạm chừng này thì ếch ngủ lại.
 const _restAfter = Duration(seconds: 8);
+
+/// Độ nghiêng đầu khi ngủ (độ).
+const _sleepTilt = -11.0;
 
 /// Ếch hoạt hình trên sảnh, đứng trên bục lá sen giữa hai lá sen nhỏ.
 /// Rộng [size], cao 1.08 × [size]; lá sen, quầng sáng và cú nhảy có thể vẽ tràn ra ngoài khung.
@@ -41,8 +45,10 @@ class _KidLobbyFrogState extends State<KidLobbyFrog>
     with SingleTickerProviderStateMixin {
   final PondFrame _f = PondFrame();
   late final Ticker _ticker = createTicker(_tick);
+  final KidCroak _croak = KidCroak();
   Timer? _restTimer;
   bool _reduce = false;
+  bool _sleeping = true;
   int _pokeCount = 0;
   double _now = 0, _last = 0;
   double _actAt = -10, _motionAt = -10;
@@ -55,7 +61,9 @@ class _KidLobbyFrogState extends State<KidLobbyFrog>
     super.initState();
     widget.cue.addListener(_onCue);
     widget.cue.pointer.addListener(_onPointer);
-    _rest();
+    // Vào sảnh là ếch đã ngủ sẵn, không chờ chuyển cảnh.
+    _f.pose.sleep = 1;
+    _f.tilt = _sleepTilt;
   }
 
   @override
@@ -86,32 +94,36 @@ class _KidLobbyFrogState extends State<KidLobbyFrog>
     widget.cue.removeListener(_onCue);
     widget.cue.pointer.removeListener(_onPointer);
     _restTimer?.cancel();
+    _croak.dispose();
     _ticker.dispose();
     _f.dispose();
     super.dispose();
   }
 
-  /// Đứng yên [_restAfter] thì cười mỉm; mỗi lần có động tác thì vui lại và đếm lại.
-  void _rest() {
+  /// Mỗi lần có động tác thì ếch thức dậy và đếm lại [_restAfter] để ngủ tiếp.
+  void _wake() {
     _restTimer?.cancel();
-    if (_f.pose.smile) {
-      _f.pose.smile = false;
-      _f.changed();
-    }
-    _restTimer = Timer(_restAfter, () {
-      _f.pose.smile = true;
-      _f.changed();
-    });
+    _setSleeping(false);
+    _restTimer = Timer(_restAfter, () => _setSleeping(true));
+  }
+
+  void _setSleeping(bool v) {
+    if (_sleeping == v) return;
+    // setState để nhãn đọc màn hình đổi theo trạng thái.
+    setState(() => _sleeping = v);
+    // Ticker dừng (giảm chuyển động) thì không ai nội suy, đặt thẳng giá trị.
+    if (_reduce) _resetMotion();
   }
 
   void _onCue() {
-    _rest();
+    _wake();
     _action = widget.cue.action;
     _actAt = _now;
   }
 
   void _poke() {
     HapticFeedback.lightImpact();
+    unawaited(_croak.play());
     final (motion, action) = _pokes[_pokeCount % _pokes.length];
     _pokeCount++;
     _motion = motion;
@@ -154,7 +166,11 @@ class _KidLobbyFrogState extends State<KidLobbyFrog>
       ..blush = 0
       ..tongue = 0
       ..mouthOpen = 0
-      ..armDeg = 0;
+      ..armDeg = 0
+      ..sleep = _sleeping ? 1 : 0;
+    _f
+      ..tilt = _sleeping ? _sleepTilt : 0
+      ..zTime = null;
     _f.idle.reset();
     _f.poke.reset();
     _f.pad.reset();
@@ -176,16 +192,31 @@ class _KidLobbyFrogState extends State<KidLobbyFrog>
     final px =
         widget.size / 300; // các mốc px của CSS web tính cho ếch rộng 300px
 
-    // Nhìn theo ngón tay và lệch theo ngón tay, mượt dần về đích.
-    p.pupil = Offset.lerp(p.pupil, _pupilTarget, 1 - math.exp(-dt * 14))!;
+    // Ngủ/thức nội suy mượt (~0.5s), nghiêng đầu và chữ Z theo đó.
+    final sleepTo = _sleeping ? 1.0 : 0.0;
+    p.sleep += (sleepTo - p.sleep) * (1 - math.exp(-dt * 6));
+    if ((sleepTo - p.sleep).abs() < 0.005) p.sleep = sleepTo;
+    final awake = 1 - p.sleep;
+    _f
+      ..tilt = _sleepTilt * p.sleep
+      ..zTime = _now;
+
+    // Nhìn theo ngón tay và lệch theo ngón tay, mượt dần về đích; ngủ thì mắt không nhìn.
+    p.pupil = Offset.lerp(
+      p.pupil,
+      _sleeping ? Offset.zero : _pupilTarget,
+      1 - math.exp(-dt * 14),
+    )!;
     _f.parallax = Offset.lerp(_f.parallax, _parTarget, 1 - math.exp(-dt * 5))!;
 
-    // Thở, chớp mắt (3.42s), thỉnh thoảng lè lưỡi (8.94s).
-    p.breathe = 2 * (1 - math.cos(2 * math.pi * _now / 3));
-    p.lid = kf(const [0, 1, 0], (_now % 3.42) / 0.22);
+    // Thở (ngủ thì sâu và chậm hơn), chớp mắt (3.42s), thỉnh thoảng lè lưỡi (8.94s); ngủ thì không chớp, không lè lưỡi.
+    final breatheAwake = 2 * (1 - math.cos(2 * math.pi * _now / 3));
+    final breatheAsleep = 3.5 * (1 - math.cos(2 * math.pi * _now / 4.8));
+    p.breathe = breatheAwake * awake + breatheAsleep * p.sleep;
+    p.lid = kf(const [0, 1, 0], (_now % 3.42) / 0.22) * awake;
     final idleTongue = _now < 2.5 ? -1.0 : ((_now - 2.5) % 8.94) / 0.64;
-    var tongue = kf(const [0, 0, 1, 1, 0, 0], idleTongue);
-    var mouthOpen = kf(const [0, 1, 1, 1, 1, 0], idleTongue);
+    var tongue = kf(const [0, 0, 1, 1, 0, 0], idleTongue) * awake;
+    var mouthOpen = kf(const [0, 1, 1, 1, 1, 0], idleTongue) * awake;
 
     // Hoạt cảnh chờ 7 giây của cả thân + bục lá lún khi đáp.
     final i = (_now % 7) / 7;
@@ -237,6 +268,10 @@ class _KidLobbyFrogState extends State<KidLobbyFrog>
       ..glowScale = kf(const [.94, 1.04, .94], (_now % 2.6) / 2.6)
       ..bobL = kf(const [0, -3, 0], (_now % 4) / 4)
       ..bobR = kf(const [0, -3, 0], ((_now + 2) % 4) / 4);
+    // Ngủ thì thân đứng yên: bỏ nhảy/lắc của hoạt cảnh chờ, bục không lún, không gợn nước.
+    _calm(_f.idle, awake);
+    _calm(_f.pad, awake);
+    _f.ripple *= awake;
 
     // Động tác do nút hoặc chạm ếch gọi.
     final a = _now - _actAt;
@@ -264,6 +299,15 @@ class _KidLobbyFrogState extends State<KidLobbyFrog>
 
     _applyMotion(_now - _motionAt, px);
     _f.changed();
+  }
+
+  /// Thu nhỏ độ lệch của [x] so với đứng yên theo hệ số [k] (1 giữ nguyên, 0 đứng yên).
+  void _calm(StageXf x, double k) {
+    x
+      ..ty *= k
+      ..rot *= k
+      ..sx = 1 + (x.sx - 1) * k
+      ..sy = 1 + (x.sy - 1) * k;
   }
 
   /// Các mốc chuyển động cả thân lấy đúng từ kid-lobby.css (kls-poke/spin/squash/dance).
@@ -309,11 +353,14 @@ class _KidLobbyFrogState extends State<KidLobbyFrog>
   Widget build(BuildContext context) {
     final s = widget.size;
     final VoidCallback onTap = _reduce
-        ? () => widget.cue.act(_pokes[_pokeCount++ % _pokes.length].$2)
+        ? () {
+            unawaited(_croak.play());
+            widget.cue.act(_pokes[_pokeCount++ % _pokes.length].$2);
+          }
         : _poke;
     return Semantics(
       button: true,
-      label: 'Chạm vào bạn ếch',
+      label: _sleeping ? 'Đánh thức bạn ếch' : 'Chạm vào bạn ếch',
       excludeSemantics: true,
       // excludeSemantics bỏ cả hành động bấm của con, nên gắn lại để TalkBack/VoiceOver bấm được.
       onTap: onTap,

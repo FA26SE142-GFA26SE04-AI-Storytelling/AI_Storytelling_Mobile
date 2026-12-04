@@ -26,6 +26,9 @@ class FrogPose {
   double tongue = 0;
   double mouthOpen = 0;
   double armDeg = 0;
+
+  /// Ngủ 0..1 (mắt nhắm, miệng ngậm); là số liên tục để chuyển ngủ/thức mượt.
+  double sleep = 0;
 }
 
 const _green = Color(0xFF7CC455);
@@ -180,6 +183,20 @@ void paintFrog(Canvas canvas, double width, FrogPose p) {
     if (lid > 0) {
       c.drawOval(Rect.fromLTWH(e.dx - 28, e.dy - 28, 56, 56 * lid), green);
     }
+    if (p.sleep > 0) {
+      // Phủ kín mắt rồi vẽ đường mi cong xuống.
+      c.drawCircle(e, 30, _fill(_green, p.sleep));
+      c.drawPath(
+        Path()
+          ..moveTo(e.dx - 20, e.dy + 2)
+          ..quadraticBezierTo(e.dx, e.dy + 18, e.dx + 20, e.dy + 2),
+        Paint()
+          ..color = _ink.withValues(alpha: p.sleep)
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = 8
+          ..strokeCap = StrokeCap.round,
+      );
+    }
   }
 
   // Mắt cười tít "^ ^".
@@ -216,7 +233,7 @@ void paintFrog(Canvas canvas, double width, FrogPose p) {
   // Lỗ mũi và miệng.
   _ellipse(c, 190, 82, 7, 6, dark);
   _ellipse(c, 216, 82, 7, 6, dark);
-  final mouthVisible = 1 - p.wow;
+  final mouthVisible = (1 - p.wow) * (1 - p.sleep);
   if (!p.smile) {
     _drawOpenMouth(c, mouthVisible);
   } else {
@@ -233,7 +250,19 @@ void paintFrog(Canvas canvas, double width, FrogPose p) {
           ..strokeCap = StrokeCap.round,
       );
     }
-    _drawOpenMouth(c, p.mouthOpen);
+    _drawOpenMouth(c, p.mouthOpen * (1 - p.sleep));
+  }
+  if (p.sleep > 0) {
+    c.drawPath(
+      Path()
+        ..moveTo(184, 134)
+        ..quadraticBezierTo(203, 146, 222, 134),
+      Paint()
+        ..color = _ink.withValues(alpha: p.sleep)
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 8
+        ..strokeCap = StrokeCap.round,
+    );
   }
   // Lưỡi thè ra từ miệng (203, 152) về phía trên phải.
   if (p.tongue > 0) {

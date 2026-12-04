@@ -42,6 +42,12 @@ class PondFrame extends ChangeNotifier {
   /// Lệch theo ngón tay, mỗi trục trong [-1, 1].
   Offset parallax = Offset.zero;
 
+  /// Độ nghiêng cả ếch (độ) quanh chân khi ngủ.
+  double tilt = 0;
+
+  /// Giây để chữ Z bay; null thì đứng yên (giảm chuyển động).
+  double? zTime;
+
   void changed() => notifyListeners();
 }
 
@@ -143,7 +149,18 @@ class PondPainter extends CustomPainter {
       canvas,
       f.pokeAroundCenter ? Offset(s / 2, s * 0.57) : feet,
     );
+    // Nghiêng đầu khi ngủ: xoay cả ếch quanh giữa chân. Chữ Z vẽ ngoài phép xoay,
+    // nếu không đỉnh đầu nghiêng sang trái kéo Z vào giữa và bay đè lên chip phía trên.
+    canvas.save();
+    if (f.tilt != 0) {
+      final pivot = Offset(s / 2, s * kFrogViewH / kFrogViewW * 0.8);
+      canvas.translate(pivot.dx, pivot.dy);
+      canvas.rotate(f.tilt * math.pi / 180);
+      canvas.translate(-pivot.dx, -pivot.dy);
+    }
     paintFrog(canvas, s, f.pose);
+    canvas.restore();
+    if (f.pose.sleep > 0) _zzz(canvas, s);
     canvas.restore();
     canvas.restore();
 
@@ -162,6 +179,54 @@ class PondPainter extends CustomPainter {
       s * 0.22,
     );
     canvas.restore();
+  }
+
+  /// Ba chữ "z z Z" bay lên phải từ ngang mắt phải, lệch pha nhau 1.2s (như kls-zzz trên web).
+  void _zzz(Canvas c, double s) {
+    const sizes = [0.08, 0.11, 0.14], labels = ['z', 'z', 'Z'];
+    final fill = Color.lerp(tt.sky, tt.inkWarm, 0.35)!;
+    final t = f.zTime;
+    for (var i = 0; i < 3; i++) {
+      // Tắt chuyển động: đứng yên xếp chéo, mỗi chữ ở một chặng khác nhau.
+      final u = t == null ? 0.3 + i * 0.2 : (((t / 3.6 - i / 3) % 1) + 1) % 1;
+      final op = t == null
+          ? 0.9
+          : kfp(const [0, .15, .7, 1], const [0, 1, .9, 0], u);
+      final alpha = op * f.pose.sleep;
+      if (alpha <= 0) continue;
+      final size = s * sizes[i];
+      TextPainter paint(Color color, {bool outline = false}) => TextPainter(
+        text: TextSpan(
+          text: labels[i],
+          style: TextStyle(
+            fontFamily: 'Baloo2',
+            fontWeight: FontWeight.w800,
+            fontSize: size,
+            height: 1,
+            foreground: Paint()
+              ..color = color.withValues(alpha: alpha)
+              ..style = outline ? PaintingStyle.stroke : PaintingStyle.fill
+              ..strokeWidth = size * 0.14
+              ..strokeJoin = StrokeJoin.round,
+          ),
+        ),
+        textDirection: TextDirection.ltr,
+      )..layout();
+      final fillText = paint(fill);
+      final edge = paint(tt.panel, outline: true);
+      c.save();
+      // Xuất phát ngang mắt phải, bay chéo sang phải nhiều hơn lên trên để không chạm tên/chip phía trên ếch.
+      c.translate(
+        s * 0.72 + s * 0.22 * u,
+        s * kFrogViewH / kFrogViewW * 0.16 - s * 0.18 * u,
+      );
+      c.rotate((-10 + 24 * u) * math.pi / 180);
+      c.scale(0.6 + 0.5 * u);
+      c.translate(-fillText.width / 2, -fillText.height / 2);
+      edge.paint(c, Offset.zero);
+      fillText.paint(c, Offset.zero);
+      c.restore();
+    }
   }
 
   /// Mặt lá sen: nền xanh, mép dưới đậm, gân lá toả từ tâm, một khía hình nêm.
