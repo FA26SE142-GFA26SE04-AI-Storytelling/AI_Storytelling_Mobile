@@ -123,14 +123,14 @@ class _SessionBody extends StatelessWidget {
   }
 }
 
-/// Một mục có icon + tiêu đề (dùng chung với bảng chi tiết truyện); [framed] false thì nội dung tự có khung (vd thẻ kể lại).
+/// Một mục có icon + tiêu đề (dùng chung với bảng chi tiết truyện); [framed] true thì bọc nội dung trong khung.
 class LearningPart extends StatelessWidget {
   const LearningPart({
     super.key,
     required this.icon,
     required this.title,
     required this.child,
-    this.framed = true,
+    this.framed = false,
   });
 
   final IconData icon;
@@ -580,7 +580,6 @@ class _AnswersPart extends StatelessWidget {
             decoration: BoxDecoration(
               color: tt.surface.withValues(alpha: 0.7),
               borderRadius: BorderRadius.circular(TtRadius.md),
-              border: Border.all(color: tt.line),
             ),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,

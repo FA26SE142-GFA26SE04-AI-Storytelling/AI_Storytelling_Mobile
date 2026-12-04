@@ -82,6 +82,8 @@ class LearningRoadmapTab extends ConsumerWidget {
           if (g.open.isNotEmpty)
             LearningSection(
               title: 'Đang đọc',
+              icon: Icons.menu_book_rounded,
+              featured: true,
               count: g.open.length > 1 ? g.open.length : null,
               child: _Steps(
                 items: g.open,
@@ -92,13 +94,12 @@ class LearningRoadmapTab extends ConsumerWidget {
           else if (empty)
             LearningSection(
               title: 'Tiếp theo',
+              icon: Icons.route_rounded,
               child: Row(
                 children: [
                   Expanded(
-                    child: Text(
+                    child: LearningNote(
                       'Chưa có truyện nào chờ ${child.nickname} đọc.',
-                      style: Theme.of(context).textTheme.bodyMedium
-                          ?.copyWith(color: tt.muted),
                     ),
                   ),
                   const SizedBox(width: 8),
@@ -114,12 +115,14 @@ class LearningRoadmapTab extends ConsumerWidget {
           if (g.queued.isNotEmpty)
             LearningSection(
               title: 'Tiếp theo',
+              icon: Icons.route_rounded,
               count: g.queued.length,
               child: _Steps(items: g.queued, label: 'Chưa tới', color: tt.sky),
             ),
           if (g.done.isNotEmpty)
             LearningSection(
               title: 'Đã đọc',
+              icon: Icons.library_add_check_rounded,
               count: g.completedCount,
               child: _Steps(items: g.done, label: 'Đã đọc', color: tt.okInk),
             ),
@@ -143,6 +146,7 @@ class _ProgressCard extends StatelessWidget {
     final done = g.open.isEmpty && g.queued.isEmpty;
     return LearningSection(
       title: 'Tiến độ',
+      icon: Icons.trending_up_rounded,
       trailing: done ? const TtFrog(mood: TtFrogMood.happy, size: 36) : null,
       child: RoadmapProgress(done: g.completedCount, total: g.totalCount),
     );
@@ -273,6 +277,7 @@ class _OffSection extends StatelessWidget {
     final tt = context.tt;
     return LearningSection(
       title: 'Đã gỡ hoặc bỏ qua',
+      icon: Icons.block_rounded,
       count: items.length,
       child: Theme(
         data: Theme.of(context).copyWith(dividerColor: Colors.transparent),

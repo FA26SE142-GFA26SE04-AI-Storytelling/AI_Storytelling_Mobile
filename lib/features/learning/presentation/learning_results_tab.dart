@@ -210,18 +210,17 @@ class _StoryTile extends StatelessWidget {
             ),
           ),
           const SizedBox(height: 8),
+          if (completion != null) ...[
+            LearningMeter(
+              value: completion.toDouble(),
+              trailing: completion >= 100 ? '⭐ 100%' : '$completion%',
+            ),
+            const SizedBox(height: 8),
+          ],
           Wrap(
             spacing: 6,
             runSpacing: 6,
             children: [
-              if (completion != null)
-                LearningChip(
-                  label: completion == 100
-                      ? '⭐ Hoàn thành 100%'
-                      : 'Hoàn thành $completion%',
-                  color: completion == 100 ? tt.goldDeep : tt.okInk,
-                  fill: completion == 100 ? tt.gold : null,
-                ),
               ...feedbackChips(context, latest, withDate: false),
             ],
           ),

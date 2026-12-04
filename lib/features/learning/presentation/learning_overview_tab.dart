@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/theme/tt_colors.dart';
-import '../../../core/theme/tt_radius.dart';
 import '../../../core/widgets/tt_button.dart';
 import '../../../core/widgets/tt_frog.dart';
 import '../../../core/widgets/tt_state_views.dart';
@@ -190,7 +189,12 @@ class LearningOverviewTab extends ConsumerWidget {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           for (var i = 0; i < items.length; i++) ...[
-            if (i > 0) const Divider(height: 20),
+            if (i > 0)
+              Divider(
+                height: 20,
+                thickness: 1,
+                color: tt.line.withValues(alpha: .7),
+              ),
             Text(
               items[i].title,
               maxLines: 2,
@@ -211,20 +215,42 @@ class LearningOverviewTab extends ConsumerWidget {
     return LearningTabList(
       onRefresh: refresh,
       children: [
-        LayoutBuilder(
-          builder: (context, c) {
-            const gap = 12.0;
-            final cols = c.maxWidth >= 560 ? 4 : 2;
-            final w = (c.maxWidth - gap * (cols - 1)) / cols;
-            return Wrap(
-              spacing: gap,
-              runSpacing: gap,
-              children: [for (final t in tiles) SizedBox(width: w, child: t)],
-            );
-          },
+        Container(
+          padding: const EdgeInsets.all(14),
+          decoration: BoxDecoration(
+            color: tt.surface2.withValues(alpha: .75),
+            borderRadius: BorderRadius.circular(22),
+            boxShadow: [
+              BoxShadow(
+                color: tt.shadow.withValues(alpha: .10),
+                blurRadius: 2,
+                offset: const Offset(0, 1),
+              ),
+              BoxShadow(
+                color: tt.shadow.withValues(alpha: .35),
+                blurRadius: 24,
+                offset: const Offset(0, 10),
+                spreadRadius: -16,
+              ),
+            ],
+          ),
+          child: LayoutBuilder(
+            builder: (context, c) {
+              const gap = 8.0;
+              final cols = c.maxWidth >= 560 ? 4 : 2;
+              final w = (c.maxWidth - gap * (cols - 1)) / cols;
+              return Wrap(
+                spacing: gap,
+                runSpacing: gap,
+                children: [for (final t in tiles) SizedBox(width: w, child: t)],
+              );
+            },
+          ),
         ),
         LearningSection(
           title: 'Đang đọc',
+          icon: Icons.menu_book_rounded,
+          featured: true,
           trailing: TtIconButton(
             icon: Icons.chevron_right_rounded,
             tooltip: 'Xem lộ trình',
@@ -235,6 +261,7 @@ class LearningOverviewTab extends ConsumerWidget {
         ),
         LearningSection(
           title: 'Mới đọc xong',
+          icon: Icons.library_add_check_rounded,
           trailing: feedback.value?.items.isNotEmpty == true
               ? TtIconButton(
                   icon: Icons.chevron_right_rounded,
@@ -270,20 +297,17 @@ class _Tile extends StatelessWidget {
   Widget build(BuildContext context) {
     final tt = context.tt;
     final textTheme = Theme.of(context).textTheme;
-    final radius = BorderRadius.circular(TtRadius.lg);
+    final radius = BorderRadius.circular(14);
     return Material(
       color: alert
-          ? tt.gold.withValues(alpha: 0.35)
-          : tt.panel.withValues(alpha: 0.92),
-      shape: RoundedRectangleBorder(
-        borderRadius: radius,
-        side: BorderSide(color: alert ? tt.goldDeep : tt.line2, width: 1.5),
-      ),
+          ? Color.alphaBlend(tt.gold.withValues(alpha: .26), tt.surface)
+          : Colors.transparent,
+      borderRadius: radius,
       child: InkWell(
         borderRadius: radius,
         onTap: onTap,
         child: Padding(
-          padding: const EdgeInsets.all(14),
+          padding: const EdgeInsets.all(8),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [

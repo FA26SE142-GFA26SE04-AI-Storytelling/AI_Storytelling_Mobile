@@ -6,7 +6,6 @@ import '../../../core/network/api_exception.dart';
 import '../../../core/theme/tt_colors.dart';
 import '../../../core/theme/tt_radius.dart';
 import '../../../core/widgets/tt_button.dart';
-import '../../../core/widgets/tt_card.dart';
 import '../../../core/widgets/tt_frog.dart';
 import '../../../core/widgets/tt_network_image.dart';
 import '../../../core/widgets/tt_state_views.dart';
@@ -231,6 +230,72 @@ Future<void> showLearningSheet(
   );
 }
 
+/// Thanh tiến độ ngang (0..100), có thể kèm nhãn bên phải.
+class LearningMeter extends StatelessWidget {
+  const LearningMeter({
+    super.key,
+    required this.value,
+    this.trailing,
+    this.thin = true,
+  });
+
+  final double value;
+  final String? trailing;
+  final bool thin;
+
+  @override
+  Widget build(BuildContext context) {
+    final tt = context.tt;
+    return Row(
+      children: [
+        Expanded(
+          child: ClipRRect(
+            borderRadius: BorderRadius.circular(99),
+            child: LinearProgressIndicator(
+              value: (value / 100).clamp(0.0, 1.0),
+              minHeight: thin ? 6 : 12,
+              backgroundColor: tt.line.withValues(alpha: .6),
+              color: tt.primary,
+            ),
+          ),
+        ),
+        if (trailing != null) ...[
+          const SizedBox(width: 10),
+          Text(
+            trailing!,
+            style: Theme.of(context).textTheme.labelMedium?.copyWith(
+              fontWeight: FontWeight.w700,
+            ),
+          ),
+        ],
+      ],
+    );
+  }
+}
+
+/// Hộp ghi chú ngắn cho câu trạng thái hoặc mục trống dạng chữ.
+class LearningNote extends StatelessWidget {
+  const LearningNote(this.text, {super.key});
+
+  final String text;
+
+  @override
+  Widget build(BuildContext context) {
+    final tt = context.tt;
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+      decoration: BoxDecoration(
+        color: tt.surface2.withValues(alpha: .6),
+        borderRadius: BorderRadius.circular(12),
+      ),
+      child: Text(
+        text,
+        style: Theme.of(context).textTheme.bodyMedium?.copyWith(color: tt.muted),
+      ),
+    );
+  }
+}
+
 /// Thẻ một nhóm nội dung: tiêu đề nổi bật, có thể kèm số đếm và nút bên phải.
 class LearningSection extends StatelessWidget {
   const LearningSection({
@@ -239,61 +304,91 @@ class LearningSection extends StatelessWidget {
     required this.child,
     this.count,
     this.trailing,
+    this.icon,
+    this.featured = false,
   });
 
   final String title;
   final Widget child;
   final int? count;
   final Widget? trailing;
+  final IconData? icon;
+  final bool featured;
 
   @override
   Widget build(BuildContext context) {
     final tt = context.tt;
-    return TtCard(
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Row(
-            children: [
+    final content = Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Row(
+          children: [
+            if (icon != null) ...[
               Container(
-                width: 4,
-                height: 20,
+                width: 34,
+                height: 34,
                 decoration: BoxDecoration(
-                  color: tt.gold,
-                  borderRadius: BorderRadius.circular(2),
+                  shape: BoxShape.circle,
+                  color: tt.primary.withValues(alpha: .14),
                 ),
+                child: Icon(icon, size: 18, color: tt.primaryStrong),
               ),
-              const SizedBox(width: 8),
-              // Tiêu đề + số đếm chiếm hết phần còn lại để nút luôn sát mép phải.
-              Expanded(
-                child: Row(
-                  children: [
-                    Flexible(
-                      child: Text(
-                        title,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: Theme.of(context).textTheme.titleMedium,
-                      ),
-                    ),
-                    if (count != null) ...[
-                      const SizedBox(width: 8),
-                      LearningChip(
-                        label: '$count',
-                        color: tt.goldDeep,
-                        fill: tt.gold,
-                      ),
-                    ],
-                  ],
-                ),
-              ),
-              ?trailing,
+              const SizedBox(width: 10),
             ],
+            // Tiêu đề + số đếm chiếm hết phần còn lại để nút luôn sát mép phải.
+            Expanded(
+              child: Row(
+                children: [
+                  Flexible(
+                    child: Text(
+                      title,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: Theme.of(context).textTheme.titleMedium,
+                    ),
+                  ),
+                  if (count != null) ...[
+                    const SizedBox(width: 8),
+                    LearningChip(
+                      label: '$count',
+                      color: tt.goldDeep,
+                      fill: tt.gold,
+                    ),
+                  ],
+                ],
+              ),
+            ),
+            ?trailing,
+          ],
+        ),
+        const SizedBox(height: 12),
+        child,
+      ],
+    );
+
+    if (!featured) return content;
+
+    return Container(
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: Color.alphaBlend(tt.gold.withValues(alpha: .09), tt.surface),
+        borderRadius: BorderRadius.circular(TtRadius.lg),
+        // Không viền, cùng bóng hai lớp với dải tóm tắt (đồng bộ web).
+        boxShadow: [
+          BoxShadow(
+            color: tt.shadow.withValues(alpha: 0.10),
+            blurRadius: 2,
+            offset: const Offset(0, 1),
           ),
-          const SizedBox(height: 12),
-          child,
+          BoxShadow(
+            color: tt.shadow.withValues(alpha: 0.35),
+            blurRadius: 24,
+            offset: const Offset(0, 10),
+            spreadRadius: -16,
+          ),
         ],
       ),
+      child: content,
     );
   }
 }
@@ -354,7 +449,14 @@ class LearningTabList extends ConsumerWidget {
         physics: const AlwaysScrollableScrollPhysics(),
         padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
         itemCount: children.length,
-        separatorBuilder: (_, _) => const SizedBox(height: 12),
+        separatorBuilder: (ctx, _) => Padding(
+          padding: const EdgeInsets.symmetric(vertical: 14),
+          child: Divider(
+            height: 1,
+            thickness: 1,
+            color: ctx.tt.line.withValues(alpha: .7),
+          ),
+        ),
         itemBuilder: (_, i) => children[i]
             .animate(delay: (40 * (i < 6 ? i : 6)).ms)
             .fadeIn(duration: 280.ms)

@@ -178,20 +178,44 @@ class _StoryPreviewScreenState extends ConsumerState<StoryPreviewScreen> {
         onRetry: () => ref.invalidate(storyPreviewProvider),
       );
     } else if (pages == null) {
-      reader = const Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          AspectRatio(
-            aspectRatio: 16 / 9,
-            child: TtSkeleton(
-              radius: BorderRadius.all(Radius.circular(TtRadius.md)),
+      reader = Semantics(
+        label: 'Đang mở truyện',
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            AspectRatio(
+              aspectRatio: 16 / 9,
+              child: Stack(
+                fit: StackFit.expand,
+                children: [
+                  const TtSkeleton(
+                    radius: BorderRadius.all(Radius.circular(TtRadius.md)),
+                  ),
+                  Center(
+                    child: SizedBox(
+                      width: 40,
+                      height: 40,
+                      child: CircularProgressIndicator(
+                        strokeWidth: 4,
+                        color: tt.primaryStrong,
+                        backgroundColor: tt.primary.withValues(alpha: .25),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
             ),
-          ),
-          SizedBox(height: 12),
-          TtSkeleton(height: 16),
-          SizedBox(height: 8),
-          TtSkeleton(height: 16, width: 200),
-        ],
+            const SizedBox(height: 12),
+            for (var i = 0; i < 5; i++) ...[
+              if (i > 0) const SizedBox(height: 12),
+              FractionallySizedBox(
+                widthFactor: const [0.92, 1.0, 0.84, 0.96, 0.60][i],
+                alignment: Alignment.centerLeft,
+                child: const TtSkeleton(height: 18),
+              ),
+            ],
+          ],
+        ),
       );
     } else if (pages.isEmpty) {
       reader = const TtEmptyState(

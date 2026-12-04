@@ -5,9 +5,7 @@ import 'package:flutter/material.dart';
 import '../../../core/theme/tt_colors.dart';
 import '../../../models/parent_reading_feedback_dto.dart';
 import 'learning_listening_part.dart';
-
-const _ringSize = 92.0;
-const _ringStroke = 10.0;
+import 'learning_widgets.dart';
 
 class _Seg {
   const _Seg(this.label, this.count, this.color, {this.track = false});
@@ -16,7 +14,7 @@ class _Seg {
   final int count;
   final Color color;
 
-  /// Phần để trống của vòng: có dòng chú thích nhưng không vẽ cung.
+  /// Phần chưa làm: trên thanh để trong suốt lộ nền, ở chú thích vẽ chấm viền.
   final bool track;
 }
 
@@ -126,7 +124,7 @@ int? storyCompletion(List<ParentReadingFeedbackItemDto> items) {
   return _roundHalfUp(sum / parts.length);
 }
 
-/// Hàng vòng phần trăm của một lần đọc: Đọc, Tương tác khi nghe, Đọc to
+/// Hàng thanh tiến độ của một lần đọc: Đọc, Tương tác khi nghe, Đọc to
 /// (như SessionRings của web) và Câu đố của truyện khi có [quiz]. Không có số liệu nào thì không hiện.
 class LearningSessionRings extends StatelessWidget {
   const LearningSessionRings({
@@ -147,41 +145,44 @@ class LearningSessionRings extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final tt = context.tt;
+    final isDark = Theme.of(context).brightness == Brightness.dark;
     final ra = item.readAloud;
     final st = ringStats(item);
     final total = st.listenTotal;
-    // Vòng tối cần nét đậm hơn nền khung nên dùng line2 thay vì line.
     final segs = [
-      _Seg('Đúng ngay', st.first, tt.primary),
-      _Seg('Đúng sau', st.later, tt.gold),
-      _Seg('Xem đáp án', st.seen, tt.muted),
-      _Seg('Chưa làm', st.todo, tt.line2, track: true),
+      _Seg('Đúng ngay', st.first, tt.link),
+      _Seg('Đúng sau', st.later, tt.primary),
+      _Seg(
+        'Xem đáp án',
+        st.seen,
+        Color.alphaBlend(
+          tt.primary.withValues(alpha: isDark ? .55 : .65),
+          tt.panel,
+        ),
+      ),
+      _Seg('Chưa làm', st.todo, Colors.transparent, track: true),
     ];
     final q = quiz == null ? null : _pct(quiz!.percent);
     final c = completion;
 
-    final rings = <Widget>[
+    final rows = <Widget>[
       if (c != null)
-        _Ring(
+        _Row(
           title: 'Hoàn thành',
           percent: c,
-          segs: [_Seg('Hoàn thành', c, tt.gold)],
-          total: 100,
           caption: 'Đọc · Tương tác · Câu đố',
           semantics: 'Hoàn thành $c%',
         ),
       if (item.totalPages > 0)
-        _Ring(
+        _Row(
           title: 'Đọc',
           percent: st.readPct,
-          segs: [_Seg('Đã đọc', st.readPct, tt.primary)],
-          total: 100,
           caption: '${item.pagesCompleted}/${item.totalPages} trang',
           semantics:
               'Đọc ${item.pagesCompleted} trên ${item.totalPages} trang, ${st.readPct}%',
         ),
       if (total > 0)
-        _Ring(
+        _Row(
           title: 'Tương tác khi nghe',
           percent: st.listenPct,
           segs: segs,
@@ -191,102 +192,151 @@ class LearningSessionRings extends StatelessWidget {
               'Tương tác khi nghe: ${st.first} đúng ngay, ${st.later} đúng sau, ${st.seen} xem đáp án, ${st.todo} chưa làm, ${st.listenPct}% đúng',
         ),
       if (ra != null)
-        _Ring(
+        _Row(
           title: 'Đọc to',
           percent: st.goodPct,
-          segs: [_Seg('Đọc tốt', st.goodPct, tt.primary)],
-          total: 100,
           caption: 'chữ đọc tốt',
           semantics: 'Đọc to: ${st.goodPct}% chữ đọc tốt',
         ),
       if (q != null)
-        _Ring(
+        _Row(
           title: 'Câu đố',
           percent: q,
-          segs: [_Seg('Tốt nhất', q, tt.gold)],
-          total: 100,
           caption: 'Tốt nhất · ${quiz!.runs} lần làm',
           semantics: 'Câu đố: tốt nhất $q% sau ${quiz!.runs} lần làm',
         ),
     ];
-    if (rings.isEmpty) return const SizedBox.shrink();
+    if (rows.isEmpty) return const SizedBox.shrink();
     return Padding(
       padding: EdgeInsets.only(top: topGap),
-      child: Wrap(spacing: 16, runSpacing: 12, children: rings),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          for (var i = 0; i < rows.length; i++) ...[
+            if (i > 0) const SizedBox(height: 12),
+            rows[i],
+          ],
+        ],
+      ),
     );
   }
 }
 
-class _Ring extends StatelessWidget {
-  const _Ring({
+class _Row extends StatelessWidget {
+  const _Row({
     required this.title,
     required this.percent,
-    required this.segs,
-    required this.total,
     required this.semantics,
     this.caption,
+    this.segs = const [],
+    this.total = 0,
     this.legend = false,
   });
 
   final String title;
   final int percent;
-  final List<_Seg> segs;
-  final int total;
   final String semantics;
   final String? caption;
+  final List<_Seg> segs;
+  final int total;
   final bool legend;
 
   @override
   Widget build(BuildContext context) {
     final tt = context.tt;
     final textTheme = Theme.of(context).textTheme;
+    final label = Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          title,
+          style: textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w700),
+        ),
+        if (caption != null)
+          Text(
+            caption!,
+            style: textTheme.bodySmall?.copyWith(color: tt.muted),
+          ),
+      ],
+    );
+    final bar = legend ? _buildSegmentedBar(tt, textTheme) : LearningMeter(
+      value: percent.toDouble(),
+      trailing: '$percent%',
+    );
+
+    return Semantics(
+      label: semantics,
+      excludeSemantics: true,
+      child: LayoutBuilder(
+        builder: (context, constraints) {
+          if (constraints.maxWidth >= 360) {
+            return Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                SizedBox(width: 120, child: label),
+                const SizedBox(width: 12),
+                Expanded(child: bar),
+              ],
+            );
+          }
+          return Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              label,
+              const SizedBox(height: 6),
+              bar,
+            ],
+          );
+        },
+      ),
+    );
+  }
+
+  Widget _buildSegmentedBar(TtColors tt, TextTheme textTheme) {
     final shown = segs.where((s) => s.count > 0).toList();
-    final reduce = MediaQuery.disableAnimationsOf(context);
-    return SizedBox(
-      width: legend ? 150 : 100,
-      child: Column(
-        children: [
-          Semantics(
-            label: semantics,
-            excludeSemantics: true,
-            child: TweenAnimationBuilder<double>(
-              tween: Tween(begin: reduce ? 1 : 0, end: 1),
-              duration: reduce ? Duration.zero : const Duration(milliseconds: 700),
-              curve: Curves.easeOutCubic,
-              builder: (_, t, _) => SizedBox.square(
-                dimension: _ringSize,
-                child: CustomPaint(
-                  painter: _RingPainter(
-                    track: tt.line2,
-                    arcs: [for (final s in shown) if (!s.track) s],
-                    total: total,
-                    progress: t,
-                  ),
-                  child: Center(
-                    child: Text('$percent%', style: textTheme.titleMedium),
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Row(
+          children: [
+            Expanded(
+              child: ClipRRect(
+                borderRadius: BorderRadius.circular(99),
+                child: Container(
+                  height: 10,
+                  color: tt.line.withValues(alpha: .6),
+                  child: Row(
+                    children: [
+                      for (var i = 0; i < shown.length; i++) ...[
+                        if (i > 0) const SizedBox(width: 2),
+                        Expanded(
+                          flex: shown[i].count,
+                          child: Container(color: shown[i].color),
+                        ),
+                      ],
+                    ],
                   ),
                 ),
               ),
             ),
-          ),
-          const SizedBox(height: 6),
-          Text(
-            title,
-            textAlign: TextAlign.center,
-            style: textTheme.titleSmall,
-          ),
-          if (caption != null)
+            const SizedBox(width: 10),
             Text(
-              caption!,
-              textAlign: TextAlign.center,
-              style: textTheme.bodySmall?.copyWith(color: tt.muted),
+              '$percent%',
+              style: textTheme.labelMedium?.copyWith(
+                fontWeight: FontWeight.w700,
+              ),
             ),
-          if (legend) ...[
-            const SizedBox(height: 6),
-            for (final s in shown)
-              Padding(
-                padding: const EdgeInsets.only(top: 3),
-                child: Row(
+          ],
+        ),
+        if (shown.isNotEmpty) ...[
+          const SizedBox(height: 8),
+          Wrap(
+            spacing: 14,
+            runSpacing: 6,
+            children: [
+              for (final s in shown)
+                Row(
+                  mainAxisSize: MainAxisSize.min,
                   children: [
                     Container(
                       width: 10,
@@ -294,17 +344,14 @@ class _Ring extends StatelessWidget {
                       decoration: BoxDecoration(
                         color: s.color,
                         shape: BoxShape.circle,
+                        border: s.track
+                            ? Border.all(color: tt.line2, width: 1.5)
+                            : null,
                       ),
                     ),
                     const SizedBox(width: 6),
-                    Expanded(
-                      child: Text(
-                        s.label,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: textTheme.bodySmall,
-                      ),
-                    ),
+                    Text(s.label, style: textTheme.bodySmall),
+                    const SizedBox(width: 6),
                     Text(
                       '${s.count}/$total câu',
                       style: textTheme.bodySmall?.copyWith(
@@ -313,50 +360,10 @@ class _Ring extends StatelessWidget {
                     ),
                   ],
                 ),
-              ),
-          ],
+            ],
+          ),
         ],
-      ),
+      ],
     );
   }
-}
-
-class _RingPainter extends CustomPainter {
-  _RingPainter({
-    required this.track,
-    required this.arcs,
-    required this.total,
-    required this.progress,
-  });
-
-  final Color track;
-  final List<_Seg> arcs;
-  final int total;
-  final double progress;
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    final rect = Offset.zero & size;
-    final box = rect.deflate(_ringStroke / 2);
-    final paint = Paint()
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = _ringStroke;
-    canvas.drawCircle(box.center, box.width / 2, paint..color = track);
-    // Nhiều cung thì chừa một khe nhỏ giữa các cung cho dễ phân biệt.
-    final gap = arcs.length > 1 ? 0.04 : 0.0;
-    var start = -math.pi / 2;
-    for (final s in arcs) {
-      final sweep = s.count / total * 2 * math.pi;
-      final draw = math.max(sweep - gap, 0.02) * progress;
-      canvas.drawArc(box, start, draw, false, paint..color = s.color);
-      start += sweep;
-    }
-  }
-
-  @override
-  bool shouldRepaint(_RingPainter old) =>
-      old.progress != progress ||
-      old.total != total ||
-      old.track != track ||
-      old.arcs != arcs;
 }
