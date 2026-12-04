@@ -9,6 +9,7 @@ import '../../../core/widgets/tt_frog.dart';
 import '../../../models/child_profile_dto.dart';
 import '../../../models/child_roadmap_dto.dart';
 import 'learning_providers.dart';
+import 'learning_roadmap_insights.dart';
 import 'learning_widgets.dart';
 
 /// Theo enum ChildRoadmapSkipReason của Backend.
@@ -56,6 +57,9 @@ class LearningRoadmapTab extends ConsumerWidget {
 
     Future<void> refresh() async {
       ref.invalidate(learningRoadmapProvider(child.id));
+      ref.invalidate(childSkillsProvider(child.id));
+      ref.invalidate(roadmapEnrollmentsProvider(child.id));
+      ref.invalidate(roadmapRecommendationsProvider(child.id));
       try {
         await ref.read(learningRoadmapProvider(child.id).future);
       } catch (_) {}
@@ -127,6 +131,9 @@ class LearningRoadmapTab extends ConsumerWidget {
               child: _Steps(items: g.done, label: 'Đã đọc', color: tt.okInk),
             ),
           if (g.off.isNotEmpty) _OffSection(items: g.off),
+          ChildSkillsSection(childId: child.id),
+          RoadmapEnrollmentsSection(childId: child.id),
+          RoadmapRecommendationsSection(childId: child.id),
         ];
       }
     }

@@ -6,6 +6,7 @@ import '../../../core/theme/tt_colors.dart';
 import '../../../core/theme/tt_radius.dart';
 import '../../../core/widgets/tt_button.dart';
 import '../../../core/widgets/tt_card.dart';
+import '../../../core/widgets/tt_state_views.dart';
 import '../../../models/child_profile_dto.dart';
 import '../../../models/parent_reading_feedback_dto.dart';
 import '../../home/data/home_repository.dart';
@@ -34,7 +35,9 @@ class LearningResultsTab extends ConsumerWidget {
     Future<void> refresh() async {
       try {
         ref.invalidate(readingFeedbackProvider(child.id));
+        ref.invalidate(readingOverviewProvider(child.id));
         await ref.read(readingFeedbackProvider(child.id).future);
+        await ref.read(readingOverviewProvider(child.id).future);
       } catch (_) {
         // Lỗi đã hiện bằng trạng thái lỗi của tab.
       }
@@ -56,6 +59,7 @@ class LearningResultsTab extends ConsumerWidget {
       body = page.items.isEmpty
           ? [LearningEmpty(title: '${child.nickname} chưa đọc xong truyện nào')]
           : [
+              _ReadingOverview(childId: child.id),
               _StoryGrid(
                 child: child,
                 groups: groupByStory(page.items),
@@ -220,9 +224,7 @@ class _StoryTile extends StatelessWidget {
           Wrap(
             spacing: 6,
             runSpacing: 6,
-            children: [
-              ...feedbackChips(context, latest, withDate: false),
-            ],
+            children: [...feedbackChips(context, latest, withDate: false)],
           ),
           const SizedBox(height: 8),
           Text(
@@ -386,7 +388,10 @@ class _StoryDetailState extends ConsumerState<_StoryDetail> {
                         key: ValueKey(items[idx].sessionId),
                         item: items[idx],
                         ordinal: ordinalOf(items[idx], idx),
-                        isBest: bestRun != null && idx == topIdx && items.length > 1,
+                        isBest:
+                            bestRun != null &&
+                            idx == topIdx &&
+                            items.length > 1,
                         onTap: () => showSessionSheet(
                           context,
                           child: widget.child,
@@ -495,6 +500,134 @@ class _RunRow extends StatelessWidget {
           ),
         ),
       ),
+    );
+  }
+}
+
+/// Thẻ tổng quan việc đọc của bé (số buổi, thời gian, câu đố, EXP, cảm xúc).
+class _ReadingOverview extends ConsumerWidget {
+  const _ReadingOverview({required this.childId});
+
+  final int childId;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final async = ref.watch(readingOverviewProvider(childId));
+    if (async.hasError && !async.hasValue) {
+      return LearningInlineError(
+        error: async.error,
+        onRetry: () => ref.invalidate(readingOverviewProvider(childId)),
+      );
+    }
+    if (!async.hasValue) {
+      return TtSkeleton(
+        height: 120,
+        radius: const BorderRadius.all(Radius.circular(22)),
+      );
+    }
+
+    final p = async.value!;
+    final tt = context.tt;
+    final textTheme = Theme.of(context).textTheme;
+
+    Widget statPair(String value, String label, {Color? color}) {
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Text(
+            value,
+            style: textTheme.titleMedium?.copyWith(
+              fontWeight: FontWeight.w700,
+              color: color,
+            ),
+          ),
+          Text(label, style: textTheme.bodyMedium?.copyWith(color: tt.muted)),
+        ],
+      );
+    }
+
+    final emotionEntries =
+        p.emotionCounts.entries.where((e) => e.value > 0).toList()
+          ..sort((a, b) => b.value.compareTo(a.value));
+
+    const feelingOrder = ['VeryLike', 'Like', 'Neutral', 'Dislike'];
+    final emotionChips = <Widget>[
+      for (final k in feelingOrder)
+        if ((p.feelingCounts[k] ?? 0) > 0)
+          LearningChip(
+            label:
+                '${feelingFace[k]} ${feelingLabel[k]} · ${p.feelingCounts[k]}',
+            color: tt.rose,
+          ),
+      for (final e in emotionEntries)
+        LearningChip(
+          label:
+              '${emotionFace[e.key] ?? ''} ${emotionLabel[e.key] ?? e.key} · ${e.value}'
+                  .trim(),
+          color: tt.rose,
+        ),
+    ];
+
+    return LearningSummaryStrip(
+      tiles: [
+        LearningStatTile(
+          icon: Icons.library_add_check_rounded,
+          value: '${p.completedSessions}',
+          label: 'Lần đọc xong',
+        ),
+        LearningStatTile(
+          icon: Icons.schedule_rounded,
+          value: learningDuration(p.totalTimeSpentSeconds),
+          label: 'Thời gian đọc',
+        ),
+        LearningStatTile(
+          icon: Icons.star_rounded,
+          value: p.averageQuizBestPercent == null
+              ? '—'
+              : '${p.averageQuizBestPercent!.round()}%',
+          label: 'Điểm câu đố TB',
+          footer: p.averageQuizBestPercent == null
+              ? null
+              : LearningMeter(value: p.averageQuizBestPercent!),
+        ),
+        LearningStatTile(
+          icon: Icons.auto_awesome_rounded,
+          value: '+${p.expEarned}',
+          label: 'EXP nhận',
+        ),
+      ],
+      below: [
+        Wrap(
+          spacing: 32,
+          runSpacing: 8,
+          children: [
+            statPair('${p.wordsCollected}', 'Từ mới'),
+            statPair('${p.retellCount}', 'Lần kể lại'),
+            statPair(
+              '${p.unfinishedStories}',
+              'Truyện đang dở',
+              color: p.unfinishedStories > 0 ? tt.warnInk : null,
+            ),
+          ],
+        ),
+        if (p.readAloudGoodPercent != null)
+          Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Text('Đọc to tốt', style: textTheme.titleSmall),
+              const SizedBox(height: 6),
+              LearningMeter(
+                value: p.readAloudGoodPercent!,
+                trailing: '${p.readAloudGoodPercent!.round()}%',
+              ),
+            ],
+          ),
+        if (emotionChips.isEmpty)
+          const LearningNote('Bé chưa chọn cảm xúc nào.')
+        else
+          Wrap(spacing: 6, runSpacing: 6, children: emotionChips),
+      ],
     );
   }
 }

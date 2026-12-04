@@ -11,6 +11,7 @@ import 'package:ai_storytelling_mobile/features/learning/data/learning_repositor
 import 'package:ai_storytelling_mobile/features/learning/presentation/learning_screen.dart';
 import 'package:ai_storytelling_mobile/models/child_profile_dto.dart';
 import 'package:ai_storytelling_mobile/models/child_roadmap_dto.dart';
+import 'package:ai_storytelling_mobile/models/learning_insights_dto.dart';
 import 'package:ai_storytelling_mobile/models/parent_reading_feedback_dto.dart';
 import 'package:ai_storytelling_mobile/models/parent_story_summary_dto.dart';
 import 'package:ai_storytelling_mobile/models/story_wish_dto.dart';
@@ -232,6 +233,23 @@ class _FakeLearning implements LearningRepository {
 
   @override
   Future<String?> fetchStoryCover(int storyId) async => null;
+
+  @override
+  Future<ParentReadingOverviewDto> fetchReadingOverview(int childId) async =>
+      ParentReadingOverviewDto.fromJson(<String, dynamic>{});
+
+  @override
+  Future<ChildSkillProfileDto> fetchSkills(int childId) async =>
+      ChildSkillProfileDto.fromJson(<String, dynamic>{});
+
+  @override
+  Future<List<ChildRoadmapEnrollmentDto>> fetchEnrollments(int childId) async =>
+      const [];
+
+  @override
+  Future<ChildRoadmapRecommendationsDto> fetchRecommendations(
+    int childId,
+  ) async => ChildRoadmapRecommendationsDto.fromJson(<String, dynamic>{});
 }
 
 /// Truyện 7 có 3 lần đọc (lần 3 đầy đủ dữ liệu, lần 2 dừng giữa chừng), truyện 8 có 1.
@@ -415,15 +433,29 @@ Future<void> _tapRun(WidgetTester tester, String ordinal) async {
 }
 
 /// Dòng một lần đọc trong chi tiết truyện (không lẫn với tiêu đề "Lần gần nhất · Lần N").
-Finder _run(String ordinal) => find.textContaining(RegExp('^${RegExp.escape(ordinal)}'));
+Finder _run(String ordinal) =>
+    find.textContaining(RegExp('^${RegExp.escape(ordinal)}'));
+
+/// Cuộn tới nút mở bảng các lần đọc (ví dụ "3 lần đọc") rồi bấm.
+Future<void> _tapStoryRuns(WidgetTester tester, String runs) async {
+  final button = find.text(runs);
+  await tester.scrollUntilVisible(
+    button,
+    200,
+    scrollable: find.byType(Scrollable).last,
+  );
+  await tester.ensureVisible(button);
+  await tester.pumpAndSettle();
+  await tester.tap(button);
+  await tester.pumpAndSettle();
+}
 
 Future<void> _openSession(
   WidgetTester tester,
   String runs,
   String ordinal,
 ) async {
-  await tester.tap(find.text(runs));
-  await tester.pumpAndSettle();
+  await _tapStoryRuns(tester, runs);
   await _tapRun(tester, ordinal);
 }
 
@@ -553,8 +585,7 @@ void main() {
       await _openTab(tester, 'Kết quả đọc');
 
       expect(find.text('3 lần đọc'), findsOneWidget);
-      await tester.tap(find.text('3 lần đọc'));
-      await tester.pumpAndSettle();
+      await _tapStoryRuns(tester, '3 lần đọc');
       expect(home.calls, contains('feedback:1:story:7'));
       for (final n in [3, 2, 1]) {
         expect(_run('Lần $n ·'), findsOneWidget);
@@ -571,8 +602,7 @@ void main() {
       await _openTab(tester, 'Kết quả đọc');
 
       for (var round = 0; round < 2; round++) {
-        await tester.tap(find.text('3 lần đọc'));
-        await tester.pumpAndSettle();
+        await _tapStoryRuns(tester, '3 lần đọc');
         expect(_run('Lần 3 ·'), findsOneWidget);
         expect(_run('Lần 2 ·'), findsOneWidget);
         expect(_run('Lần 1 ·'), findsOneWidget);
@@ -593,132 +623,152 @@ void main() {
     },
   );
 
-  testWidgets('Chi tiết truyện: vòng lần gần nhất, vòng câu đố tốt nhất, dòng số liệu từng lần', (
-    tester,
-  ) async {
-    ParentListeningFeedbackDto done(int id) => ParentListeningFeedbackDto(
-      interactionId: id,
-      type: 'Checkpoint',
-      graded: true,
-      choices: const [ParentListeningChoiceDto(isMatch: true)],
-    );
-    final home = _FakeHome()
-      ..items = [
-        ParentReadingFeedbackItemDto(
-          sessionId: 2,
-          storyId: 7,
-          title: 'Sóc Bông',
-          completedAt: DateTime.utc(2026, 11, 14),
-          status: 'Completed',
-          pagesCompleted: 8,
-          totalPages: 8,
-          readOrdinal: 2,
-          readCount: 2,
-          quizTotalQuestions: 5,
-          quizRunCount: 3,
-          quizBestPercent: 90,
-          listeningInteractions: [done(1), done(2)],
-          skippedListeningInteractions: const [
-            ParentSkippedListeningDto(interactionId: 3, type: 'Checkpoint', graded: true),
-            ParentSkippedListeningDto(interactionId: 4, type: 'RolePlay', graded: true),
-          ],
+  testWidgets(
+    'Chi tiết truyện: vòng lần gần nhất, vòng câu đố tốt nhất, dòng số liệu từng lần',
+    (tester) async {
+      ParentListeningFeedbackDto done(int id) => ParentListeningFeedbackDto(
+        interactionId: id,
+        type: 'Checkpoint',
+        graded: true,
+        choices: const [ParentListeningChoiceDto(isMatch: true)],
+      );
+      final home = _FakeHome()
+        ..items = [
+          ParentReadingFeedbackItemDto(
+            sessionId: 2,
+            storyId: 7,
+            title: 'Sóc Bông',
+            completedAt: DateTime.utc(2026, 11, 14),
+            status: 'Completed',
+            pagesCompleted: 8,
+            totalPages: 8,
+            readOrdinal: 2,
+            readCount: 2,
+            quizTotalQuestions: 5,
+            quizRunCount: 3,
+            quizBestPercent: 90,
+            listeningInteractions: [done(1), done(2)],
+            skippedListeningInteractions: const [
+              ParentSkippedListeningDto(
+                interactionId: 3,
+                type: 'Checkpoint',
+                graded: true,
+              ),
+              ParentSkippedListeningDto(
+                interactionId: 4,
+                type: 'RolePlay',
+                graded: true,
+              ),
+            ],
+          ),
+          ParentReadingFeedbackItemDto(
+            sessionId: 1,
+            storyId: 7,
+            title: 'Sóc Bông',
+            startedAt: '2026-11-10T01:00:00Z',
+            status: 'Abandoned',
+            pagesCompleted: 3,
+            totalPages: 8,
+            readOrdinal: 1,
+            readCount: 2,
+            quizTotalQuestions: 5,
+            quizRunCount: 3,
+            quizBestPercent: 90,
+          ),
+        ];
+      await _pump(tester, home: home, size: const Size(412, 1600));
+      await _openTab(tester, 'Kết quả đọc');
+      await tester.tap(find.text('2 lần đọc'));
+      await tester.pumpAndSettle();
+
+      expect(find.textContaining('Lần tốt nhất · Lần 2'), findsOneWidget);
+      expect(find.text('Tốt nhất'), findsOneWidget); // chip ở dòng lần tốt nhất
+      // Vòng của lần tốt nhất (cũng là lần mới nhất ở đây): Đọc 100%, Tương tác 50% (2 đúng ngay + 2 chưa làm), Câu đố tốt nhất 90%.
+      expect(find.text('100%'), findsOneWidget);
+      expect(find.text('50%'), findsOneWidget);
+      expect(find.text('2/4 câu'), findsNWidgets(2));
+      expect(find.text('Câu đố'), findsOneWidget);
+      expect(find.text('90%'), findsOneWidget);
+      expect(find.text('Tốt nhất · 3 lần làm'), findsOneWidget);
+      // Hai dòng lần đọc có số liệu; lần dừng giữa chừng có chip.
+      expect(find.text('Đọc 100% · Tương tác 50%'), findsOneWidget);
+      expect(find.text('Đọc 38%'), findsOneWidget);
+      expect(find.text('Dừng ở 3/8 trang'), findsOneWidget);
+
+      await _tapRun(tester, 'Lần 1 ·');
+      expect(find.text('Sóc Bông · Lần 1'), findsOneWidget);
+    },
+  );
+
+  testWidgets(
+    'Chi tiết truyện: vòng theo lần đọc tốt nhất, không phải lần mới nhất',
+    (tester) async {
+      ParentReadingFeedbackItemDto run(int id, int pages, int ordinal) =>
+          ParentReadingFeedbackItemDto(
+            sessionId: id,
+            storyId: 7,
+            title: 'Sóc Bông',
+            completedAt: DateTime.utc(2026, 11, id),
+            status: 'Completed',
+            pagesCompleted: pages,
+            totalPages: 8,
+            readOrdinal: ordinal,
+            readCount: 2,
+          );
+      final home = _FakeHome()..items = [run(14, 3, 2), run(10, 8, 1)];
+      await _pump(tester, home: home, size: const Size(412, 1600));
+      await _openTab(tester, 'Kết quả đọc');
+      await tester.tap(find.text('2 lần đọc'));
+      await tester.pumpAndSettle();
+
+      expect(find.textContaining('Lần tốt nhất · Lần 1'), findsOneWidget);
+      expect(
+        find.text('100%'),
+        findsNWidgets(2),
+      ); // Đọc 100% và Hoàn thành 100%
+      expect(find.text('8/8 trang'), findsOneWidget);
+      // Chip "Tốt nhất" chỉ ở dòng Lần 1; chip "Lần gần nhất" vẫn ở đầu bảng.
+      expect(
+        find.descendant(
+          of: find.ancestor(
+            of: _run('Lần 1 ·'),
+            matching: find.byType(InkWell),
+          ),
+          matching: find.text('Tốt nhất'),
         ),
-        ParentReadingFeedbackItemDto(
-          sessionId: 1,
-          storyId: 7,
-          title: 'Sóc Bông',
-          startedAt: '2026-11-10T01:00:00Z',
-          status: 'Abandoned',
-          pagesCompleted: 3,
-          totalPages: 8,
-          readOrdinal: 1,
-          readCount: 2,
-          quizTotalQuestions: 5,
-          quizRunCount: 3,
-          quizBestPercent: 90,
-        ),
-      ];
-    await _pump(tester, home: home, size: const Size(412, 1600));
-    await _openTab(tester, 'Kết quả đọc');
-    await tester.tap(find.text('2 lần đọc'));
-    await tester.pumpAndSettle();
+        findsOneWidget,
+      );
+      expect(find.text('Tốt nhất'), findsOneWidget);
+      // Chip đầu bảng + dòng trên ô truyện nằm dưới bảng.
+      expect(find.textContaining('Lần gần nhất'), findsNWidgets(2));
+    },
+  );
 
-    expect(find.textContaining('Lần tốt nhất · Lần 2'), findsOneWidget);
-    expect(find.text('Tốt nhất'), findsOneWidget); // chip ở dòng lần tốt nhất
-    // Vòng của lần tốt nhất (cũng là lần mới nhất ở đây): Đọc 100%, Tương tác 50% (2 đúng ngay + 2 chưa làm), Câu đố tốt nhất 90%.
-    expect(find.text('100%'), findsOneWidget);
-    expect(find.text('50%'), findsOneWidget);
-    expect(find.text('2/4 câu'), findsNWidgets(2));
-    expect(find.text('Câu đố'), findsOneWidget);
-    expect(find.text('90%'), findsOneWidget);
-    expect(find.text('Tốt nhất · 3 lần làm'), findsOneWidget);
-    // Hai dòng lần đọc có số liệu; lần dừng giữa chừng có chip.
-    expect(find.text('Đọc 100% · Tương tác 50%'), findsOneWidget);
-    expect(find.text('Đọc 38%'), findsOneWidget);
-    expect(find.text('Dừng ở 3/8 trang'), findsOneWidget);
+  testWidgets(
+    'Chi tiết truyện: mọi lần 0% thì không có "tốt nhất", dùng lần gần nhất',
+    (tester) async {
+      ParentReadingFeedbackItemDto run(int id, int ordinal) =>
+          ParentReadingFeedbackItemDto(
+            sessionId: id,
+            storyId: 7,
+            title: 'Sóc Bông',
+            completedAt: DateTime.utc(2026, 11, id),
+            status: 'Completed',
+            totalPages: 8,
+            readOrdinal: ordinal,
+            readCount: 2,
+          );
+      final home = _FakeHome()..items = [run(14, 2), run(10, 1)];
+      await _pump(tester, home: home, size: const Size(412, 1600));
+      await _openTab(tester, 'Kết quả đọc');
+      await tester.tap(find.text('2 lần đọc'));
+      await tester.pumpAndSettle();
 
-    await _tapRun(tester, 'Lần 1 ·');
-    expect(find.text('Sóc Bông · Lần 1'), findsOneWidget);
-  });
-
-  testWidgets('Chi tiết truyện: vòng theo lần đọc tốt nhất, không phải lần mới nhất', (
-    tester,
-  ) async {
-    ParentReadingFeedbackItemDto run(int id, int pages, int ordinal) =>
-        ParentReadingFeedbackItemDto(
-          sessionId: id,
-          storyId: 7,
-          title: 'Sóc Bông',
-          completedAt: DateTime.utc(2026, 11, id),
-          status: 'Completed',
-          pagesCompleted: pages,
-          totalPages: 8,
-          readOrdinal: ordinal,
-          readCount: 2,
-        );
-    final home = _FakeHome()..items = [run(14, 3, 2), run(10, 8, 1)];
-    await _pump(tester, home: home, size: const Size(412, 1600));
-    await _openTab(tester, 'Kết quả đọc');
-    await tester.tap(find.text('2 lần đọc'));
-    await tester.pumpAndSettle();
-
-    expect(find.textContaining('Lần tốt nhất · Lần 1'), findsOneWidget);
-    expect(find.text('100%'), findsNWidgets(2)); // Đọc 100% và Hoàn thành 100%
-    expect(find.text('8/8 trang'), findsOneWidget);
-    // Chip "Tốt nhất" chỉ ở dòng Lần 1; chip "Lần gần nhất" vẫn ở đầu bảng.
-    expect(
-      find.descendant(of: find.ancestor(of: _run('Lần 1 ·'), matching: find.byType(InkWell)), matching: find.text('Tốt nhất')),
-      findsOneWidget,
-    );
-    expect(find.text('Tốt nhất'), findsOneWidget);
-    // Chip đầu bảng + dòng trên ô truyện nằm dưới bảng.
-    expect(find.textContaining('Lần gần nhất'), findsNWidgets(2));
-  });
-
-  testWidgets('Chi tiết truyện: mọi lần 0% thì không có "tốt nhất", dùng lần gần nhất', (
-    tester,
-  ) async {
-    ParentReadingFeedbackItemDto run(int id, int ordinal) =>
-        ParentReadingFeedbackItemDto(
-          sessionId: id,
-          storyId: 7,
-          title: 'Sóc Bông',
-          completedAt: DateTime.utc(2026, 11, id),
-          status: 'Completed',
-          totalPages: 8,
-          readOrdinal: ordinal,
-          readCount: 2,
-        );
-    final home = _FakeHome()..items = [run(14, 2), run(10, 1)];
-    await _pump(tester, home: home, size: const Size(412, 1600));
-    await _openTab(tester, 'Kết quả đọc');
-    await tester.tap(find.text('2 lần đọc'));
-    await tester.pumpAndSettle();
-
-    expect(find.textContaining('Lần gần nhất · Lần 2'), findsOneWidget);
-    expect(find.textContaining('Lần tốt nhất'), findsNothing);
-    expect(find.text('Tốt nhất'), findsNothing);
-  });
+      expect(find.textContaining('Lần gần nhất · Lần 2'), findsOneWidget);
+      expect(find.textContaining('Lần tốt nhất'), findsNothing);
+      expect(find.text('Tốt nhất'), findsNothing);
+    },
+  );
 
   testWidgets('Chi tiết lần đọc đầy đủ các mục theo dữ liệu', (tester) async {
     final home = _FakeHome()..items = _richItems();
@@ -734,12 +784,13 @@ void main() {
       'Tóm tắt',
       'Cảm nhận',
       'Câu đố của truyện',
-      'Từ mới',
       'Bé trả lời',
       'Kể lại',
     ]) {
       expect(find.text(t), findsOneWidget, reason: t);
     }
+    // Nhãn "Từ mới" có cả ở thẻ tổng quan đọc phía sau và mục trong chi tiết lần đọc.
+    expect(find.text('Từ mới'), findsNWidgets(2));
     // Tiêu đề mục + tiêu đề vòng phần trăm, và vòng của bảng truyện nằm dưới.
     expect(find.text('Đọc to'), findsNWidgets(3));
     expect(find.text('83%'), findsNWidgets(2));
@@ -868,8 +919,7 @@ void main() {
       }
       await _openTab(tester, 'Kết quả đọc');
       expect(tester.takeException(), isNull, reason: 'lưới');
-      await tester.tap(find.text('3 lần đọc'));
-      await tester.pumpAndSettle();
+      await _tapStoryRuns(tester, '3 lần đọc');
       expect(tester.takeException(), isNull, reason: 'bảng lần đọc');
       await _tapRun(tester, 'Lần 3 ·');
       expect(find.text('Sóc Bông · Lần 3'), findsOneWidget);

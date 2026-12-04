@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../models/child_roadmap_dto.dart';
+import '../../../models/learning_insights_dto.dart';
 import '../../../models/parent_reading_feedback_dto.dart';
 import '../../../models/parent_story_summary_dto.dart';
 import '../../../models/story_wish_dto.dart';
@@ -124,6 +125,30 @@ final learningWishesProvider = FutureProvider.autoDispose
     .family<List<ParentWish>, int>(
       (ref, childId) =>
           ref.watch(learningRepositoryProvider).fetchWishes(childId),
+    );
+
+final readingOverviewProvider = FutureProvider.autoDispose
+    .family<ParentReadingOverviewDto, int>(
+      (ref, childId) =>
+          ref.watch(learningRepositoryProvider).fetchReadingOverview(childId),
+    );
+
+final childSkillsProvider = FutureProvider.autoDispose
+    .family<ChildSkillProfileDto, int>(
+      (ref, childId) =>
+          ref.watch(learningRepositoryProvider).fetchSkills(childId),
+    );
+
+final roadmapEnrollmentsProvider = FutureProvider.autoDispose
+    .family<List<ChildRoadmapEnrollmentDto>, int>(
+      (ref, childId) =>
+          ref.watch(learningRepositoryProvider).fetchEnrollments(childId),
+    );
+
+final roadmapRecommendationsProvider = FutureProvider.autoDispose
+    .family<ChildRoadmapRecommendationsDto, int>(
+      (ref, childId) =>
+          ref.watch(learningRepositoryProvider).fetchRecommendations(childId),
     );
 
 /// Ảnh bìa truyện; lỗi thì trả null để hiện bìa mặc định.

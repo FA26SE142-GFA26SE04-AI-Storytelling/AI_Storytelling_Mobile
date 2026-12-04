@@ -54,7 +54,7 @@ class LearningOverviewTab extends ConsumerWidget {
     }
 
     final tiles = [
-      _Tile(
+      LearningStatTile(
         icon: Icons.route_rounded,
         label: 'Lộ trình',
         value: value(
@@ -63,19 +63,19 @@ class LearningOverviewTab extends ConsumerWidget {
         ),
         onTap: () => onTab(1),
       ),
-      _Tile(
+      LearningStatTile(
         icon: Icons.menu_book_rounded,
         label: 'Đã đọc xong',
         value: value(feedback, (p) => '${p.totalCount}'),
         onTap: () => onTab(2),
       ),
-      _Tile(
+      LearningStatTile(
         icon: Icons.mic_rounded,
         label: 'Bé kể lại',
         value: value(summaries, (p) => '${p.totalCount}'),
         onTap: () => onTab(2),
       ),
-      _Tile(
+      LearningStatTile(
         icon: Icons.auto_awesome_rounded,
         label: 'Điều ước chờ',
         value: value(wishes, (_) => '$pending'),
@@ -215,38 +215,7 @@ class LearningOverviewTab extends ConsumerWidget {
     return LearningTabList(
       onRefresh: refresh,
       children: [
-        Container(
-          padding: const EdgeInsets.all(14),
-          decoration: BoxDecoration(
-            color: tt.surface2.withValues(alpha: .75),
-            borderRadius: BorderRadius.circular(22),
-            boxShadow: [
-              BoxShadow(
-                color: tt.shadow.withValues(alpha: .10),
-                blurRadius: 2,
-                offset: const Offset(0, 1),
-              ),
-              BoxShadow(
-                color: tt.shadow.withValues(alpha: .35),
-                blurRadius: 24,
-                offset: const Offset(0, 10),
-                spreadRadius: -16,
-              ),
-            ],
-          ),
-          child: LayoutBuilder(
-            builder: (context, c) {
-              const gap = 8.0;
-              final cols = c.maxWidth >= 560 ? 4 : 2;
-              final w = (c.maxWidth - gap * (cols - 1)) / cols;
-              return Wrap(
-                spacing: gap,
-                runSpacing: gap,
-                children: [for (final t in tiles) SizedBox(width: w, child: t)],
-              );
-            },
-          ),
-        ),
+        LearningSummaryStrip(tiles: tiles),
         LearningSection(
           title: 'Đang đọc',
           icon: Icons.menu_book_rounded,
@@ -273,57 +242,6 @@ class LearningOverviewTab extends ConsumerWidget {
           child: recentBody,
         ),
       ],
-    );
-  }
-}
-
-/// Ô số liệu bấm được; [alert] tô vàng khi có việc cần bố mẹ xem.
-class _Tile extends StatelessWidget {
-  const _Tile({
-    required this.icon,
-    required this.label,
-    required this.value,
-    required this.onTap,
-    this.alert = false,
-  });
-
-  final IconData icon;
-  final String label;
-  final String value;
-  final VoidCallback onTap;
-  final bool alert;
-
-  @override
-  Widget build(BuildContext context) {
-    final tt = context.tt;
-    final textTheme = Theme.of(context).textTheme;
-    final radius = BorderRadius.circular(14);
-    return Material(
-      color: alert
-          ? Color.alphaBlend(tt.gold.withValues(alpha: .26), tt.surface)
-          : Colors.transparent,
-      borderRadius: radius,
-      child: InkWell(
-        borderRadius: radius,
-        onTap: onTap,
-        child: Padding(
-          padding: const EdgeInsets.all(8),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Icon(icon, color: tt.goldDeep),
-              const SizedBox(height: 6),
-              Text(value, maxLines: 1, style: textTheme.headlineMedium),
-              Text(
-                label,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: textTheme.titleSmall?.copyWith(color: tt.muted),
-              ),
-            ],
-          ),
-        ),
-      ),
     );
   }
 }

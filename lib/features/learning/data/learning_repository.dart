@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/network/api_exception.dart';
 import '../../../core/network/dio_client.dart';
+import '../../../models/learning_insights_dto.dart';
 import '../../../models/parent_reading_feedback_dto.dart';
 import '../../../models/parent_story_summary_dto.dart';
 import '../../../models/story_wish_dto.dart';
@@ -29,6 +30,18 @@ abstract class LearningRepository {
 
   /// GET /Story/{id}: chỉ lấy ảnh bìa cho các bước lộ trình.
   Future<String?> fetchStoryCover(int storyId);
+
+  /// GET /ParentReadingFeedback/{childId}/overview: tổng quan đọc của bé.
+  Future<ParentReadingOverviewDto> fetchReadingOverview(int childId);
+
+  /// GET /ChildRoadmap/{childId}/skills: hồ sơ kỹ năng của bé.
+  Future<ChildSkillProfileDto> fetchSkills(int childId);
+
+  /// GET /ChildRoadmap/{childId}/enrollments: các lộ trình bé đang tham gia.
+  Future<List<ChildRoadmapEnrollmentDto>> fetchEnrollments(int childId);
+
+  /// GET /ChildRoadmap/{childId}/recommendations: gợi ý lộ trình cho bé.
+  Future<ChildRoadmapRecommendationsDto> fetchRecommendations(int childId);
 }
 
 class ApiLearningRepository implements LearningRepository {
@@ -103,6 +116,59 @@ class ApiLearningRepository implements LearningRepository {
     final data = _unwrap(await dio.get<dynamic>('/Story/$storyId'));
     return (data as Map<String, dynamic>?)?['coverImageUrl'] as String?;
   });
+
+  @override
+  Future<ParentReadingOverviewDto> fetchReadingOverview(int childId) =>
+      runApi(() async {
+        final response = await dio.get<dynamic>(
+          '/ParentReadingFeedback/$childId/overview',
+        );
+        final data = _unwrap(response);
+        if (data == null) {
+          return ParentReadingOverviewDto.fromJson(<String, dynamic>{});
+        }
+        return ParentReadingOverviewDto.fromJson(data as Map<String, dynamic>);
+      });
+
+  @override
+  Future<ChildSkillProfileDto> fetchSkills(int childId) => runApi(() async {
+    final response = await dio.get<dynamic>('/ChildRoadmap/$childId/skills');
+    final data = _unwrap(response);
+    if (data == null) {
+      return ChildSkillProfileDto.fromJson(<String, dynamic>{});
+    }
+    return ChildSkillProfileDto.fromJson(data as Map<String, dynamic>);
+  });
+
+  @override
+  Future<List<ChildRoadmapEnrollmentDto>> fetchEnrollments(int childId) =>
+      runApi(() async {
+        final response = await dio.get<dynamic>(
+          '/ChildRoadmap/$childId/enrollments',
+        );
+        final data = _unwrap(response) as List<dynamic>? ?? const [];
+        return data
+            .map(
+              (e) =>
+                  ChildRoadmapEnrollmentDto.fromJson(e as Map<String, dynamic>),
+            )
+            .toList();
+      });
+
+  @override
+  Future<ChildRoadmapRecommendationsDto> fetchRecommendations(int childId) =>
+      runApi(() async {
+        final response = await dio.get<dynamic>(
+          '/ChildRoadmap/$childId/recommendations',
+        );
+        final data = _unwrap(response);
+        if (data == null) {
+          return ChildRoadmapRecommendationsDto.fromJson(<String, dynamic>{});
+        }
+        return ChildRoadmapRecommendationsDto.fromJson(
+          data as Map<String, dynamic>,
+        );
+      });
 }
 
 final learningRepositoryProvider = Provider<LearningRepository>(

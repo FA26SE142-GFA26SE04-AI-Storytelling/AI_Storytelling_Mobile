@@ -33,6 +33,18 @@ String learningShortDate(Object? d) {
   return '${two(l.day)}/${two(l.month)}';
 }
 
+/// Thời lượng đọc thân thiện từ số giây.
+String learningDuration(int sec) {
+  if (sec < 60) return 'dưới 1 phút';
+  if (sec < 3600) {
+    final n = sec ~/ 60;
+    return '${n < 1 ? 1 : n} phút';
+  }
+  final h = sec ~/ 3600;
+  final m = (sec % 3600) ~/ 60;
+  return m == 0 ? '$h giờ' : '$h giờ $m phút';
+}
+
 const emotionFace = {
   'Happy': '😄',
   'Funny': '😂',
@@ -48,6 +60,23 @@ const feelingFace = {
   'Like': '🙂',
   'Neutral': '😐',
   'Dislike': '🙁',
+};
+
+const emotionLabel = {
+  'Happy': 'Vui',
+  'Funny': 'Buồn cười',
+  'Surprised': 'Ngạc nhiên',
+  'Excited': 'Hồi hộp',
+  'Touched': 'Cảm động',
+  'Sad': 'Buồn',
+  'Scared': 'Hơi sợ',
+};
+
+const feelingLabel = {
+  'VeryLike': 'Rất thích',
+  'Like': 'Thích',
+  'Neutral': 'Bình thường',
+  'Dislike': 'Không thích',
 };
 
 /// Chip nhỏ có màu; [fill] tô đậm (chip vàng).
@@ -263,9 +292,8 @@ class LearningMeter extends StatelessWidget {
           const SizedBox(width: 10),
           Text(
             trailing!,
-            style: Theme.of(context).textTheme.labelMedium?.copyWith(
-              fontWeight: FontWeight.w700,
-            ),
+            style: Theme.of(context).textTheme.labelMedium
+                ?.copyWith(fontWeight: FontWeight.w700),
           ),
         ],
       ],
@@ -290,7 +318,8 @@ class LearningNote extends StatelessWidget {
       ),
       child: Text(
         text,
-        style: Theme.of(context).textTheme.bodyMedium?.copyWith(color: tt.muted),
+        style: Theme.of(context).textTheme.bodyMedium
+            ?.copyWith(color: tt.muted),
       ),
     );
   }
@@ -591,6 +620,126 @@ class _LoadMoreTileState extends State<LoadMoreTile> {
           : const SizedBox.square(
               dimension: 28,
               child: CircularProgressIndicator(strokeWidth: 3),
+            ),
+    );
+  }
+}
+
+/// Ô số liệu trong dải tóm tắt; [alert] tô vàng khi có việc cần bố mẹ xem.
+class LearningStatTile extends StatelessWidget {
+  const LearningStatTile({
+    super.key,
+    required this.icon,
+    required this.label,
+    required this.value,
+    this.onTap,
+    this.alert = false,
+    this.footer,
+  });
+
+  final IconData icon;
+  final String label;
+  final String value;
+  final VoidCallback? onTap;
+  final bool alert;
+  final Widget? footer;
+
+  @override
+  Widget build(BuildContext context) {
+    final tt = context.tt;
+    final textTheme = Theme.of(context).textTheme;
+    final radius = BorderRadius.circular(14);
+    final content = Padding(
+      padding: const EdgeInsets.all(8),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Icon(icon, color: tt.goldDeep),
+          const SizedBox(height: 6),
+          Text(value, maxLines: 1, style: textTheme.headlineMedium),
+          Text(
+            label,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: textTheme.titleSmall?.copyWith(color: tt.muted),
+          ),
+          ?footer,
+        ],
+      ),
+    );
+    return Material(
+      color: alert
+          ? Color.alphaBlend(tt.gold.withValues(alpha: .26), tt.surface)
+          : Colors.transparent,
+      borderRadius: radius,
+      child: onTap != null
+          ? InkWell(borderRadius: radius, onTap: onTap, child: content)
+          : content,
+    );
+  }
+}
+
+/// Dải tóm tắt số liệu: lưới ô 2 hoặc 4 cột, có thể kèm nội dung bên dưới.
+class LearningSummaryStrip extends StatelessWidget {
+  const LearningSummaryStrip({
+    super.key,
+    required this.tiles,
+    this.below = const [],
+  });
+
+  final List<Widget> tiles;
+  final List<Widget> below;
+
+  @override
+  Widget build(BuildContext context) {
+    final tt = context.tt;
+    final grid = LayoutBuilder(
+      builder: (context, c) {
+        const gap = 8.0;
+        final cols = c.maxWidth >= 560 ? 4 : 2;
+        final w = (c.maxWidth - gap * (cols - 1)) / cols;
+        return Wrap(
+          spacing: gap,
+          runSpacing: gap,
+          children: [for (final t in tiles) SizedBox(width: w, child: t)],
+        );
+      },
+    );
+    return Container(
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(
+        color: tt.surface2.withValues(alpha: .75),
+        borderRadius: BorderRadius.circular(22),
+        boxShadow: [
+          BoxShadow(
+            color: tt.shadow.withValues(alpha: .10),
+            blurRadius: 2,
+            offset: const Offset(0, 1),
+          ),
+          BoxShadow(
+            color: tt.shadow.withValues(alpha: .35),
+            blurRadius: 24,
+            offset: const Offset(0, 10),
+            spreadRadius: -16,
+          ),
+        ],
+      ),
+      child: below.isEmpty
+          ? grid
+          : Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                grid,
+                Divider(
+                  height: 24,
+                  thickness: 1,
+                  color: tt.line.withValues(alpha: 0.7),
+                ),
+                for (var i = 0; i < below.length; i++) ...[
+                  if (i > 0) const SizedBox(height: 12),
+                  below[i],
+                ],
+              ],
             ),
     );
   }
