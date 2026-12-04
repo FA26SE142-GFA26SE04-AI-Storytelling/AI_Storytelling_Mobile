@@ -69,7 +69,7 @@ class _KidMagnetState extends State<KidMagnet> {
   }
 }
 
-/// Nhấp nhô lên xuống [amplitude] px theo chu kỳ [period] (kls-bob / kl-drift web).
+/// Nhún một nhịp [amplitude] px khi sảnh hiện rồi đứng yên (kls-bob web): đích bấm không chạy mãi.
 /// [phase] 0..1 để các nút không nhún đồng loạt. Tắt khi giảm chuyển động.
 class KidBob extends StatefulWidget {
   const KidBob({
@@ -100,8 +100,8 @@ class _KidBobState extends State<KidBob> with SingleTickerProviderStateMixin {
     super.didChangeDependencies();
     if (MediaQuery.disableAnimationsOf(context)) {
       _c.stop();
-    } else if (!_c.isAnimating) {
-      _c.repeat();
+    } else if (!_c.isAnimating && !_c.isCompleted) {
+      _c.forward();
     }
   }
 

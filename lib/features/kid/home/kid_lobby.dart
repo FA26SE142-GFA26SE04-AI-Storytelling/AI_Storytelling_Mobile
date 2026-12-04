@@ -160,7 +160,8 @@ class _KidLobbyState extends State<KidLobby> {
     );
     if (!reduce) {
       go = go
-          .animate(onPlay: (c) => c.repeat(reverse: true))
+          // Mời bấm 3 nhịp rồi đứng yên (kls-invite web).
+          .animate(onPlay: (c) => c.repeat(reverse: true, count: 6))
           .scaleXY(
             begin: 1,
             end: 1.04,

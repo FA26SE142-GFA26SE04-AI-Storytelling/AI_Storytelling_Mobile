@@ -165,9 +165,9 @@ class _Badge extends StatelessWidget {
       padding: const EdgeInsets.symmetric(horizontal: 6),
       alignment: Alignment.center,
       decoration: BoxDecoration(
-        color: tt.danger,
+        color: tt.gold,
         borderRadius: BorderRadius.circular(999),
-        border: Border.all(color: tt.panel, width: 2),
+        border: Border.all(color: tt.goldDeep, width: 2),
       ),
       child: Text(
         count > 99 ? '99+' : '$count',
@@ -176,7 +176,7 @@ class _Badge extends StatelessWidget {
           fontSize: 14,
           fontWeight: FontWeight.w800,
           height: 1.1,
-          color: tt.bg,
+          color: kKidInkOnBright,
         ),
       ),
     );
