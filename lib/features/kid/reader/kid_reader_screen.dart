@@ -443,15 +443,8 @@ class _KidReaderScreenState extends ConsumerState<KidReaderScreen>
     if (mounted) context.go('/kid');
   }
 
-  Future<void> _confirmComplete() async {
-    final confirmed = await showConfirmDialog(
-      context,
-      title: 'Em đọc xong truyện này rồi chứ?',
-      message: '',
-      confirmLabel: 'Đúng rồi',
-      cancelLabel: 'Chưa',
-    );
-    if (!confirmed) return;
+  /// Đọc xong không mất gì (đọc lại được) nên không hỏi lại.
+  Future<void> _complete() async {
     _cancelAloud();
     _audio.stop();
     await _notifier.complete();
@@ -871,7 +864,7 @@ class _KidReaderScreenState extends ConsumerState<KidReaderScreen>
                 icon: Icons.check_circle_rounded,
                 color: tt.primary,
                 expand: true,
-                onPressed: state.isCompleting ? null : _confirmComplete,
+                onPressed: state.isCompleting ? null : _complete,
               ),
             ),
             const SizedBox(height: 12),

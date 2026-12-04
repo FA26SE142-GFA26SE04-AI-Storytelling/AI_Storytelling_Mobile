@@ -8,6 +8,7 @@ import 'package:ai_storytelling_mobile/core/theme/kid_metrics.dart';
 import '../../../core/network/api_exception.dart';
 import '../../../core/theme/tt_colors.dart';
 import '../../../core/widgets/kid_panel.dart';
+import '../../../core/widgets/tt_frog.dart';
 import '../../../core/widgets/tt_network_image.dart';
 import '../../../core/widgets/tt_toast.dart';
 import '../../../models/child_reading_dto.dart';
@@ -57,11 +58,11 @@ class _KidAfterReadingScreenState extends ConsumerState<KidAfterReadingScreen> {
 
   /// Các trang được hiện (như Web): bố mẹ tắt cảm nhận / giọng nói / câu đố thì bỏ trang đó; trang thắc mắc luôn có.
   List<int> get _pages => [
-        if (_on(kKidFeatureReflection)) ...[0, 1, 2, 3],
-        if (_on(kKidFeatureVoice)) 4,
-        5,
-        if (_on(kKidFeatureQuiz) && _hasQuiz) 6,
-      ];
+    if (_on(kKidFeatureReflection)) ...[0, 1, 2, 3],
+    if (_on(kKidFeatureVoice)) 4,
+    5,
+    if (_on(kKidFeatureQuiz) && _hasQuiz) 6,
+  ];
 
   /// Trang đang hiện; trang đang đứng bị ẩn (vừa nhận danh sách tắt) thì về trang hiện đầu tiên.
   int get _current => _pages.contains(_pageIndex) ? _pageIndex : _pages.first;
@@ -533,9 +534,14 @@ class _KidAfterReadingScreenState extends ConsumerState<KidAfterReadingScreen> {
 
 // ── Đầu màn sau khi đọc ───────────────────────────────────────────────────────
 
-/// Bìa truyện + vòng % đã đọc (đọc xong = 100%, backend cũng tính % theo trang) + chip EXP đếm lên.
+/// Bìa truyện + ếch chúc mừng + vòng % đã đọc (đọc xong = 100%, backend cũng tính % theo trang) + chip EXP đếm lên
+/// (đọc lại không được EXP thì ẩn chip).
 class _AfterHeader extends StatelessWidget {
-  const _AfterHeader({required this.cover, required this.exp, required this.notes});
+  const _AfterHeader({
+    required this.cover,
+    required this.exp,
+    required this.notes,
+  });
 
   final String? cover;
   final int exp;
@@ -545,7 +551,11 @@ class _AfterHeader extends StatelessWidget {
   Widget build(BuildContext context) {
     final tt = context.tt;
     final reduce = MediaQuery.of(context).disableAnimations;
-    final style = TextStyle(fontFamily: 'Baloo2', fontWeight: FontWeight.w800, color: tt.warnInk);
+    final style = TextStyle(
+      fontFamily: 'Baloo2',
+      fontWeight: FontWeight.w800,
+      color: tt.warnInk,
+    );
     return Container(
       padding: const EdgeInsets.all(10),
       decoration: BoxDecoration(
@@ -562,79 +572,121 @@ class _AfterHeader extends StatelessWidget {
               borderRadius: BorderRadius.circular(12),
               border: Border.all(color: tt.goldDeep, width: 2),
             ),
-            child: TtNetworkImage(url: cover, radius: BorderRadius.circular(10)),
-          ),
-          const SizedBox(width: 12),
-          TweenAnimationBuilder<double>(
-            tween: Tween(begin: reduce ? 1 : 0, end: 1),
-            duration: reduce ? Duration.zero : 1200.ms,
-            curve: Curves.easeOutCubic,
-            builder: (context, v, _) => Semantics(
-              label: 'Đã đọc 100% truyện',
-              child: SizedBox(
-                width: 64,
-                height: 64,
-                child: Stack(
-                  alignment: Alignment.center,
-                  children: [
-                    SizedBox.expand(
-                      child: CircularProgressIndicator(
-                        value: v,
-                        strokeWidth: 7,
-                        strokeCap: StrokeCap.round,
-                        color: tt.goldDeep,
-                        backgroundColor: tt.gold.withValues(alpha: 0.3),
-                      ),
-                    ),
-                    ExcludeSemantics(
-                      child: Text('${(v * 100).round()}%', style: style.copyWith(fontSize: 17)),
-                    ),
-                  ],
-                ),
-              ),
+            child: TtNetworkImage(
+              url: cover,
+              radius: BorderRadius.circular(10),
             ),
           ),
           const SizedBox(width: 12),
+          // Giữa: ếch chúc mừng + ghi chú phần thưởng; vòng % + EXP dồn sang phải để bớt khoảng trắng (như web).
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               mainAxisSize: MainAxisSize.min,
               children: [
-                TweenAnimationBuilder<double>(
-                  // Đổi `exp` (làm câu đố được thêm EXP) thì đếm tiếp từ số đang hiện.
-                  tween: Tween(begin: reduce ? exp.toDouble() : 0, end: exp.toDouble()),
-                  duration: reduce ? Duration.zero : 1000.ms,
-                  curve: Curves.easeOutCubic,
-                  builder: (context, v, _) => Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 4),
-                    decoration: BoxDecoration(
-                      color: tt.gold,
-                      borderRadius: BorderRadius.circular(999),
-                      boxShadow: [BoxShadow(color: tt.goldDeep, offset: const Offset(0, 3))],
+                // Wrap: điện thoại rất nhỏ thì chữ xuống dưới ếch thay vì tràn.
+                Wrap(
+                  spacing: 6,
+                  crossAxisAlignment: WrapCrossAlignment.center,
+                  children: [
+                    const TtFrog(mood: TtFrogMood.happy, size: 44),
+                    Text(
+                      'Giỏi quá!',
+                      style: style.copyWith(fontSize: 20, color: tt.goldDeep),
                     ),
-                    child: Semantics(
-                      label: 'Em nhận được $exp EXP',
-                      child: ExcludeSemantics(
-                        child: Text('+${v.round()} EXP', style: style.copyWith(fontSize: 20)),
-                      ),
+                  ],
+                ),
+                if (notes.isNotEmpty)
+                  Text(
+                    notes.join(' · '),
+                    maxLines: 3,
+                    overflow: TextOverflow.ellipsis,
+                    style: style.copyWith(fontSize: 15),
+                  ),
+              ],
+            ),
+          ),
+          const SizedBox(width: 12),
+          // Cột phải: vòng % trên, EXP dưới (xếp dọc để vừa cả điện thoại rất nhỏ).
+          Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              TweenAnimationBuilder<double>(
+                tween: Tween(begin: reduce ? 1 : 0, end: 1),
+                duration: reduce ? Duration.zero : 1200.ms,
+                curve: Curves.easeOutCubic,
+                builder: (context, v, _) => Semantics(
+                  label: 'Đã đọc 100% truyện',
+                  child: SizedBox(
+                    width: 56,
+                    height: 56,
+                    child: Stack(
+                      alignment: Alignment.center,
+                      children: [
+                        SizedBox.expand(
+                          child: CircularProgressIndicator(
+                            value: v,
+                            strokeWidth: 7,
+                            strokeCap: StrokeCap.round,
+                            color: tt.goldDeep,
+                            backgroundColor: tt.gold.withValues(alpha: 0.3),
+                          ),
+                        ),
+                        ExcludeSemantics(
+                          child: Text(
+                            '${(v * 100).round()}%',
+                            style: style.copyWith(fontSize: 17),
+                          ),
+                        ),
+                      ],
                     ),
                   ),
-                ).animate(delay: 500.ms).scale(
+                ),
+              ),
+              if (exp > 0) ...[
+                const SizedBox(height: 6),
+                TweenAnimationBuilder<double>(
+                      // Đổi `exp` (làm câu đố được thêm EXP) thì đếm tiếp từ số đang hiện.
+                      tween: Tween(
+                        begin: reduce ? exp.toDouble() : 0,
+                        end: exp.toDouble(),
+                      ),
+                      duration: reduce ? Duration.zero : 1000.ms,
+                      curve: Curves.easeOutCubic,
+                      builder: (context, v, _) => Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 12,
+                          vertical: 4,
+                        ),
+                        decoration: BoxDecoration(
+                          color: tt.gold,
+                          borderRadius: BorderRadius.circular(999),
+                          boxShadow: [
+                            BoxShadow(
+                              color: tt.goldDeep,
+                              offset: const Offset(0, 3),
+                            ),
+                          ],
+                        ),
+                        child: Semantics(
+                          label: 'Em nhận được $exp EXP',
+                          child: ExcludeSemantics(
+                            child: Text(
+                              '+${v.round()} EXP',
+                              style: style.copyWith(fontSize: 18),
+                            ),
+                          ),
+                        ),
+                      ),
+                    )
+                    .animate(delay: 500.ms)
+                    .scale(
                       begin: const Offset(0.8, 0.8),
                       duration: 300.ms,
                       curve: Curves.easeOutBack,
                     ),
-                if (notes.isNotEmpty) ...[
-                  const SizedBox(height: 6),
-                  Text(
-                    notes.join(' · '),
-                    maxLines: 2,
-                    overflow: TextOverflow.ellipsis,
-                    style: style.copyWith(fontSize: 15),
-                  ),
-                ],
               ],
-            ),
+            ],
           ),
         ],
       ),
