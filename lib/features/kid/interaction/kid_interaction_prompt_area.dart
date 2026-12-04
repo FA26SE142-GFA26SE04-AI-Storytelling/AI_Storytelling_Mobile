@@ -64,8 +64,8 @@ class KidInteractionPromptArea extends StatelessWidget {
       );
     }
 
-    // Chừa mép trên cho tab "HỒ SƠ VỤ ÁN" / mái thủy đình và phần đầu ếch nhô lên khi nhún.
-    final top = switch (world) { KidWorld.detective => 28.0, KidWorld.stage => 18.0, _ => 14.0 };
+    // Chừa mép trên cho mái thủy đình và phần đầu ếch nhô lên khi nhún.
+    final top = world == KidWorld.stage ? 18.0 : 14.0;
     if (size.width < 600) {
       return Padding(
         padding: EdgeInsets.fromLTRB(12, top, 6, 6),

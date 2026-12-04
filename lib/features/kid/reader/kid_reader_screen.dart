@@ -799,6 +799,8 @@ class _KidReaderScreenState extends ConsumerState<KidReaderScreen>
         Expanded(
           child: PageView.builder(
             controller: _pageController,
+            // Dựng sẵn trang trước/sau để tranh tải trước, lật trang không phải chờ.
+            allowImplicitScrolling: true,
             itemCount: totalPages + (hasPractice ? 1 : 0),
             onPageChanged: (i) {
               if (i == totalPages

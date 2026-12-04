@@ -487,6 +487,10 @@ class _KidLibraryScreenState extends ConsumerState<KidLibraryScreen> {
       );
     }
 
+    // Truyện đã ở dải "Đọc dở" thì không hiện lại trong lưới thư viện.
+    final readingIds = state.isLocked ? const <int>{} : {for (final s in state.reading) s.storyId};
+    final shown = state.stories.where((s) => !readingIds.contains(s.storyId)).toList();
+
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 16),
       child: KidPanel(
@@ -530,9 +534,9 @@ class _KidLibraryScreenState extends ConsumerState<KidLibraryScreen> {
                         ),
                         delegate:
                             SliverChildBuilderDelegate((context, index) {
-                          final story = state.stories[index];
+                          final story = shown[index];
                           return _buildStoryCard(context, story);
-                        }, childCount: state.stories.length),
+                        }, childCount: shown.length),
                       ),
                     ),
                     if (state.isLoadingMore)

@@ -139,21 +139,6 @@ class _BackdropPainter extends CustomPainter {
     for (var y = inset + 56; y < size.height; y += 34) {
       canvas.drawLine(Offset(0, y), Offset(size.width, y), rule);
     }
-    // Thẻ tab "HỒ SƠ VỤ ÁN" ở mép trên trái.
-    final tp = TextPainter(
-      text: TextSpan(
-        text: 'HỒ SƠ VỤ ÁN',
-        style: KidStageText.card(tt).copyWith(fontSize: 11, fontWeight: FontWeight.w800, height: 1, color: TtColors.light.inkWarm),
-      ),
-      textDirection: TextDirection.ltr,
-    )..layout();
-    final tab = RRect.fromRectAndCorners(
-      Rect.fromLTWH(14, inset, tp.width + 20, 19),
-      bottomLeft: const Radius.circular(8), bottomRight: const Radius.circular(8),
-    );
-    canvas.drawRRect(tab, Paint()..color = tt.gold.withValues(alpha: 0.9));
-    canvas.drawRRect(tab, Paint()..style = PaintingStyle.stroke..strokeWidth = 1.5..color = tt.goldDeep.withValues(alpha: 0.8));
-    tp.paint(canvas, Offset(24, inset + (19 - tp.height) / 2));
   }
 
   void _stage(Canvas canvas, Size size) {
