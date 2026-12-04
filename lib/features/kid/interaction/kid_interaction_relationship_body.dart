@@ -7,6 +7,7 @@ import '../../../core/widgets/tt_network_image.dart';
 import '../../../models/child_interaction_dto.dart';
 import 'kid_stage.dart';
 import 'kid_stage_widgets.dart';
+import 'kid_world.dart';
 
 /// RelationshipMap (tuổi 9): mỗi đường nối có hướng A → B có một Ô NHÃN TO để thả thẻ quan hệ (kéo, hoặc chạm thẻ
 /// rồi chạm ô). Thẻ dùng lại được cho nhiều đường. Gửi placements; đường đúng khoá xanh + giải thích, đường chưa hợp
@@ -92,6 +93,7 @@ class _KidInteractionRelationshipBodyState extends State<KidInteractionRelations
                 tt,
                 ok ? KidCardTone.ok : hovering || (_selected != null && card == null) ? KidCardTone.selected
                     : retry ? KidCardTone.hint : KidCardTone.idle,
+                world: KidWorldScope.of(context),
               ),
               child: Row(children: [
                 Expanded(

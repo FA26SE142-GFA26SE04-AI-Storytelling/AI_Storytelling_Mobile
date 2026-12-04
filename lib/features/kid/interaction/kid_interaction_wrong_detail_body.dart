@@ -6,6 +6,7 @@ import '../../../core/widgets/kid_panel.dart';
 import '../../../models/child_interaction_dto.dart';
 import 'kid_stage.dart';
 import 'kid_stage_widgets.dart';
+import 'kid_world.dart';
 
 /// FindWrongDetail (tuổi 9): hệ thống kể lại cảnh (đọc to + hiện chữ) có một chi tiết bị đổi. Bé chạm câu nghi lạ,
 /// rồi chọn chi tiết đúng trong 3 lựa chọn; gửi sentenceIndex + optionId. Chưa đúng: gợi ý, chọn lại 1 lần;
@@ -71,7 +72,7 @@ class _KidInteractionWrongDetailBodyState extends State<KidInteractionWrongDetai
               child: AnimatedContainer(
                 duration: 200.ms,
                 padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-                decoration: kidCardDecoration(tt, _sentenceTone(s.index), radius: 16),
+                decoration: kidCardDecoration(tt, _sentenceTone(s.index), radius: 16, world: KidWorldScope.of(context)),
                 child: Text(s.text, style: KidStageText.card(tt).copyWith(
                   backgroundColor: _s.playingKey == 'text' ? tt.gold.withValues(alpha: 0.18) : null,
                 )),

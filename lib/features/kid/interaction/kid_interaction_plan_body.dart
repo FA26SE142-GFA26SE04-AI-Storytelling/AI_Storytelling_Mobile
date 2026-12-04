@@ -7,6 +7,7 @@ import '../../../models/child_interaction_dto.dart';
 import 'kid_slot_board.dart';
 import 'kid_stage.dart';
 import 'kid_stage_widgets.dart';
+import 'kid_world.dart';
 
 /// ProblemPlan (tuổi 10): thẻ "Vấn đề", hàng ô "Bước 1 → Bước 2 → …" (điện thoại xếp dọc) và khay thẻ; xếp liền từ
 /// Bước 1, số bước thuộc allowedPlanLengths thì bấm Xong. Chưa hợp lý: thẻ khó làm viền vàng đậm, ô từ chỗ lệch viền
@@ -71,7 +72,7 @@ class _KidInteractionPlanBodyState extends State<KidInteractionPlanBody> {
             borderRadius: BorderRadius.circular(16),
             border: Border.all(color: tt.goldDeep, width: 4),
           )
-        : kidCardDecoration(tt, tone, radius: 16);
+        : kidCardDecoration(tt, tone, radius: 16, world: KidWorldScope.of(context));
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
       decoration: deco,

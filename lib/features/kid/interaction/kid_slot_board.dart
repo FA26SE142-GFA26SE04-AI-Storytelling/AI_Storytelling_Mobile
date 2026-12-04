@@ -3,6 +3,7 @@ import 'package:flutter_animate/flutter_animate.dart';
 
 import '../../../core/theme/tt_colors.dart';
 import 'kid_stage_widgets.dart';
+import 'kid_world.dart';
 
 /// Trạng thái xếp thẻ vào ô (EventOrdering, SentenceBuilder): kéo thả, hoặc chạm thẻ để chọn rồi chạm ô;
 /// chạm lại thẻ đang chọn thì vào ô trống đầu tiên; chạm ô đã có thẻ (khi chưa chọn thẻ) thì trả thẻ về.
@@ -80,29 +81,58 @@ class KidSlotBoard extends StatelessWidget {
   Widget _slot(BuildContext context, int i) {
     final tt = context.tt;
     final id = state.slots[i];
+    // Câu cá: ô đánh số là cái xô (miệng rộng, đáy bo tròn, vành vàng đậm trên đầu).
+    final bucket = KidWorldScope.of(context) == KidWorld.pond;
     return KidDropSlot<int>(
       onAccept: enabled ? (v) { state.place(i, v); onChanged(); } : null,
       onTap: enabled && (id != null || state.selected != null) ? () { state.tapSlot(i); onChanged(); } : null,
       builder: (context, hovering) {
         final tone = slotTone?.call(i) ?? KidCardTone.idle;
+        final number = Container(
+          width: bucket && id != null ? 24 : 34, height: bucket && id != null ? 24 : 34,
+          alignment: Alignment.center,
+          decoration: BoxDecoration(color: tt.gold, shape: BoxShape.circle, border: Border.all(color: tt.goldDeep, width: 2)),
+          child: Text(
+            '${i + 1}',
+            style: KidStageText.card(tt).copyWith(fontSize: id == null ? 20 : 15, fontWeight: FontWeight.w800, height: 1, color: TtColors.light.inkWarm),
+          ),
+        );
+        final filled = id == null
+            ? null
+            : card(id, tone == KidCardTone.idle ? KidCardTone.selected : tone)
+                .animate().scale(begin: const Offset(0.85, 0.85), end: const Offset(1, 1), duration: 220.ms, curve: Curves.easeOutBack);
         return AnimatedContainer(
           duration: 200.ms,
           constraints: BoxConstraints(minHeight: slotMinHeight, minWidth: columns == null ? 96 : 0),
-          padding: const EdgeInsets.all(6),
+          padding: EdgeInsets.all(bucket ? 8 : 6),
           decoration: BoxDecoration(
             color: (hovering || state.selected != null && id == null ? tt.gold : tt.surface2).withValues(alpha: hovering ? 0.35 : 0.5),
-            borderRadius: BorderRadius.circular(20),
+            borderRadius: bucket
+                ? const BorderRadius.only(
+                    topLeft: Radius.circular(8), topRight: Radius.circular(8),
+                    bottomLeft: Radius.circular(28), bottomRight: Radius.circular(28),
+                  )
+                : BorderRadius.circular(20),
             border: Border.all(
               color: tone == KidCardTone.ok ? tt.okInk : hovering ? tt.goldDeep : tt.gold,
               width: 3,
             ),
           ),
-          child: id == null
-              ? Center(
-                  child: Text('${i + 1}', style: KidStageText.question(tt).copyWith(color: tt.goldDeep)),
-                )
-              : card(id, tone == KidCardTone.idle ? KidCardTone.selected : tone)
-                  .animate().scale(begin: const Offset(0.85, 0.85), end: const Offset(1, 1), duration: 220.ms, curve: Curves.easeOutBack),
+          child: bucket
+              ? Stack(alignment: Alignment.center, clipBehavior: Clip.none, children: [
+                  if (filled == null)
+                    number
+                  else ...[
+                    // Chừa lề trái cho số để không đè chữ của thẻ.
+                    Padding(padding: const EdgeInsets.only(left: 30), child: filled),
+                    Positioned(left: 0, top: 0, bottom: 0, child: Center(child: number)),
+                  ],
+                  Positioned(
+                    top: -11, left: -8, right: -8, height: 6,
+                    child: DecoratedBox(decoration: BoxDecoration(color: tt.goldDeep, borderRadius: BorderRadius.circular(3))),
+                  ),
+                ])
+              : filled ?? Center(child: Text('${i + 1}', style: KidStageText.question(tt).copyWith(color: tt.goldDeep))),
         );
       },
     );

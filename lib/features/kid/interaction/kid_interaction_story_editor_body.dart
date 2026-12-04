@@ -6,6 +6,7 @@ import '../../../core/widgets/kid_panel.dart';
 import '../../../models/child_interaction_dto.dart';
 import 'kid_stage.dart';
 import 'kid_stage_widgets.dart';
+import 'kid_world.dart';
 
 /// StoryEditor (tuổi 9): đoạn 5–6 câu; bé chạm để bỏ câu chưa cần, chạm lại để giữ; giữ [keepLimit] câu rồi gửi
 /// keptOptionIds. Đúng / hết lượt: đọc đoạn đã biên tập, chỉ câu quan trọng + lí do; thiếu ý chính thì sửa lại 1 lần.
@@ -54,7 +55,7 @@ class _KidInteractionStoryEditorBodyState extends State<KidInteractionStoryEdito
           child: AnimatedContainer(
             duration: 200.ms,
             padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-            decoration: kidCardDecoration(tt, tone, radius: 16),
+            decoration: kidCardDecoration(tt, tone, radius: 16, world: KidWorldScope.of(context)),
             child: Row(children: [
               Icon(
                 removed ? Icons.remove_circle_outline_rounded : Icons.check_circle_outline_rounded,

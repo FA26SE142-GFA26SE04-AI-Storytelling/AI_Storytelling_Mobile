@@ -7,6 +7,7 @@ import '../../../models/child_interaction_dto.dart';
 import 'kid_interaction_compare_body.dart' show KidSubjectBadge;
 import 'kid_stage.dart';
 import 'kid_stage_widgets.dart';
+import 'kid_world.dart';
 
 /// ParallelTracks (tuổi 10): hai hàng hành trình của hai nhân vật; sự kiện điền sẵn là thẻ chữ có loa, ô trống
 /// (slotKey "track:r:p") nhận thẻ từ khay (kéo, hoặc chạm thẻ rồi chạm ô), giữa hai hàng là ô "Điểm gặp nhau" ("meet").
@@ -175,7 +176,7 @@ class _KidInteractionTracksBodyState extends State<KidInteractionTracksBody> {
     return Container(
       width: width,
       padding: const EdgeInsets.fromLTRB(10, 8, 6, 6),
-      decoration: kidCardDecoration(tt, KidCardTone.idle, radius: 18),
+      decoration: kidCardDecoration(tt, KidCardTone.idle, radius: 18, world: KidWorldScope.of(context)),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [

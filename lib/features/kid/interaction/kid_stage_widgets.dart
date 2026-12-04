@@ -1,10 +1,13 @@
 import 'dart:convert';
+import 'dart:math' as math;
+
 
 import 'package:flutter/material.dart';
 import 'package:flutter_animate/flutter_animate.dart';
 
 import '../../../core/theme/tt_colors.dart';
 import '../../../core/widgets/tt_network_image.dart';
+import 'kid_world.dart';
 
 /// Cỡ chữ dùng chung của "sân khấu tương tác" để mọi loại đồng bộ.
 abstract final class KidStageText {
@@ -22,20 +25,66 @@ abstract final class KidStageText {
 /// Trạng thái hiển thị của một thẻ đáp án: không bao giờ tô đỏ/hiện chữ "sai".
 enum KidCardTone { idle, selected, ok, hint, star, dim }
 
-BoxDecoration kidCardDecoration(TtColors tt, KidCardTone tone, {double radius = 20}) {
-  final (Color bg, Color border) = switch (tone) {
+/// [world]: đổi hình dáng/màu thẻ theo thế giới (cá, manh mối, cảnh diễn); null = thẻ chung.
+/// Tông ok/chọn/gợi ý giữ nguyên màu cũ ở mọi thế giới.
+BoxDecoration kidCardDecoration(TtColors tt, KidCardTone tone, {double radius = 20, KidWorld? world}) {
+  var (Color bg, Color border) = switch (tone) {
     KidCardTone.ok => (tt.okInk.withValues(alpha: 0.16), tt.okInk),
     KidCardTone.selected => (tt.gold.withValues(alpha: 0.22), tt.goldDeep),
     KidCardTone.hint => (tt.gold.withValues(alpha: 0.12), tt.gold),
     KidCardTone.star => (tt.gold.withValues(alpha: 0.22), tt.gold),
     KidCardTone.dim || KidCardTone.idle => (tt.surface.withValues(alpha: 0.92), tt.line2),
   };
+  var width = tone == KidCardTone.idle ? 2.5 : 3.5;
+  var shape = BorderRadius.circular(radius);
+  if (world != null) {
+    if (tone == KidCardTone.idle || tone == KidCardTone.dim) {
+      (bg, border) = switch (world) {
+        KidWorld.pond => (Color.alphaBlend(tt.sky.withValues(alpha: 0.16), tt.paper).withValues(alpha: 0.94), tt.sky),
+        KidWorld.detective => (tt.paper.withValues(alpha: 0.94), tt.line2),
+        KidWorld.stage => (tt.paper.withValues(alpha: 0.94), tt.goldDeep),
+      };
+      width = 3;
+    }
+    shape = switch (world) {
+      KidWorld.pond => BorderRadius.horizontal(left: Radius.circular(radius + 10), right: Radius.circular(radius * 0.6)),
+      KidWorld.detective => BorderRadius.circular(6),
+      KidWorld.stage => BorderRadius.circular(radius * 0.7),
+    };
+  }
   return BoxDecoration(
     color: bg,
-    borderRadius: BorderRadius.circular(radius),
-    border: Border.all(color: border, width: tone == KidCardTone.idle ? 2.5 : 3.5),
+    borderRadius: shape,
+    border: Border.all(color: border, width: width),
     boxShadow: [BoxShadow(color: tt.text.withValues(alpha: 0.10), offset: const Offset(0, 4))],
   );
+}
+
+/// Đuôi cá (tam giác, đỉnh hướng vào thân) và tua rèm vỏ sò của thẻ theo thế giới.
+class _CardOrnamentPainter extends CustomPainter {
+  _CardOrnamentPainter(this.world, this.color);
+  final KidWorld world;
+  final Color color;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final paint = Paint()..color = color;
+    if (world == KidWorld.pond) {
+      canvas.drawPath(
+        Path()..moveTo(0, size.height / 2)..lineTo(size.width, 0)..lineTo(size.width, size.height)..close(),
+        paint,
+      );
+    } else {
+      final n = (size.width / 14).floor().clamp(1, 60);
+      final d = size.width / n;
+      for (var i = 0; i < n; i++) {
+        canvas.drawArc(Rect.fromLTWH(i * d, -size.height, d, size.height * 2), 0, math.pi, true, paint);
+      }
+    }
+  }
+
+  @override
+  bool shouldRepaint(_CardOrnamentPainter old) => old.world != world || old.color != color;
 }
 
 /// Thẻ chạm được (chữ, có thể kèm hình) dùng cho mọi loại chọn đáp án.
@@ -73,41 +122,87 @@ class KidChoiceCard extends StatelessWidget {
       KidCardTone.star => Icon(Icons.star_rounded, color: tt.goldDeep, size: 30),
       _ => null,
     };
+    final world = KidWorldScope.of(context);
+    final deco = kidCardDecoration(tt, tone, world: world);
     final text = Text(label, textAlign: showImage || centered ? TextAlign.center : TextAlign.start, style: labelStyle ?? KidStageText.card(tt));
+    // Cá: chừa lề trái cho mắt, lề phải cho đuôi để không đè chữ.
+    final fish = world == KidWorld.pond;
+    final fishPad = fish ? const EdgeInsets.only(left: 16, right: 22) : EdgeInsets.zero;
     Widget body = showImage
         ? Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
             SizedBox(height: imageHeight, child: TtNetworkImage(url: imageUrl, fit: BoxFit.cover, radius: BorderRadius.circular(14))),
-            if (label.isNotEmpty) ...[const SizedBox(height: 8), text],
+            if (label.isNotEmpty) ...[const SizedBox(height: 8), Padding(padding: fishPad, child: text)],
           ])
-        : Row(children: [
-            if (leading != null) ...[leading!, const SizedBox(width: 12)],
-            Expanded(child: text),
-          ]);
-    body = Stack(children: [
-      Padding(padding: const EdgeInsets.all(10), child: body),
+        : Padding(
+            padding: fishPad,
+            child: Row(children: [
+              if (leading != null) ...[leading!, const SizedBox(width: 12)],
+              Expanded(child: text),
+            ]),
+          );
+    // Vị trí mắt/đuôi: giữa thẻ chữ, sát chân thẻ có hình.
+    Widget onSide(Widget w, {double? left, double? right}) => showImage
+        ? Positioned(left: left, right: right, bottom: 14, child: w)
+        : Positioned(left: left, right: right, top: 0, bottom: 0, child: Center(child: w));
+    final ornament = switch (world) {
+      KidWorld.pond => [
+          onSide(Container(width: 8, height: 8, decoration: BoxDecoration(color: tt.text, shape: BoxShape.circle)), left: 10),
+          onSide(
+            CustomPaint(size: const Size(14, 22), painter: _CardOrnamentPainter(KidWorld.pond, tt.sky)),
+            right: 2,
+          ),
+        ],
+      KidWorld.detective => [
+          Positioned(
+            top: -6, left: 0, right: 0,
+            child: Center(
+              child: Container(
+                width: 12, height: 12,
+                decoration: BoxDecoration(color: tt.rose, shape: BoxShape.circle, border: Border.all(color: tt.goldDeep, width: 2)),
+              ),
+            ),
+          ),
+        ],
+      KidWorld.stage => [
+          Positioned(
+            top: 0, left: 10, right: 10, height: 7,
+            child: CustomPaint(painter: _CardOrnamentPainter(KidWorld.stage, tt.goldDeep.withValues(alpha: 0.75))),
+          ),
+        ],
+      null => const <Widget>[],
+    };
+    body = Stack(clipBehavior: Clip.none, children: [
+      Padding(
+        padding: world == KidWorld.stage ? const EdgeInsets.fromLTRB(10, 16, 10, 10) : const EdgeInsets.all(10),
+        child: body,
+      ),
+      ...ornament,
       if (icon != null) Positioned(top: 4, right: 4, child: icon.animate().scale(duration: 250.ms, curve: Curves.easeOutBack)),
     ]);
-    return Opacity(
+    Widget card = Opacity(
       opacity: tone == KidCardTone.dim ? 0.45 : 1,
       child: Semantics(
         button: onTap != null,
         child: Material(
           color: Colors.transparent,
           child: InkWell(
-            borderRadius: BorderRadius.circular(20),
+            borderRadius: deco.borderRadius as BorderRadius?,
             onTap: onTap,
             child: AnimatedContainer(
               duration: 200.ms,
               constraints: const BoxConstraints(minHeight: 72),
               // Chữ nằm giữa theo chiều dọc của thẻ (thẻ hẹp căn giữa cả ngang).
               alignment: showImage ? null : centered ? Alignment.center : Alignment.centerLeft,
-              decoration: kidCardDecoration(tt, tone),
+              decoration: deco,
               child: body,
             ),
           ),
         ),
       ),
     );
+    // Thẻ manh mối hơi nghiêng, xen kẽ trái/phải.
+    if (world == KidWorld.detective) card = Transform.rotate(angle: (label.length.isEven ? 1 : -1) * math.pi / 180, child: card);
+    return card;
   }
 }
 
@@ -328,7 +423,7 @@ class KidThoughtBubble extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final tt = context.tt;
-    final deco = kidCardDecoration(tt, tone, radius: 40);
+    final deco = kidCardDecoration(tt, tone, radius: 40, world: KidWorldScope.of(context));
     Widget dot(double size) => Container(
       width: size, height: size,
       decoration: BoxDecoration(color: deco.color, shape: BoxShape.circle, border: deco.border),

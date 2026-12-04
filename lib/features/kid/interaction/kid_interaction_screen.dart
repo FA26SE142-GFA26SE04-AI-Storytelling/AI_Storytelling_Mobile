@@ -32,6 +32,7 @@ import 'kid_interaction_who_said_body.dart';
 import 'kid_interaction_wrong_detail_body.dart';
 import 'kid_mic_coach.dart';
 import 'kid_stage.dart';
+import 'kid_world.dart';
 
 export 'kid_stage.dart' show KidInteractionActions, KidInteractionResult;
 
@@ -105,8 +106,14 @@ class _KidInteractionScreenState extends State<KidInteractionScreen> {
     },
   )..addListener(_rebuild);
 
+  /// Bé vừa làm đúng: bật thưởng một lần cho cả lần mở này.
+  bool _won = false;
+
   void _rebuild() {
-    if (mounted) setState(() {});
+    if (!mounted) return;
+    setState(() {
+      if (_stage.done && _stage.noteTone == KidNoteTone.ok) _won = true;
+    });
   }
 
   @override
@@ -172,43 +179,52 @@ class _KidInteractionScreenState extends State<KidInteractionScreen> {
     final tt = context.tt;
     final (question, key) = kidQuestionOf(widget.interaction);
     final intro = kidIntroAudio(widget.interaction).any((e) => (e.$2 ?? '').isNotEmpty);
-    return PopScope(
-      canPop: false,
-      onPopInvokedWithResult: (didPop, _) {
-        if (!didPop) _close();
-      },
-      child: Scaffold(
-        backgroundColor: tt.bg.withValues(alpha: 0.88),
-        body: SafeArea(
-          bottom: false,
-          child: Column(children: [
-            KidInteractionPromptArea(
-              mood: _mood,
-              prompt: question,
-              active: _stage.playingKey == key,
-              position: _stage.position,
-              timings: widget.interaction.audioWordTimings[key],
-              onReplay: intro ? () => _stage.play(kidIntroAudio(widget.interaction)) : null,
-              onClose: _close,
-            ),
-            Expanded(
-              child: SingleChildScrollView(
-                padding: const EdgeInsets.fromLTRB(16, 4, 16, 16),
-                child: Center(
-                  child: ConstrainedBox(
-                    constraints: const BoxConstraints(maxWidth: 760),
-                    child: _body(),
+    final world = kidWorldOf(widget.interaction.type);
+    return KidWorldScope(
+      world: world,
+      child: PopScope(
+        canPop: false,
+        onPopInvokedWithResult: (didPop, _) {
+          if (!didPop) _close();
+        },
+        child: Scaffold(
+          // Có thế giới thì nền gần đục để chữ trang truyện phía sau không lẫn vào thẻ.
+          backgroundColor: tt.bg.withValues(alpha: world != null ? 0.97 : 0.88),
+          body: Stack(fit: StackFit.expand, children: [
+            if (world != null) KidWorldBackdrop(world: world),
+            SafeArea(
+              bottom: false,
+              child: Column(children: [
+                KidInteractionPromptArea(
+                  mood: _mood,
+                  prompt: question,
+                  active: _stage.playingKey == key,
+                  position: _stage.position,
+                  timings: widget.interaction.audioWordTimings[key],
+                  onReplay: intro ? () => _stage.play(kidIntroAudio(widget.interaction)) : null,
+                  onClose: _close,
+                ),
+                Expanded(
+                  child: SingleChildScrollView(
+                    padding: const EdgeInsets.fromLTRB(16, 4, 16, 16),
+                    child: Center(
+                      child: ConstrainedBox(
+                        constraints: const BoxConstraints(maxWidth: 760),
+                        child: _body(),
+                      ),
+                    ),
                   ),
                 ),
-              ),
+                KidInteractionFeedbackBar(
+                  note: _stage.note,
+                  tone: _stage.noteTone,
+                  done: _stage.done,
+                  onSkip: _close,
+                  onContinue: _close,
+                ),
+              ]),
             ),
-            KidInteractionFeedbackBar(
-              note: _stage.note,
-              tone: _stage.noteTone,
-              done: _stage.done,
-              onSkip: _close,
-              onContinue: _close,
-            ),
+            if (world != null && _won) KidWorldReward(world: world),
           ]),
         ),
       ),

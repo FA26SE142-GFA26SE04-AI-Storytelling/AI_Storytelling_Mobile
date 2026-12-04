@@ -5,6 +5,7 @@ import '../../../core/theme/tt_colors.dart';
 import '../../../models/child_interaction_dto.dart';
 import 'kid_stage.dart';
 import 'kid_stage_widgets.dart';
+import 'kid_world.dart';
 
 /// CauseEffect (tuổi 8): nối mỗi "chuyện xảy ra" với "vì sao" bằng kéo thẻ lí do vào chuyện, hoặc chạm chuyện rồi
 /// chạm lí do (hay ngược lại). Mỗi lần gửi một cặp; cặp đúng sáng xanh, chưa đúng thì thẻ bật lại; hết lượt thì
@@ -76,7 +77,7 @@ class _KidInteractionCauseEffectBodyState extends State<KidInteractionCauseEffec
         builder: (context, hovering) => AnimatedContainer(
           duration: 200.ms,
           padding: const EdgeInsets.all(12),
-          decoration: kidCardDecoration(tt, hovering ? KidCardTone.selected : tone),
+          decoration: kidCardDecoration(tt, hovering ? KidCardTone.selected : tone, world: KidWorldScope.of(context)),
           child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
             Text(e.text, style: KidStageText.card(tt)),
             const SizedBox(height: 8),

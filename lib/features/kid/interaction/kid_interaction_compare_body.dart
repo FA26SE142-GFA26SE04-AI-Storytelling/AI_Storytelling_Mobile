@@ -7,6 +7,7 @@ import '../../../core/widgets/tt_network_image.dart';
 import '../../../models/child_interaction_dto.dart';
 import 'kid_stage.dart';
 import 'kid_stage_widgets.dart';
+import 'kid_world.dart';
 
 /// Nhân vật tròn (ảnh mặc định khi lỗi) + tên; dùng cho CompareTable và ParallelTracks.
 class KidSubjectBadge extends StatelessWidget {
@@ -94,7 +95,7 @@ class _KidInteractionCompareBodyState extends State<KidInteractionCompareBody> {
       child: AnimatedContainer(
         duration: 180.ms,
         padding: const EdgeInsets.fromLTRB(12, 6, 6, 6),
-        decoration: kidCardDecoration(tt, tone, radius: 16),
+        decoration: kidCardDecoration(tt, tone, radius: 16, world: KidWorldScope.of(context)),
         child: Row(mainAxisSize: MainAxisSize.min, children: [
           Flexible(child: Text(c.text, style: KidStageText.card(tt).copyWith(fontSize: 17))),
           if ((c.audioUrl ?? '').isNotEmpty) ...[

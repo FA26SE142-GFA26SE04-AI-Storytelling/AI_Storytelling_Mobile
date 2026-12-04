@@ -8,6 +8,7 @@ import '../../../models/child_interaction_dto.dart';
 import 'kid_interaction_picture_search_body.dart';
 import 'kid_stage.dart';
 import 'kid_stage_widgets.dart';
+import 'kid_world.dart';
 
 /// TrueFalse (tuổi 7): 2 câu lần lượt, nút ✓ / ✗ to. Chưa đúng: gợi ý, chọn lại 1 lần; hết lượt: nói đáp án
 /// và chỉ vào chi tiết trong tranh. Xong khi Backend báo completed.
@@ -74,7 +75,7 @@ class _KidInteractionTrueFalseBodyState extends State<KidInteractionTrueFalseBod
             child: AnimatedContainer(
               duration: 200.ms,
               height: 110,
-              decoration: kidCardDecoration(tt, revealedTruth ? KidCardTone.ok : tone, radius: 28),
+              decoration: kidCardDecoration(tt, revealedTruth ? KidCardTone.ok : tone, radius: 28, world: KidWorldScope.of(context)),
               child: Icon(
                 truth ? Icons.check_rounded : Icons.close_rounded,
                 size: 72,
