@@ -35,7 +35,7 @@ void main() {
   group('KidWorldBadge', () {
     for (final (w, label) in [
       (KidWorld.pond, 'Câu cá'),
-      (KidWorld.detective, 'Vụ án nhỏ'),
+      (KidWorld.detective, 'Thám tử nhí'),
       (KidWorld.stage, 'Sân khấu'),
     ]) {
       testWidgets('$w hiện nhãn "$label"', (tester) async {
@@ -76,7 +76,7 @@ void main() {
   group('màn tương tác theo thế giới', () {
     const samples = {
       'Checkpoint': (KidWorld.pond, 'Câu cá'),
-      'InferenceQuestion': (KidWorld.detective, 'Vụ án nhỏ'),
+      'InferenceQuestion': (KidWorld.detective, 'Thám tử nhí'),
       'RolePlay': (KidWorld.stage, 'Sân khấu'),
     };
     for (final size in const [Size(360, 640), Size(390, 844), Size(1024, 768)]) {

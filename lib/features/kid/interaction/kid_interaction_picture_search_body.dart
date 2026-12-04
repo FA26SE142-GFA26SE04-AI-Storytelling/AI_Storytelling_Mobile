@@ -9,6 +9,7 @@ import 'kid_stage_widgets.dart';
 
 /// PictureSearch (tuổi 7): chạm vào vật trong tranh. Gửi x,y 0–1 theo khung ẢNH THỰC (HotspotBox của Backend
 /// tính theo tranh hiển thị, gốc trái-trên). Chưa đúng: gợi ý, chọn lại 1 lần; hết lượt: khung vật đúng nhấp nháy.
+/// Tranh không có hoặc không tải được thì không tìm được: ếch nói một câu rồi cho đọc tiếp (không gửi câu trả lời).
 class KidInteractionPictureSearchBody extends StatefulWidget {
   const KidInteractionPictureSearchBody({super.key, required this.stage});
   final KidStage stage;
@@ -25,6 +26,12 @@ class _KidInteractionPictureSearchBodyState extends State<KidInteractionPictureS
     if (_s.busy || _s.done) return;
     setState(() => _tap = rel);
     _s.submit(ListeningAttemptRequest(x: rel.dx, y: rel.dy));
+  }
+
+  void _onBroken() {
+    if (_s.done) return;
+    _s.say('Tranh chưa hiện được rồi. Mình đọc tiếp truyện nhé!');
+    _s.finish();
   }
 
   @override
@@ -54,6 +61,7 @@ class _KidInteractionPictureSearchBodyState extends State<KidInteractionPictureS
         url: _s.interaction.searchImageUrl,
         maxHeight: (MediaQuery.sizeOf(context).height * 0.55).clamp(220.0, 620.0),
         onTap: _s.busy || _s.done ? null : _onTap,
+        onBroken: _onBroken,
         marks: [
           if (_tap != null && r != null) KidPictureMark.point(_tap!, ok: r.matched == true),
           if (r?.revealHotspot != null) KidPictureMark.box(r!.revealHotspot!),
@@ -74,13 +82,15 @@ class KidPictureMark {
 
 /// Tranh giữ đúng tỉ lệ ảnh để toạ độ chạm 0–1 khớp ảnh thật; ảnh mặc định khi lỗi.
 class KidTapPicture extends StatefulWidget {
-  const KidTapPicture({super.key, required this.url, required this.maxHeight, this.onTap, this.marks = const [], this.ratio});
+  const KidTapPicture({super.key, required this.url, required this.maxHeight, this.onTap, this.marks = const [], this.ratio, this.onBroken});
   final String? url;
   final double maxHeight;
   final void Function(Offset relative)? onTap;
   final List<KidPictureMark> marks;
   /// Tỉ lệ ảnh đã biết (bỏ qua bước đo ảnh), dùng cho test.
   final double? ratio;
+  /// Tranh không có đường dẫn hoặc tải lỗi (trò cần tranh thật thì bỏ qua).
+  final VoidCallback? onBroken;
 
   @override
   State<KidTapPicture> createState() => _KidTapPictureState();
@@ -99,8 +109,9 @@ class _KidTapPictureState extends State<KidTapPicture> {
       });
     }
   }, onError: (_, _) {
-    // Ảnh lỗi: hiện ảnh mặc định, vẫn cho chạm để bé đi tiếp (Backend gợi ý rồi chỉ vật đúng).
+    // Ảnh lỗi: hiện ảnh mặc định; trò không chơi được trên ảnh mặc định thì tự xử lý qua onBroken.
     if (mounted) setState(() => _loaded = true);
+    widget.onBroken?.call();
   });
 
   String get _src => splitCover(widget.url).src;
@@ -120,6 +131,9 @@ class _KidTapPictureState extends State<KidTapPicture> {
   void _resolve() {
     _stream?.removeListener(_listener);
     _stream = null;
+    if (_src.isEmpty && widget.ratio == null && widget.onBroken != null) {
+      WidgetsBinding.instance.addPostFrameCallback((_) { if (mounted) widget.onBroken!(); });
+    }
     if (_src.isEmpty || widget.ratio != null) return;
     _stream = NetworkImage(_src).resolve(createLocalImageConfiguration(context))..addListener(_listener);
   }

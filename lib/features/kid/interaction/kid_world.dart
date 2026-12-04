@@ -10,7 +10,7 @@ import 'kid_stage_widgets.dart';
 /// pond = nhớ/ghép (câu cá), detective = suy luận (vụ án), stage = nói/sáng tạo (sân khấu rối nước).
 enum KidWorld {
   pond('Câu cá', Icons.phishing_rounded),
-  detective('Vụ án nhỏ', Icons.search_rounded),
+  detective('Thám tử nhí', Icons.search_rounded),
   stage('Sân khấu', Icons.theater_comedy_rounded);
 
   const KidWorld(this.label, this.icon);

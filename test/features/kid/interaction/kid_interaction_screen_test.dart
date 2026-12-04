@@ -187,20 +187,16 @@ void main() {
   });
 
   group('tuổi 7', () {
-    testWidgets('PictureSearch: gửi x,y 0–1; hết lượt hiện khung vật đúng', (tester) async {
-      final fake = FakeActions(results: [
-        _r(interactionId: 6, matched: false, revealed: true,
-            revealHotspot: const ListeningHotspot(x: 0.1, y: 0.1, w: 0.2, h: 0.2), feedback: 'Cái nón ở đây nè.'),
-      ]);
+    // Chạm gửi x,y 0–1 đã có test ở kid_stage_logic_test (KidTapPicture); ở đây là tranh hỏng.
+    testWidgets('PictureSearch: không có tranh thì ếch báo và cho đọc tiếp, không gửi câu trả lời', (tester) async {
+      final fake = FakeActions(results: []);
       await openStage(tester, const ReadingInteraction(id: 6, type: 'PictureSearch', prompt: 'Tìm cái nón đỏ', searchTarget: 'cái nón đỏ'),
           fake: fake);
       final pic = find.byType(AspectRatio).first;
       await tester.tapAt(tester.getCenter(pic));
       await settle(tester);
-      final req = fake.requests.single;
-      expect((req['x'] as double), closeTo(0.5, 0.02));
-      expect((req['y'] as double), closeTo(0.5, 0.02));
-      expect(find.text('Cái nón ở đây nè.'), findsOneWidget);
+      expect(fake.requests, isEmpty);
+      expect(find.text('Tranh chưa hiện được rồi. Mình đọc tiếp truyện nhé!'), findsOneWidget);
       expect(find.text('ĐỌC TIẾP'), findsOneWidget);
     });
 
