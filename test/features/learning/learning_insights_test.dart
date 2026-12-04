@@ -1,5 +1,8 @@
+import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import 'package:ai_storytelling_mobile/core/theme/app_theme.dart';
+import 'package:ai_storytelling_mobile/features/learning/presentation/learning_emotion_pie.dart';
 import 'package:ai_storytelling_mobile/features/learning/presentation/learning_widgets.dart';
 import 'package:ai_storytelling_mobile/models/learning_insights_dto.dart';
 
@@ -211,6 +214,92 @@ void main() {
     test('JSON rỗng trả về message là null', () {
       final dto = ChildSkillProfileDto.fromJson(<String, dynamic>{});
       expect(dto.message, isNull);
+    });
+  });
+
+  group('LearningEmotionPie', () {
+    Widget wrap(Widget child) => MaterialApp(
+      theme: AppTheme.light(),
+      home: Scaffold(body: child),
+    );
+
+    testWidgets('hiện tiêu đề, nhãn cảm xúc, số lượng, phần trăm và semantics', (
+      tester,
+    ) async {
+      await tester.pumpWidget(
+        wrap(
+          const LearningEmotionPie(
+            title: 'Mức thích truyện',
+            items: [
+              EmotionPieItem(face: '😍', label: 'Rất thích', n: 3),
+              EmotionPieItem(face: '🙂', label: 'Thích', n: 1),
+            ],
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.text('Mức thích truyện'), findsOneWidget);
+      expect(find.text('😍 Rất thích'), findsOneWidget);
+      expect(find.text('3'), findsOneWidget);
+      expect(find.text('75%'), findsOneWidget);
+      expect(find.text('25%'), findsOneWidget);
+
+      final semantics = tester.getSemantics(find.byType(LearningEmotionPie));
+      expect(semantics.label, contains('Biểu đồ tròn'));
+      expect(semantics.label, contains('Rất thích 3'));
+    });
+
+    testWidgets('items rỗng hoặc n = 0 thì không hiện tiêu đề', (tester) async {
+      await tester.pumpWidget(
+        wrap(
+          const LearningEmotionPie(
+            title: 'Mức thích truyện',
+            items: [],
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(find.text('Mức thích truyện'), findsNothing);
+
+      await tester.pumpWidget(
+        wrap(
+          const LearningEmotionPie(
+            title: 'Mức thích truyện',
+            items: [EmotionPieItem(face: '😍', label: 'Rất thích', n: 0)],
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(find.text('Mức thích truyện'), findsNothing);
+    });
+
+    testWidgets('5 lần pumpAndSettle không lỗi khi disableAnimations: true', (
+      tester,
+    ) async {
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: AppTheme.light(),
+          home: const MediaQuery(
+            data: MediaQueryData(disableAnimations: true),
+            child: Scaffold(
+              body: LearningEmotionPie(
+                title: 'Mức thích truyện',
+                items: [
+                  EmotionPieItem(face: '😍', label: 'Rất thích', n: 3),
+                  EmotionPieItem(face: '🙂', label: 'Thích', n: 1),
+                ],
+              ),
+            ),
+          ),
+        ),
+      );
+      for (var i = 0; i < 5; i++) {
+        await tester.pumpAndSettle();
+      }
+
+      expect(tester.takeException(), isNull);
+      expect(find.text('Mức thích truyện'), findsOneWidget);
     });
   });
 }

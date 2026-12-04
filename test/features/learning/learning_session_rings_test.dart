@@ -17,15 +17,18 @@ ParentListeningFeedbackDto _done(int id, {String type = 'Checkpoint', bool? matc
 ParentSkippedListeningDto _skip(int id, {String type = 'Checkpoint', bool graded = true, String? prompt}) =>
     ParentSkippedListeningDto(interactionId: id, type: type, graded: graded, prompt: prompt);
 
-Future<void> _pump(WidgetTester tester, Widget child) => tester.pumpWidget(
-  MaterialApp(
-    theme: AppTheme.light(),
-    home: Scaffold(body: SingleChildScrollView(child: child)),
-  ),
-);
+Future<void> _pump(WidgetTester tester, Widget child) async {
+  await tester.pumpWidget(
+    MaterialApp(
+      theme: AppTheme.light(),
+      home: Scaffold(body: SingleChildScrollView(child: child)),
+    ),
+  );
+  await tester.pumpAndSettle();
+}
 
 void main() {
-  testWidgets('vòng nghe: 2 đúng ngay + 2 chưa làm = 50%; loại theo thẻ / không chấm không tính', (tester) async {
+  testWidgets('vòng nghe: 2 tự tìm ra + 2 bé bỏ qua = 50%; loại theo thẻ / không chấm không tính', (tester) async {
     final item = ParentReadingFeedbackItemDto(
       sessionId: 1,
       storyId: 1,
@@ -39,20 +42,19 @@ void main() {
       ],
     );
     await _pump(tester, LearningSessionRings(item: item));
-    await tester.pumpAndSettle();
     expect(find.text('Tương tác khi nghe'), findsOneWidget);
     expect(find.text('50%'), findsOneWidget);
-    expect(find.text('Đúng ngay'), findsOneWidget);
+    expect(find.text('Tự tìm ra'), findsOneWidget);
     expect(find.text('2/4 câu'), findsNWidgets(2));
-    expect(find.text('Chưa làm'), findsOneWidget);
+    expect(find.text('Bé bỏ qua'), findsOneWidget);
     // Hàng bằng 0 bị ẩn; vòng Đọc / Đọc to không có dữ liệu thì không hiện.
-    expect(find.text('Đúng sau'), findsNothing);
-    expect(find.text('Xem đáp án'), findsNothing);
+    expect(find.text('Tìm ra sau'), findsNothing);
+    expect(find.text('Xem gợi ý'), findsNothing);
     expect(find.text('Đọc'), findsNothing);
     expect(find.text('Đọc to'), findsNothing);
   });
 
-  testWidgets('đúng sau / xem đáp án dùng chung luật với chip trong danh sách', (tester) async {
+  testWidgets('tìm ra sau / xem gợi ý dùng chung luật với chip trong danh sách', (tester) async {
     final item = ParentReadingFeedbackItemDto(
       sessionId: 1,
       storyId: 1,
@@ -74,19 +76,18 @@ void main() {
         _done(3, match: false),
       ],
     );
-    expect(listeningOutcomeOf(item.listeningInteractions[1]), 'Đúng ở lần 2');
-    expect(listeningOutcomeOf(item.listeningInteractions[2]), 'Đã xem đáp án');
+    expect(listeningOutcomeOf(item.listeningInteractions[1])?.text, '🌱 Tìm ra ở lần 2');
+    expect(listeningOutcomeOf(item.listeningInteractions[2])?.text, '💡 Cùng xem gợi ý');
     await _pump(tester, LearningSessionRings(item: item));
-    await tester.pumpAndSettle();
     expect(find.text('83%'), findsOneWidget);
     expect(find.text('3/6 trang'), findsOneWidget);
     expect(find.text('chữ đọc tốt'), findsOneWidget);
     expect(find.text('67%'), findsOneWidget);
     expect(find.text('50%'), findsOneWidget);
-    expect(find.text('Đúng ngay'), findsOneWidget);
-    expect(find.text('Đúng sau'), findsOneWidget);
-    expect(find.text('Xem đáp án'), findsOneWidget);
-    expect(find.text('Chưa làm'), findsNothing);
+    expect(find.text('Tự tìm ra'), findsOneWidget);
+    expect(find.text('Tìm ra sau'), findsOneWidget);
+    expect(find.text('Xem gợi ý'), findsOneWidget);
+    expect(find.text('Bé bỏ qua'), findsNothing);
     expect(find.text('1/3 câu'), findsNWidgets(3));
   });
 
@@ -167,7 +168,7 @@ void main() {
     expect(find.textContaining('%'), findsNothing);
   });
 
-  testWidgets('danh sách nghe: thẻ chưa làm (kể cả không chấm) có chip "Chưa làm"', (tester) async {
+  testWidgets('danh sách nghe: thẻ bỏ qua (kể cả không chấm) có chữ "Bé bỏ qua"', (tester) async {
     await _pump(
       tester,
       LearningListeningPart(
@@ -178,9 +179,39 @@ void main() {
     expect(find.text('Nói theo nhân vật'), findsOneWidget);
     expect(find.text('Nói như Thỏ'), findsOneWidget);
     expect(find.text('Phân biệt đúng sai'), findsOneWidget);
-    expect(find.text('Chưa làm'), findsNWidgets(2));
+    expect(find.text('Bé bỏ qua'), findsNWidgets(2));
     await _pump(tester, const LearningListeningPart(items: [], skipped: []));
-    expect(find.text('Chưa làm'), findsNothing);
+    expect(find.text('Bé bỏ qua'), findsNothing);
+  });
+
+  testWidgets('ringStats đếm theo tone và Semantics chứa nhãn tương tác', (tester) async {
+    final item = ParentReadingFeedbackItemDto(
+      sessionId: 1,
+      storyId: 1,
+      title: 'T',
+      listeningInteractions: [
+        _done(1),
+        ParentListeningFeedbackDto(
+          interactionId: 2,
+          type: 'Checkpoint',
+          graded: true,
+          choices: const [
+            ParentListeningChoiceDto(isMatch: false),
+            ParentListeningChoiceDto(isMatch: true),
+          ],
+        ),
+        _done(3, match: false),
+      ],
+      skippedListeningInteractions: [_skip(4)],
+    );
+    final stats = ringStats(item);
+    expect(stats.first, 1);
+    expect(stats.later, 1);
+    expect(stats.seen, 1);
+    expect(stats.todo, 1);
+
+    await _pump(tester, LearningSessionRings(item: item));
+    expect(find.bySemanticsLabel(RegExp('1 tự tìm ra')), findsOneWidget);
   });
 
   group('storyCompletion', () {

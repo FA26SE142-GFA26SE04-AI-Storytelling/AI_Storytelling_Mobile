@@ -10,6 +10,7 @@ import '../../../core/widgets/tt_state_views.dart';
 import '../../../models/child_profile_dto.dart';
 import '../../../models/parent_reading_feedback_dto.dart';
 import '../../home/data/home_repository.dart';
+import 'learning_emotion_pie.dart';
 import 'learning_providers.dart';
 import 'learning_session_rings.dart';
 import 'learning_session_sheet.dart';
@@ -552,21 +553,28 @@ class _ReadingOverview extends ConsumerWidget {
           ..sort((a, b) => b.value.compareTo(a.value));
 
     const feelingOrder = ['VeryLike', 'Like', 'Neutral', 'Dislike'];
-    final emotionChips = <Widget>[
+    final feelingItems = [
       for (final k in feelingOrder)
         if ((p.feelingCounts[k] ?? 0) > 0)
-          LearningChip(
-            label:
-                '${feelingFace[k]} ${feelingLabel[k]} · ${p.feelingCounts[k]}',
-            color: tt.rose,
+          EmotionPieItem(
+            face: feelingFace[k] ?? '',
+            label: feelingLabel[k] ?? k,
+            n: p.feelingCounts[k]!,
           ),
+    ];
+    final emotionItems = [
       for (final e in emotionEntries)
-        LearningChip(
-          label:
-              '${emotionFace[e.key] ?? ''} ${emotionLabel[e.key] ?? e.key} · ${e.value}'
-                  .trim(),
-          color: tt.rose,
+        EmotionPieItem(
+          face: emotionFace[e.key] ?? '',
+          label: emotionLabel[e.key] ?? e.key,
+          n: e.value,
         ),
+    ];
+    final pies = <Widget>[
+      if (feelingItems.isNotEmpty)
+        LearningEmotionPie(title: 'Mức thích truyện', items: feelingItems),
+      if (emotionItems.isNotEmpty)
+        LearningEmotionPie(title: 'Cảm xúc sau khi đọc', items: emotionItems),
     ];
 
     return LearningSummaryStrip(
@@ -623,10 +631,10 @@ class _ReadingOverview extends ConsumerWidget {
               ),
             ],
           ),
-        if (emotionChips.isEmpty)
+        if (pies.isEmpty)
           const LearningNote('Bé chưa chọn cảm xúc nào.')
         else
-          Wrap(spacing: 6, runSpacing: 6, children: emotionChips),
+          LearningEmotionPies(pies: pies),
       ],
     );
   }

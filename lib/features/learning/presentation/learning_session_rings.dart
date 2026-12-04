@@ -47,14 +47,11 @@ LearningRingStats ringStats(ParentReadingFeedbackItemDto item) {
   final outcomes = [
     for (final it in item.listeningInteractions) ?listeningOutcomeOf(it),
   ];
-  final first = outcomes.where((o) => o == 'Đúng ngay').length;
-  final later = outcomes
-      .where((o) => o.startsWith('Đúng') && o != 'Đúng ngay')
-      .length;
+  int count(ListeningTone t) => outcomes.where((o) => o.tone == t).length;
   return LearningRingStats(
-    first: first,
-    later: later,
-    seen: outcomes.length - first - later,
+    first: count(ListeningTone.first),
+    later: count(ListeningTone.later),
+    seen: count(ListeningTone.seen),
     todo: item.skippedListeningInteractions.where(skippedCountsInRing).length,
     readPct: item.totalPages > 0
         ? _pct(item.pagesCompleted / item.totalPages * 100)
@@ -150,17 +147,17 @@ class LearningSessionRings extends StatelessWidget {
     final st = ringStats(item);
     final total = st.listenTotal;
     final segs = [
-      _Seg('Đúng ngay', st.first, tt.link),
-      _Seg('Đúng sau', st.later, tt.primary),
+      _Seg('Tự tìm ra', st.first, tt.link),
+      _Seg('Tìm ra sau', st.later, tt.primary),
       _Seg(
-        'Xem đáp án',
+        'Xem gợi ý',
         st.seen,
         Color.alphaBlend(
           tt.primary.withValues(alpha: isDark ? .55 : .65),
           tt.panel,
         ),
       ),
-      _Seg('Chưa làm', st.todo, Colors.transparent, track: true),
+      _Seg('Bé bỏ qua', st.todo, Colors.transparent, track: true),
     ];
     final q = quiz == null ? null : _pct(quiz!.percent);
     final c = completion;
@@ -189,7 +186,7 @@ class LearningSessionRings extends StatelessWidget {
           total: total,
           legend: true,
           semantics:
-              'Tương tác khi nghe: ${st.first} đúng ngay, ${st.later} đúng sau, ${st.seen} xem đáp án, ${st.todo} chưa làm, ${st.listenPct}% đúng',
+              'Tương tác khi nghe: ${st.first} tự tìm ra, ${st.later} tìm ra sau, ${st.seen} xem gợi ý, ${st.todo} bé bỏ qua, ${st.listenPct}% đúng',
         ),
       if (ra != null)
         _Row(

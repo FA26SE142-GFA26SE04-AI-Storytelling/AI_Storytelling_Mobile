@@ -8,6 +8,7 @@ import 'package:ai_storytelling_mobile/core/theme/app_theme.dart';
 import 'package:ai_storytelling_mobile/features/children/data/child_profile_repository.dart';
 import 'package:ai_storytelling_mobile/features/home/data/home_repository.dart';
 import 'package:ai_storytelling_mobile/features/learning/data/learning_repository.dart';
+import 'package:ai_storytelling_mobile/features/learning/presentation/learning_emotion_pie.dart';
 import 'package:ai_storytelling_mobile/features/learning/presentation/learning_screen.dart';
 import 'package:ai_storytelling_mobile/models/child_profile_dto.dart';
 import 'package:ai_storytelling_mobile/models/child_roadmap_dto.dart';
@@ -146,6 +147,9 @@ class _FakeHome implements HomeRepository {
 }
 
 class _FakeLearning implements LearningRepository {
+  _FakeLearning({this.overviewJson = const <String, dynamic>{}});
+
+  final Map<String, dynamic> overviewJson;
   final calls = <String>[];
   final deleted = <int>[];
   final summaries = <ParentStorySummaryItemDto>[
@@ -236,7 +240,7 @@ class _FakeLearning implements LearningRepository {
 
   @override
   Future<ParentReadingOverviewDto> fetchReadingOverview(int childId) async =>
-      ParentReadingOverviewDto.fromJson(<String, dynamic>{});
+      ParentReadingOverviewDto.fromJson(overviewJson);
 
   @override
   Future<ChildSkillProfileDto> fetchSkills(int childId) async =>
@@ -364,6 +368,7 @@ Future<(_FakeHome, _FakeLearning)> _pump(
   List<ChildProfileDto> children = const [_an, _binh, _draft],
   Size size = const Size(412, 915),
   _FakeHome? home,
+  _FakeLearning? learning,
   List<int>? handed,
 }) async {
   tester.view.physicalSize = size;
@@ -371,13 +376,13 @@ Future<(_FakeHome, _FakeLearning)> _pump(
   addTearDown(tester.view.reset);
 
   final h = home ?? _FakeHome();
-  final learning = _FakeLearning();
+  final l = learning ?? _FakeLearning();
   final container = ProviderContainer(
     retry: (_, _) => null,
     overrides: [
       childProfileRepositoryProvider.overrideWithValue(_FakeChildren(children)),
       homeRepositoryProvider.overrideWithValue(h),
-      learningRepositoryProvider.overrideWithValue(learning),
+      learningRepositoryProvider.overrideWithValue(l),
     ],
   );
   addTearDown(container.dispose);
@@ -415,7 +420,7 @@ Future<(_FakeHome, _FakeLearning)> _pump(
     ),
   );
   await tester.pumpAndSettle();
-  return (h, learning);
+  return (h, l);
 }
 
 /// Mở bảng các lần đọc của truyện rồi bảng chi tiết của lần có chữ [ordinal].
@@ -899,6 +904,38 @@ void main() {
     expect(find.text('Đang đọc của bé 1'), findsNothing);
     expect(home.calls, containsAll(['roadmap:2', 'feedback:2:1']));
     expect(learning.calls, containsAll(['summaries:2', 'wishes:2']));
+  });
+
+  testWidgets(
+    'Kết quả đọc hiện 2 biểu đồ cảm xúc khi có feelingCounts và emotionCounts',
+    (tester) async {
+      final learning = _FakeLearning(
+        overviewJson: const <String, dynamic>{
+          'feelingCounts': {'VeryLike': 2, 'Like': 1},
+          'emotionCounts': {'Happy': 3},
+        },
+      );
+      await _pump(tester, learning: learning);
+      await _openTab(tester, 'Kết quả đọc');
+      await tester.pumpAndSettle();
+
+      expect(find.text('Mức thích truyện'), findsOneWidget);
+      expect(find.text('Cảm xúc sau khi đọc'), findsOneWidget);
+      expect(find.descendant(of: find.byType(LearningEmotionPie), matching: find.text('😍 Rất thích')), findsOneWidget);
+      expect(find.descendant(of: find.byType(LearningEmotionPie), matching: find.text('😄 Vui')), findsOneWidget);
+      expect(find.text('Rất thích · 2'), findsNothing);
+    },
+  );
+
+  testWidgets('Kết quả đọc hiện thông báo rỗng khi chưa có cảm xúc nào', (
+    tester,
+  ) async {
+    await _pump(tester);
+    await _openTab(tester, 'Kết quả đọc');
+    await tester.pumpAndSettle();
+
+    expect(find.text('Bé chưa chọn cảm xúc nào.'), findsOneWidget);
+    expect(find.text('Mức thích truyện'), findsNothing);
   });
 
   for (final size in const [
