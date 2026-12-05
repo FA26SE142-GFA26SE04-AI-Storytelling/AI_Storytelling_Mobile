@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_animate/flutter_animate.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 
 import '../../../core/network/api_exception.dart';
 import '../../../core/theme/kid_metrics.dart';
@@ -14,8 +15,10 @@ import '../../../core/widgets/tt_state_views.dart';
 import '../../../core/widgets/tt_toast.dart';
 import '../../../models/child_rewards_dto.dart';
 import '../data/kid_rewards_repository.dart';
+import '../home/kid_home_providers.dart';
 
 /// Màn hình Phần thưởng của bé (Cây tri thức và EXP).
+/// Mở ra mà còn EXP chưa tưới thì cây tự được tưới (không còn nút Tưới cây), thanh EXP chạy dài ra.
 class KidRewardsScreen extends ConsumerStatefulWidget {
   const KidRewardsScreen({super.key});
 
@@ -27,6 +30,7 @@ class _KidRewardsScreenState extends ConsumerState<KidRewardsScreen> {
   ChildRewards? _rewards;
   bool _isLoading = true;
   bool _isWatering = false;
+  bool _autoWatered = false;
   String? _errorMessage;
 
   int? _lastExpPoured;
@@ -55,6 +59,13 @@ class _KidRewardsScreenState extends ConsumerState<KidRewardsScreen> {
         _isLoading = false;
         _errorMessage = null;
       });
+      // Chờ khung hiện xong để bé kịp thấy thanh EXP cũ rồi mới chạy dài ra.
+      if (!_autoWatered && data.knowledgeTree.expToWater > 0) {
+        _autoWatered = true;
+        Future.delayed(700.ms, () {
+          if (mounted) _waterTree();
+        });
+      }
     } catch (e) {
       if (!mounted) return;
       final message = e is ApiException
@@ -103,6 +114,8 @@ class _KidRewardsScreenState extends ConsumerState<KidRewardsScreen> {
           _treePopKey++;
         }
       });
+
+      ref.invalidate(kidLobbyRewardsProvider);
 
       if (result.newTreePlanted) {
         showTtToast(
@@ -229,63 +242,72 @@ class _KidRewardsScreenState extends ConsumerState<KidRewardsScreen> {
   Widget build(BuildContext context) {
     final tt = context.tt;
 
-    return Scaffold(
-      backgroundColor: tt.bg,
-      appBar: AppBar(
+    // Vào thẳng từ màn sau khi đọc (context.go) thì không có trang dưới: quay lại thì về sảnh của bé.
+    return PopScope(
+      canPop: Navigator.canPop(context),
+      onPopInvokedWithResult: (didPop, _) {
+        if (!didPop) context.go('/kid');
+      },
+      child: Scaffold(
         backgroundColor: tt.bg,
-        elevation: 0,
-        scrolledUnderElevation: 0,
-        toolbarHeight: kKidMinTap,
-        leading: IconButton(
-          constraints: const BoxConstraints.tightFor(
-            width: kKidMinTap,
-            height: kKidMinTap,
+        appBar: AppBar(
+          backgroundColor: tt.bg,
+          elevation: 0,
+          scrolledUnderElevation: 0,
+          toolbarHeight: kKidMinTap,
+          leading: IconButton(
+            constraints: const BoxConstraints.tightFor(
+              width: kKidMinTap,
+              height: kKidMinTap,
+            ),
+            icon: const Icon(Icons.arrow_back),
+            tooltip: 'Quay lại',
+            onPressed: () => Navigator.canPop(context)
+                ? Navigator.pop(context)
+                : context.go('/kid'),
           ),
-          icon: const Icon(Icons.arrow_back),
-          tooltip: 'Quay lại',
-          onPressed: () => Navigator.maybePop(context),
-        ),
-        title: const Text(
-          'Phần thưởng',
-          style: TextStyle(fontWeight: FontWeight.bold),
-        ),
-        centerTitle: true,
-        actions: [
-          if (_rewards != null)
-            Padding(
-              padding: const EdgeInsets.only(right: 16),
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Icon(
-                    Icons.local_fire_department,
-                    color: tt.goldDeep,
-                    size: 24,
-                  ),
-                  const SizedBox(width: 4),
-                  Text(
-                    '${_rewards!.streakDays}',
-                    style: TextStyle(
-                      color: tt.text,
-                      fontSize: 18,
-                      fontWeight: FontWeight.bold,
+          title: const Text(
+            'Phần thưởng',
+            style: TextStyle(fontWeight: FontWeight.bold),
+          ),
+          centerTitle: true,
+          actions: [
+            if (_rewards != null)
+              Padding(
+                padding: const EdgeInsets.only(right: 16),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Icon(
+                      Icons.local_fire_department,
+                      color: tt.goldDeep,
+                      size: 24,
                     ),
-                  ),
-                ],
+                    const SizedBox(width: 4),
+                    Text(
+                      '${_rewards!.streakDays}',
+                      style: TextStyle(
+                        color: tt.text,
+                        fontSize: 18,
+                        fontWeight: FontWeight.bold,
+                      ),
+                    ),
+                  ],
+                ),
               ),
-            ),
-        ],
-      ),
-      body: SafeArea(
-        child: _buildBody(tt)
-            .animate()
-            .fadeIn(duration: 400.ms, curve: Curves.easeOut)
-            .slideY(
-              begin: 0.05,
-              end: 0,
-              duration: 400.ms,
-              curve: Curves.easeOut,
-            ),
+          ],
+        ),
+        body: SafeArea(
+          child: _buildBody(tt)
+              .animate()
+              .fadeIn(duration: 400.ms, curve: Curves.easeOut)
+              .slideY(
+                begin: 0.05,
+                end: 0,
+                duration: 400.ms,
+                curve: Curves.easeOut,
+              ),
+        ),
       ),
     );
   }
@@ -356,10 +378,7 @@ class _KidRewardsScreenState extends ConsumerState<KidRewardsScreen> {
                       const SizedBox(height: 20),
                       const TtSkeleton(width: 180, height: 26),
                       const SizedBox(height: 16),
-                      const TtSkeleton(
-                        width: double.infinity,
-                        height: 12,
-                      ),
+                      const TtSkeleton(width: double.infinity, height: 12),
                       const SizedBox(height: 20),
                       Row(
                         mainAxisAlignment: MainAxisAlignment.center,
@@ -397,7 +416,6 @@ class _KidRewardsScreenState extends ConsumerState<KidRewardsScreen> {
     final int stageIndex = kTreeStageCodes
         .indexOf(knowledgeTree.stage)
         .clamp(0, 4);
-    final bool canWater = knowledgeTree.expToWater > 0 && !_isWatering;
 
     final badges = rewards.badges;
     final earnedCount = badges.where((b) => b.earned).length;
@@ -452,53 +470,116 @@ class _KidRewardsScreenState extends ConsumerState<KidRewardsScreen> {
                       children: [
                         treeWidget,
                         const SizedBox(height: 16),
-                        Text.rich(
-                          TextSpan(
-                            children: [
+                        Stack(
+                          clipBehavior: Clip.none,
+                          alignment: Alignment.center,
+                          children: [
+                            Text.rich(
                               TextSpan(
-                                text: '${rewards.expTotal} ',
-                                style: TextStyle(
-                                  fontSize: 22,
-                                  fontWeight: FontWeight.bold,
-                                  color: tt.text,
+                                children: [
+                                  TextSpan(
+                                    text: '${rewards.expTotal} ',
+                                    style: TextStyle(
+                                      fontSize: 22,
+                                      fontWeight: FontWeight.bold,
+                                      color: tt.text,
+                                    ),
+                                  ),
+                                  TextSpan(
+                                    text: 'EXP',
+                                    style: TextStyle(
+                                      fontSize: 22,
+                                      fontWeight: FontWeight.bold,
+                                      color: tt.goldDeep,
+                                    ),
+                                  ),
+                                  TextSpan(
+                                    text: ' · ${knowledgeTree.stageName}',
+                                    style: TextStyle(
+                                      fontSize: 22,
+                                      fontWeight: FontWeight.bold,
+                                      color: tt.text,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                              textAlign: TextAlign.center,
+                            ),
+                            if (_lastExpPoured != null && _floatingExpKey > 0)
+                              Positioned(
+                                top: -24,
+                                child: IgnorePointer(
+                                  child: KeyedSubtree(
+                                    key: ValueKey(
+                                      'floating_exp_$_floatingExpKey',
+                                    ),
+                                    child:
+                                        Text(
+                                              '+$_lastExpPoured EXP',
+                                              style: TextStyle(
+                                                fontSize: 24,
+                                                fontWeight: FontWeight.w900,
+                                                color: tt.goldDeep,
+                                                shadows: [
+                                                  Shadow(
+                                                    color: Colors.black
+                                                        .withValues(
+                                                          alpha: 0.15,
+                                                        ),
+                                                    blurRadius: 4,
+                                                    offset: const Offset(0, 2),
+                                                  ),
+                                                ],
+                                              ),
+                                            )
+                                            .animate()
+                                            .moveY(
+                                              begin: 0,
+                                              end: -45,
+                                              duration: 1200.ms,
+                                              curve: Curves.easeOut,
+                                            )
+                                            .fadeOut(
+                                              duration: 1200.ms,
+                                              curve: Curves.easeIn,
+                                            ),
+                                  ),
                                 ),
                               ),
-                              TextSpan(
-                                text: 'EXP',
-                                style: TextStyle(
-                                  fontSize: 22,
-                                  fontWeight: FontWeight.bold,
-                                  color: tt.goldDeep,
-                                ),
-                              ),
-                              TextSpan(
-                                text: ' · ${knowledgeTree.stageName}',
-                                style: TextStyle(
-                                  fontSize: 22,
-                                  fontWeight: FontWeight.bold,
-                                  color: tt.text,
-                                ),
-                              ),
-                            ],
-                          ),
-                          textAlign: TextAlign.center,
+                          ],
                         ),
                         if (knowledgeTree.nextStageAt != null) ...[
                           const SizedBox(height: 14),
                           ClipRRect(
                             borderRadius: BorderRadius.circular(8),
-                            child: LinearProgressIndicator(
-                              value:
-                                  (knowledgeTree.nextStageAt! > 0
-                                          ? knowledgeTree.currentTreeExp /
-                                                knowledgeTree.nextStageAt!
-                                          : 0.0)
-                                      .clamp(0.0, 1.0),
-                              minHeight: 12,
-                              backgroundColor: tt.surface2,
-                              valueColor: AlwaysStoppedAnimation<Color>(
-                                tt.primary,
+                            // Tưới xong: thanh chạy từ mức cũ tới mức mới rồi loé sáng một lần.
+                            child: TweenAnimationBuilder<double>(
+                              tween: Tween(
+                                end:
+                                    (knowledgeTree.nextStageAt! > 0
+                                            ? knowledgeTree.currentTreeExp /
+                                                  knowledgeTree.nextStageAt!
+                                            : 0.0)
+                                        .clamp(0.0, 1.0),
                               ),
+                              duration: 1200.ms,
+                              curve: Curves.easeOutCubic,
+                              builder: (context, value, _) {
+                                final bar = LinearProgressIndicator(
+                                  value: value,
+                                  minHeight: 12,
+                                  backgroundColor: tt.surface2,
+                                  valueColor: AlwaysStoppedAnimation<Color>(
+                                    tt.primary,
+                                  ),
+                                );
+                                if (_floatingExpKey == 0) return bar;
+                                return bar
+                                    .animate(
+                                      key: ValueKey('exp_bar_$_floatingExpKey'),
+                                    )
+                                    .shimmer(duration: 1200.ms, color: tt.gold);
+                              },
                             ),
                           ),
                         ],
@@ -509,58 +590,6 @@ class _KidRewardsScreenState extends ConsumerState<KidRewardsScreen> {
                   ),
                 ],
               ),
-            ),
-            const SizedBox(height: 24),
-            Stack(
-              clipBehavior: Clip.none,
-              alignment: Alignment.center,
-              children: [
-                KidBtn3D(
-                  label: 'Tưới cây (+${knowledgeTree.expToWater})',
-                  color: tt.primary,
-                  icon: Icons.water_drop,
-                  expand: true,
-                  onPressed: canWater ? _waterTree : null,
-                ),
-                if (_lastExpPoured != null && _floatingExpKey > 0)
-                  Positioned(
-                    top: -20,
-                    child: IgnorePointer(
-                      child: KeyedSubtree(
-                        key: ValueKey('floating_exp_$_floatingExpKey'),
-                        child:
-                            Text(
-                                  '+$_lastExpPoured EXP',
-                                  style: TextStyle(
-                                    fontSize: 24,
-                                    fontWeight: FontWeight.w900,
-                                    color: tt.goldDeep,
-                                    shadows: [
-                                      Shadow(
-                                        color: Colors.black.withValues(
-                                          alpha: 0.15,
-                                        ),
-                                        blurRadius: 4,
-                                        offset: const Offset(0, 2),
-                                      ),
-                                    ],
-                                  ),
-                                )
-                                .animate()
-                                .moveY(
-                                  begin: 0,
-                                  end: -45,
-                                  duration: 1200.ms,
-                                  curve: Curves.easeOut,
-                                )
-                                .fadeOut(
-                                  duration: 1200.ms,
-                                  curve: Curves.easeIn,
-                                ),
-                      ),
-                    ),
-                  ),
-              ],
             ),
             const SizedBox(height: 28),
             KidPanel(
@@ -582,10 +611,7 @@ class _KidRewardsScreenState extends ConsumerState<KidRewardsScreen> {
                             child: Center(
                               child: Text(
                                 'Chưa có thông tin huy hiệu',
-                                style: TextStyle(
-                                  color: tt.muted,
-                                  fontSize: 16,
-                                ),
+                                style: TextStyle(color: tt.muted, fontSize: 16),
                               ),
                             ),
                           )
@@ -603,8 +629,9 @@ class _KidRewardsScreenState extends ConsumerState<KidRewardsScreen> {
                                   Icon(
                                     Icons.emoji_events,
                                     size: 38,
-                                    color:
-                                        badge.earned ? tt.goldDeep : tt.muted,
+                                    color: badge.earned
+                                        ? tt.goldDeep
+                                        : tt.muted,
                                   ),
                                   const SizedBox(height: 8),
                                   Text(

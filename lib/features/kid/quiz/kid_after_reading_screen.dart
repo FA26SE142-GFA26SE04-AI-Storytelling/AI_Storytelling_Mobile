@@ -489,7 +489,7 @@ class _KidAfterReadingScreenState extends ConsumerState<KidAfterReadingScreen> {
           // Khoảng cách trước nút thư viện — ẩn khi màn hẹp
           if (!isNarrow) const SizedBox(width: 6),
 
-          // Nút "Về thư viện"
+          // Nút "Trở về": về chỗ cây tri thức để cây tự tưới
           _buildLibraryButton(tt, isNarrow),
         ],
       ),
@@ -497,37 +497,39 @@ class _KidAfterReadingScreenState extends ConsumerState<KidAfterReadingScreen> {
   }
 
   Widget _buildLibraryButton(TtColors tt, bool isNarrow) {
+    // Bố mẹ tắt Phần thưởng thì về sảnh của bé.
+    void back() {
+      if (!mounted) return;
+      context.go(_on(kKidFeatureRewards) ? '/kid/rewards' : '/kid');
+    }
+
     if (isNarrow) {
       return SizedBox(
         width: kKidMinTap,
         height: kKidMinTap,
         child: IconButton(
           icon: const Icon(
-            Icons.local_library_rounded,
+            Icons.arrow_back_rounded,
             color: Colors.white,
             size: 24,
           ),
-          tooltip: 'Về thư viện',
+          tooltip: 'Trở về',
           style: IconButton.styleFrom(
             backgroundColor: tt.primary,
             shape: RoundedRectangleBorder(
               borderRadius: BorderRadius.circular(14),
             ),
           ),
-          onPressed: () {
-            if (mounted) context.go('/kid');
-          },
+          onPressed: back,
         ),
       );
     }
 
     return KidBtn3D(
-      label: 'Về thư viện',
-      icon: Icons.local_library_rounded,
+      label: 'Trở về',
+      icon: Icons.arrow_back_rounded,
       color: tt.primary,
-      onPressed: () {
-        if (mounted) context.go('/kid');
-      },
+      onPressed: back,
     );
   }
 }
