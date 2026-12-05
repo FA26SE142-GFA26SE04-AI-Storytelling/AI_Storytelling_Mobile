@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -32,6 +34,10 @@ class _VerifyEmailScreenState extends ConsumerState<VerifyEmailScreen> {
   bool _submitting = false;
   bool _resending = false;
 
+  /// Khớp thời gian chờ gửi lại 60s của Backend, tránh bấm liên tục chạm giới hạn chung.
+  int _resendWait = 0;
+  Timer? _resendTimer;
+
   @override
   void initState() {
     super.initState();
@@ -39,8 +45,19 @@ class _VerifyEmailScreenState extends ConsumerState<VerifyEmailScreen> {
     _otpController = TextEditingController();
   }
 
+  void _startResendWait() {
+    _resendTimer?.cancel();
+    setState(() => _resendWait = 60);
+    _resendTimer = Timer.periodic(const Duration(seconds: 1), (t) {
+      if (!mounted) return t.cancel();
+      setState(() => _resendWait--);
+      if (_resendWait <= 0) t.cancel();
+    });
+  }
+
   @override
   void dispose() {
+    _resendTimer?.cancel();
     _emailController.dispose();
     _otpController.dispose();
     super.dispose();
@@ -98,9 +115,10 @@ class _VerifyEmailScreenState extends ConsumerState<VerifyEmailScreen> {
           .read(authRepositoryProvider)
           .resendVerificationEmail(email: email);
       if (!mounted) return;
+      _startResendWait();
       showTtToast(
         context,
-        'Đã gửi lại mã xác thực.',
+        'Nếu email đã đăng ký và chưa xác thực, mã mới sẽ được gửi trong ít phút.',
         type: TtToastType.success,
       );
     } on ApiException catch (e) {
@@ -169,12 +187,14 @@ class _VerifyEmailScreenState extends ConsumerState<VerifyEmailScreen> {
             ),
             const SizedBox(height: 16),
             TtButton(
-              label: 'Gửi lại mã',
+              label: _resendWait > 0 ? 'Gửi lại (${_resendWait}s)' : 'Gửi lại mã',
               icon: Icons.refresh_rounded,
               variant: TtButtonVariant.secondary,
               expanded: true,
               isLoading: _resending,
-              onPressed: (_submitting || _resending) ? null : _resendCode,
+              onPressed: (_submitting || _resending || _resendWait > 0)
+                  ? null
+                  : _resendCode,
             ),
             const SizedBox(height: 16),
             TextButton(
