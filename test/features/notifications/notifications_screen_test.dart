@@ -16,14 +16,14 @@ import 'package:ai_storytelling_mobile/models/notification_dto.dart';
 class _FakeChildren implements ChildProfileRepository {
   @override
   Future<List<ChildProfileDto>> fetchMine() async => const [
-        ChildProfileDto(
-          id: 1,
-          nickname: 'Bé An',
-          avatarId: 'avatar-cat',
-          ageBand: 'Age_6_8',
-          status: 'Active',
-        ),
-      ];
+    ChildProfileDto(
+      id: 1,
+      nickname: 'Bé An',
+      avatarId: 'avatar-cat',
+      ageBand: 'Age_6_8',
+      status: 'Active',
+    ),
+  ];
 
   @override
   dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
@@ -74,32 +74,32 @@ class _FakeRepo implements NotificationRepository {
 final _now = DateTime.now();
 
 List<NotificationDto> _sample() => [
-      NotificationDto(
-        id: 1,
-        childProfileId: 1,
-        type: 'StoryWishSubmitted',
-        group: 'children',
-        payload: '{"childProfileId":1,"wishId":5}',
-        status: 'Unread',
-        createdAt: _now.subtract(const Duration(minutes: 5)),
-      ),
-      NotificationDto(
-        id: 2,
-        type: 'PaymentConfirmed',
-        group: 'account',
-        payload: '{"orderCode":123}',
-        status: 'Unread',
-        createdAt: _now.subtract(const Duration(hours: 2)),
-      ),
-      NotificationDto(
-        id: 3,
-        type: 'SomethingBrandNew',
-        payload: '{"secret":"x"}',
-        status: 'Read',
-        readAt: _now,
-        createdAt: _now.subtract(const Duration(days: 3)),
-      ),
-    ];
+  NotificationDto(
+    id: 1,
+    childProfileId: 1,
+    type: 'StoryWishSubmitted',
+    group: 'children',
+    payload: '{"childProfileId":1,"wishId":5}',
+    status: 'Unread',
+    createdAt: _now.subtract(const Duration(minutes: 5)),
+  ),
+  NotificationDto(
+    id: 2,
+    type: 'PaymentConfirmed',
+    group: 'account',
+    payload: '{"orderCode":123}',
+    status: 'Unread',
+    createdAt: _now.subtract(const Duration(hours: 2)),
+  ),
+  NotificationDto(
+    id: 3,
+    type: 'SomethingBrandNew',
+    payload: '{"secret":"x"}',
+    status: 'Read',
+    readAt: _now,
+    createdAt: _now.subtract(const Duration(days: 3)),
+  ),
+];
 
 Future<(ProviderContainer, _FakeRepo)> _pump(
   WidgetTester tester, {
@@ -149,6 +149,10 @@ Future<(ProviderContainer, _FakeRepo)> _pump(
         path: '/learning',
         builder: (_, _) => const Scaffold(body: Text('LEARNING_TAB')),
       ),
+      GoRoute(
+        path: '/account',
+        builder: (_, _) => const Scaffold(body: Text('ACCOUNT_TAB')),
+      ),
     ],
   );
   addTearDown(router.dispose);
@@ -165,8 +169,9 @@ Future<(ProviderContainer, _FakeRepo)> _pump(
 
 void main() {
   supervisorTests();
-  testWidgets('hiện danh sách: câu dễ hiểu, tên bé, không lộ JSON',
-      (tester) async {
+  testWidgets('hiện danh sách: câu dễ hiểu, tên bé, không lộ JSON', (
+    tester,
+  ) async {
     await _pump(tester);
 
     expect(find.text('Thông báo'), findsOneWidget);
@@ -179,8 +184,9 @@ void main() {
     expect(find.byKey(const ValueKey('unread-dot')), findsNWidgets(2));
   });
 
-  testWidgets('chạm thông báo điều ước: đánh dấu đọc, chọn bé, mở Học tập',
-      (tester) async {
+  testWidgets('chạm thông báo điều ước: đánh dấu đọc, chọn bé, mở Học tập', (
+    tester,
+  ) async {
     final (container, repo) = await _pump(tester);
 
     await tester.tap(find.text('Bé vừa gửi một điều ước'));
@@ -191,23 +197,26 @@ void main() {
     expect(find.text('LEARNING_TAB'), findsOneWidget);
   });
 
-  testWidgets('chạm thông báo không có đích: chỉ đánh dấu đọc, ở lại',
-      (tester) async {
+  testWidgets('chạm thông báo thanh toán: đánh dấu đọc, mở Tài khoản', (
+    tester,
+  ) async {
     final (_, repo) = await _pump(tester);
 
     await tester.tap(find.text('Thanh toán thành công, gói đã được áp'));
     await tester.pumpAndSettle();
 
     expect(repo.read, [2]);
-    expect(find.text('LEARNING_TAB'), findsNothing);
-    expect(find.byKey(const ValueKey('unread-dot')), findsOneWidget);
+    expect(find.text('ACCOUNT_TAB'), findsOneWidget);
   });
 
-  testWidgets('chạm mục đã đọc thì không gọi lại API đọc', (tester) async {
+  testWidgets('chạm mục đã đọc không có đích: không gọi lại API đọc, ở lại', (
+    tester,
+  ) async {
     final (_, repo) = await _pump(tester);
     await tester.tap(find.text('Bạn có thông báo mới'));
     await tester.pumpAndSettle();
     expect(repo.read, isEmpty);
+    expect(find.text('Bạn có thông báo mới'), findsOneWidget);
   });
 
   testWidgets('Đánh dấu tất cả đã đọc', (tester) async {
@@ -221,8 +230,9 @@ void main() {
     expect(find.byKey(const ValueKey('unread-dot')), findsNothing);
   });
 
-  testWidgets('Xoá: có popup; Huỷ thì không xoá, Xoá thì gọi delete',
-      (tester) async {
+  testWidgets('Xoá: có popup; Huỷ thì không xoá, Xoá thì gọi delete', (
+    tester,
+  ) async {
     final (_, repo) = await _pump(tester);
 
     await tester.tap(find.byTooltip('Xoá thông báo').first);
@@ -262,8 +272,9 @@ void main() {
 
   group('không tràn', () {
     for (final size in const [Size(360, 740), Size(800, 1280)]) {
-      testWidgets('${size.width.toInt()}×${size.height.toInt()}',
-          (tester) async {
+      testWidgets('${size.width.toInt()}×${size.height.toInt()}', (
+        tester,
+      ) async {
         await _pump(tester, size: size);
         expect(tester.takeException(), isNull);
       });
