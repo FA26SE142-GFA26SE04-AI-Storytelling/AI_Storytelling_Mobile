@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter_animate/flutter_animate.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
-import 'package:url_launcher/url_launcher.dart';
 
 import 'package:ai_storytelling_mobile/core/theme/tt_colors.dart';
 import 'package:ai_storytelling_mobile/core/theme/tt_radius.dart';
@@ -10,15 +9,13 @@ import 'package:ai_storytelling_mobile/core/widgets/tt_button.dart';
 import 'package:ai_storytelling_mobile/core/widgets/tt_card.dart';
 import 'package:ai_storytelling_mobile/core/widgets/tt_confirm_dialog.dart';
 import 'package:ai_storytelling_mobile/core/widgets/tt_network_image.dart';
-import 'package:ai_storytelling_mobile/core/widgets/tt_toast.dart';
+import 'package:ai_storytelling_mobile/features/account/presentation/account_delete_dialog.dart';
 import 'package:ai_storytelling_mobile/features/account/presentation/account_email_dialog.dart';
 import 'package:ai_storytelling_mobile/features/account/presentation/account_name_dialog.dart';
 import 'package:ai_storytelling_mobile/features/account/presentation/account_password_dialog.dart';
 import 'package:ai_storytelling_mobile/features/auth/application/auth_controller.dart';
 import 'package:ai_storytelling_mobile/features/auth/data/auth_models.dart';
 import 'package:ai_storytelling_mobile/features/notifications/presentation/notification_bell.dart';
-
-const _deleteAccountUrl = 'https://www.taletale.site';
 
 /// Màn hình quản lý tài khoản người dùng.
 class AccountScreen extends ConsumerWidget {
@@ -70,8 +67,7 @@ class AccountScreen extends ConsumerWidget {
           _Item(
             icon: Icons.person_remove_rounded,
             label: 'Xoá tài khoản',
-            trailing: Icons.open_in_new_rounded,
-            onTap: () => _openDeleteAccount(context),
+            onTap: () => showDeleteAccountDialog(context, ref),
           ),
         ],
       ),
@@ -103,25 +99,6 @@ class AccountScreen extends ConsumerWidget {
         ),
       ),
     );
-  }
-
-  Future<void> _openDeleteAccount(BuildContext context) async {
-    var opened = false;
-    try {
-      opened = await launchUrl(
-        Uri.parse(_deleteAccountUrl),
-        mode: LaunchMode.externalApplication,
-      );
-    } catch (_) {
-      opened = false;
-    }
-    if (!opened && context.mounted) {
-      showTtToast(
-        context,
-        'Không mở được trình duyệt. Bạn hãy vào taletale.site để xoá tài khoản nhé.',
-        type: TtToastType.error,
-      );
-    }
   }
 
   Future<void> _confirmLogout(BuildContext context, WidgetRef ref) async {
@@ -205,14 +182,12 @@ class _Item {
     required this.icon,
     required this.label,
     required this.onTap,
-    this.trailing = Icons.chevron_right_rounded,
     this.badge = 0,
   });
 
   final IconData icon;
   final String label;
   final VoidCallback onTap;
-  final IconData trailing;
 
   /// Số chưa đọc hiện trong viên vàng trước mũi tên (0 = ẩn).
   final int badge;
@@ -276,7 +251,7 @@ class _Group extends StatelessWidget {
                         UnreadBadge(count: items[i].badge),
                         const SizedBox(width: 8),
                       ],
-                      Icon(items[i].trailing, color: tt.muted),
+                      Icon(Icons.chevron_right_rounded, color: tt.muted),
                     ],
                   ),
                   onTap: items[i].onTap,

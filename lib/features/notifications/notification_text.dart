@@ -38,31 +38,195 @@ const _texts = <String, String>{
   'payment_confirmed': 'Thanh toán thành công, gói đã được áp',
   'subscription_expiring':
       'Gói của bạn sắp hết hạn, hãy gia hạn để không gián đoạn',
-  'story_rating_published': 'Truyện của bạn vừa có đánh giá mới',
-  'story_rating_moderated': 'Đánh giá truyện của bạn đã được xem xét',
+  'story_rating_published': 'Truyện của bạn vừa có đánh giá mới từ phụ huynh',
+  'story_rating_moderated': 'Đánh giá của bạn đã được kiểm duyệt',
+  'roadmap_template_review_requested': 'Có lộ trình mẫu mới chờ bạn duyệt',
+  'event_award_approved': 'Bạn đã trúng giải sự kiện',
+  'event_ended': 'Sự kiện bạn tham gia đã khép lại',
+  'event_result_published': 'Kết quả sự kiện đã được công bố',
+  'event_award_revoked': 'Một suất giải thưởng của bạn đã bị thu hồi',
+  'event_appeal_accepted': 'Đơn khiếu nại sự kiện của bạn đã được chấp nhận',
+  'creator_application_approved': 'Đơn nhà sáng tạo đã được duyệt',
+  'creator_application_rejected': 'Đơn nhà sáng tạo bị từ chối',
+  'creator_tier_changed': 'Cấp nhà sáng tạo của bạn vừa thay đổi',
+  'creator_payout_paid': 'Bạn vừa được chi trả thu nhập',
+  'creator_payout_cancelled': 'Một lần chi trả đã bị huỷ, số dư được cộng lại',
+  'story_credit_released': 'Lượt AI giữ cho một truyện bỏ dở đã được trả lại',
+  'child_aged_up': 'Bé vừa lên tuổi mới, hồ sơ đã được cập nhật',
+  'child_age_range_exceeded':
+      'Bé đã quá 10 tuổi, hồ sơ tiếp tục dùng nội dung của tuổi 10',
 };
+
+const _archivedReasons = <String, String>{
+  'safetyconcern': 'vi phạm an toàn nội dung',
+  'copyright': 'vi phạm bản quyền',
+  'inappropriate': 'nội dung không phù hợp',
+  'supervisorpreference': 'theo yêu cầu quản lý',
+};
+
+Map<String, dynamic>? _parsePayload(String? payload) {
+  if (payload == null || payload.isEmpty) return null;
+  try {
+    final p = jsonDecode(payload);
+    return p is Map<String, dynamic> ? p : null;
+  } catch (_) {
+    return null;
+  }
+}
+
+/// Chuỗi không rỗng (đã cắt khoảng trắng) hoặc null.
+String? _str(Map<String, dynamic> p, String field) {
+  final v = p[field];
+  return v is String && v.trim().isNotEmpty ? v.trim() : null;
+}
+
+/// ` “tên”` hoặc rỗng, để nối vào câu.
+String _quoted(String? v) => v == null ? '' : ' “$v”';
+
+String _vnd(num v) {
+  final s = v.round().toString();
+  final grouped = s.replaceAllMapped(
+    RegExp(r'\B(?=(\d{3})+(?!\d))'),
+    (_) => '.',
+  );
+  return '$grouped đ';
+}
+
+String _childName(Map<String, dynamic> p) => _str(p, 'nickname') ?? 'Bé';
+
+String _two(int v) => v.toString().padLeft(2, '0');
+
+/// Câu chi tiết theo payload (chép từ web detailedText); null thì dùng câu chung.
+String? _detailedText(String key, Map<String, dynamic> p) {
+  final storyTitle = _str(p, 'storyTitle') ?? _str(p, 'title');
+  final titleQuoted = _quoted(storyTitle);
+  final yours = titleQuoted.isEmpty ? ' của bạn' : titleQuoted;
+  final reason = _str(p, 'reason');
+  final reasonSuffix = reason != null ? '. Lý do: $reason' : '';
+  switch (key) {
+    case 'account_security_changed':
+      final bank = p['bankName'];
+      final number = p['accountNumber'];
+      if (p['change'] != 'PayoutAccountChanged' ||
+          bank is! String ||
+          number is! String) {
+        return null;
+      }
+      final until = DateTime.tryParse(_str(p, 'holdUntil') ?? '')?.toLocal();
+      final hold = until != null
+          ? ' Các lần chi tạm giữ đến ${_two(until.hour)}:${_two(until.minute)} '
+              '${_two(until.day)}/${_two(until.month)}/${until.year}.'
+          : '';
+      return 'Thông tin nhận tiền vừa được đổi sang $bank · $number.$hold '
+          'Nếu không phải bạn, hãy liên hệ quản trị viên.';
+    case 'roadmap_template_review_requested':
+      return 'Lộ trình${_quoted(_str(p, 'roadmapName'))} đang chờ bạn duyệt';
+    case 'public_story_review_requested':
+      return 'Truyện${_quoted(_str(p, 'storyTitle'))} '
+          '${p['isResubmission'] == true ? 'được gửi duyệt lại' : 'đang chờ bạn duyệt'}';
+    case 'child_aged_up':
+      final age = p['age'];
+      return '${_childName(p)} vừa tròn ${age is num ? '${age.toInt()} tuổi' : 'tuổi mới'}.'
+          '${p['ageBandChanged'] == true ? ' Nhóm tuổi đã đổi, bạn nên xem lại chủ đề chặn và chế độ đọc của bé.' : ''}';
+    case 'child_age_range_exceeded':
+      return '${_childName(p)} đã quá 10 tuổi. Hồ sơ vẫn dùng nội dung của tuổi 10, bạn nên xem lại cài đặt cho bé.';
+    case 'creator_tier_changed':
+      if (p['tier'] == 'Partner') {
+        return 'Chúc mừng! Bạn đã lên nhà sáng tạo đối tác';
+      }
+      if (p['reason'] == 'revoked_by_admin') {
+        return 'Quản trị viên đã thu hồi cấp nhà sáng tạo đối tác của bạn';
+      }
+      if (p['reason'] == 'story_removed_for_violation') {
+        return 'Bạn mất cấp nhà sáng tạo đối tác vì có truyện bị gỡ do vi phạm';
+      }
+      return 'Bạn đã về cấp nhà sáng tạo thường vì chưa đạt tiêu chí đối tác 2 tháng liên tiếp';
+    case 'creator_payout_paid':
+      final amount = p['amountVnd'];
+      return amount is num ? 'Bạn vừa được chi trả ${_vnd(amount)}' : null;
+    case 'creator_payout_cancelled':
+      final amount = p['amountVnd'];
+      return amount is num
+          ? 'Lần chi ${_vnd(amount)} đã bị huỷ, số dư được cộng lại'
+          : null;
+    case 'story_credit_released':
+      final credits = p['credits'];
+      return 'Đã trả lại ${credits is num ? credits.toInt() : 1} lượt AI của truyện'
+          '${_quoted(_str(p, 'title') ?? _str(p, 'storyTitle'))} vì bị bỏ dở; làm tiếp truyện sẽ giữ lại lượt';
+    case 'story_rating_published':
+      final rating = p['rating'];
+      if (rating is num) {
+        return 'Truyện${titleQuoted.isEmpty ? ' của bạn' : titleQuoted} vừa nhận đánh giá ${rating.toInt()} sao từ phụ huynh';
+      }
+      return storyTitle != null
+          ? 'Truyện$titleQuoted vừa có đánh giá mới từ phụ huynh'
+          : null;
+    case 'story_rating_moderated':
+      if (p['decision'] == 'Hidden') {
+        return 'Đánh giá của bạn đã bị ẩn$reasonSuffix';
+      }
+      return p['decision'] == 'Approved'
+          ? 'Đánh giá của bạn đã được duyệt và đang hiển thị'
+          : null;
+    case 'event_ended':
+      return 'Sự kiện${_quoted(_str(p, 'eventTitle'))} đã khép lại! Kết quả sẽ sớm được công bố';
+    case 'event_result_published':
+      return 'Kết quả sự kiện${_quoted(_str(p, 'eventTitle'))} đã được công bố';
+    case 'event_award_revoked':
+      return 'Suất giải thưởng của sự kiện${_quoted(_str(p, 'eventTitle'))} đã bị thu hồi$reasonSuffix';
+    case 'event_appeal_accepted':
+      final note = _str(p, 'resolutionNote');
+      return 'Khiếu nại của bạn tại sự kiện${_quoted(_str(p, 'eventTitle'))} đã được chấp nhận'
+          '${note != null ? ': $note' : ''}';
+    case 'content_moderation_result':
+      final itemType = p['itemType'] is String ? p['itemType'] as String : '';
+      final raw = p['decision'];
+      final decision = raw is String ? raw.trim().toLowerCase() : '';
+      if (itemType == 'PublicStoryRemoval') {
+        if (decision == 'approved') return 'Yêu cầu gỡ truyện$yours đã được chấp thuận';
+        if (decision == 'rejected') return 'Yêu cầu gỡ truyện$yours đã bị từ chối';
+      }
+      if (itemType == 'PublicStoryReview' ||
+          decision == 'approved' ||
+          decision == 'rejected' ||
+          decision == 'changes_requested') {
+        if (decision == 'approved') return 'Truyện$yours đã được phê duyệt công khai';
+        if (decision == 'rejected') return 'Truyện$yours đã bị từ chối duyệt';
+        if (decision == 'changes_requested') {
+          return 'Truyện$yours cần chỉnh sửa theo góp ý kiểm duyệt';
+        }
+      }
+      if (itemType == 'GrayZoneStory' || decision == 'clear' || decision == 'block') {
+        if (decision == 'clear') return 'Truyện$yours đã qua kiểm duyệt vùng xám';
+        if (decision == 'block') {
+          return 'Truyện$yours đã bị chặn sau kiểm duyệt vùng xám';
+        }
+      }
+      return storyTitle != null ? 'Truyện$titleQuoted đã có kết quả kiểm duyệt' : null;
+    case 'creator_content_flagged':
+    case 'story_archived_by_moderation':
+      final normalized =
+          (reason ?? '').toLowerCase().replaceAll(RegExp(r'[^a-z]'), '');
+      final why = _archivedReasons[normalized];
+      final prefix = storyTitle != null ? 'Truyện$titleQuoted' : 'Truyện của bạn';
+      return why != null
+          ? '$prefix đã bị gỡ ($why)'
+          : '$prefix đã bị gỡ sau kiểm duyệt';
+    case 'content_report_resolved':
+      return storyTitle != null
+          ? 'Báo cáo về truyện$titleQuoted đã được xử lý'
+          : null;
+  }
+  return null;
+}
 
 /// Câu dễ hiểu cho một thông báo. Không bao giờ trả JSON/payload thô.
 String notificationText(NotificationDto n) {
   final key = notificationKey(n.type);
-  if (key == 'content_moderation_result' && n.payload != null) {
-    try {
-      final p = jsonDecode(n.payload!);
-      if (p is Map && p['itemType'] == 'PublicStoryRemoval') {
-        final raw = p['storyTitle'];
-        final title = raw is String && raw.trim().isNotEmpty
-            ? ' “${raw.trim()}”'
-            : '';
-        if (p['decision'] == 'approved') {
-          return 'Yêu cầu gỡ truyện$title đã được chấp thuận';
-        }
-        if (p['decision'] == 'rejected') {
-          return 'Yêu cầu gỡ truyện$title đã bị từ chối';
-        }
-      }
-    } catch (_) {
-      // Payload cũ hoặc hỏng: giữ câu chung.
-    }
+  final p = _parsePayload(n.payload);
+  if (p != null) {
+    final text = _detailedText(key, p);
+    if (text != null) return text;
   }
   return _texts[key] ?? 'Bạn có thông báo mới';
 }
@@ -97,8 +261,7 @@ String? notificationTarget(NotificationDto n) {
       key.startsWith('story_rating_') ||
       key == 'story_archived_by_moderation' ||
       key == 'content_moderation_result' ||
-      key == 'content_reported' ||
-      key == 'content_report_resolved') {
+      key.startsWith('content_report')) {
     return '/home';
   }
   return null;

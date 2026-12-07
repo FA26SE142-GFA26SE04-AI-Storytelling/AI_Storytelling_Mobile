@@ -63,7 +63,62 @@ void main() {
     );
     expect(
       notificationText(_n('ContentModerationResult', payload: no)),
-      'Yêu cầu gỡ truyện đã bị từ chối',
+      'Yêu cầu gỡ truyện của bạn đã bị từ chối',
+    );
+  });
+
+  test('các loại mới chép từ web: câu chung khi không có payload', () {
+    expect(notificationText(_n('EventEnded')), 'Sự kiện bạn tham gia đã khép lại');
+    expect(
+      notificationText(_n('StoryCreditReleased')),
+      'Lượt AI giữ cho một truyện bỏ dở đã được trả lại',
+    );
+    expect(
+      notificationText(_n('ChildAgedUp')),
+      'Bé vừa lên tuổi mới, hồ sơ đã được cập nhật',
+    );
+    expect(
+      notificationText(_n('CreatorApplicationApproved')),
+      'Đơn nhà sáng tạo đã được duyệt',
+    );
+  });
+
+  test('thông báo sự kiện lấy tên sự kiện từ payload', () {
+    const p = '{"eventId":3,"eventTitle":" Hội thi Kể chuyện "}';
+    expect(
+      notificationText(_n('EventResultPublished', payload: p)),
+      'Kết quả sự kiện “Hội thi Kể chuyện” đã được công bố',
+    );
+    expect(
+      notificationText(
+        _n('EventAppealAccepted',
+            payload: '{"eventTitle":"A","resolutionNote":"Đã xem lại"}'),
+      ),
+      'Khiếu nại của bạn tại sự kiện “A” đã được chấp nhận: Đã xem lại',
+    );
+    expect(
+      notificationText(
+        _n('EventAwardRevoked', payload: '{"eventTitle":"A","reason":"Sai luật"}'),
+      ),
+      'Suất giải thưởng của sự kiện “A” đã bị thu hồi. Lý do: Sai luật',
+    );
+  });
+
+  test('bé lên tuổi và chi trả đọc payload', () {
+    expect(
+      notificationText(
+        _n('ChildAgedUp',
+            payload: '{"nickname":"Bin","age":7,"ageBandChanged":true}'),
+      ),
+      startsWith('Bin vừa tròn 7 tuổi. Nhóm tuổi đã đổi'),
+    );
+    expect(
+      notificationText(_n('CreatorPayoutPaid', payload: '{"amountVnd":1500000}')),
+      'Bạn vừa được chi trả 1.500.000 đ',
+    );
+    expect(
+      notificationText(_n('StoryCreditReleased', payload: '{"credits":2,"title":"Rùa"}')),
+      startsWith('Đã trả lại 2 lượt AI của truyện “Rùa”'),
     );
   });
 

@@ -37,6 +37,17 @@ class FakeAccountRepository implements AccountRepository {
   Future<void> confirmEmailChange(String otp) => throw UnimplementedError();
 
   @override
+  Future<List<DeleteAccountChild>> deleteAccountPreview() =>
+      throw UnimplementedError();
+
+  @override
+  Future<void> deleteAccount({
+    required String currentPassword,
+    required bool deleteChildProfiles,
+  }) =>
+      throw UnimplementedError();
+
+  @override
   Future<List<LoginSessionDto>> listSessions() => throw UnimplementedError();
 
   @override

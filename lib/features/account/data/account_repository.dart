@@ -7,6 +7,14 @@ import '../../../core/storage/token_storage.dart';
 import '../../../models/audit_log_entry_dto.dart';
 import '../../../models/login_session_dto.dart';
 
+/// Một hồ sơ bé trong danh sách xem trước khi xoá tài khoản.
+class DeleteAccountChild {
+  const DeleteAccountChild({required this.nickname, required this.status});
+
+  final String nickname;
+  final String status;
+}
+
 // ─── Abstract contract ───────────────────────────────────────────────────────
 
 abstract class AccountRepository {
@@ -27,6 +35,14 @@ abstract class AccountRepository {
   });
 
   Future<void> confirmEmailChange(String otp);
+
+  /// Hồ sơ bé sẽ bị xoá cùng tài khoản (GET /Auth/me/delete-preview).
+  Future<List<DeleteAccountChild>> deleteAccountPreview();
+
+  Future<void> deleteAccount({
+    required String currentPassword,
+    required bool deleteChildProfiles,
+  });
 
   Future<List<LoginSessionDto>> listSessions();
 
@@ -124,6 +140,36 @@ class ApiAccountRepository implements AccountRepository {
           '/Auth/change-email/confirm',
           data: {
             'otp': otp,
+          },
+        );
+        _unwrap(response);
+      });
+
+  @override
+  Future<List<DeleteAccountChild>> deleteAccountPreview() => runApi(() async {
+        final data = _unwrap(await dio.get<dynamic>('/Auth/me/delete-preview'));
+        final raw = data is Map ? data['childProfiles'] : null;
+        if (raw is! List) return <DeleteAccountChild>[];
+        return [
+          for (final e in raw.whereType<Map>())
+            DeleteAccountChild(
+              nickname: '${e['nickname'] ?? ''}',
+              status: '${e['status'] ?? ''}',
+            ),
+        ];
+      });
+
+  @override
+  Future<void> deleteAccount({
+    required String currentPassword,
+    required bool deleteChildProfiles,
+  }) =>
+      runApi(() async {
+        final response = await dio.delete<dynamic>(
+          '/Auth/me',
+          data: {
+            'currentPassword': currentPassword,
+            'deleteChildProfiles': deleteChildProfiles,
           },
         );
         _unwrap(response);
