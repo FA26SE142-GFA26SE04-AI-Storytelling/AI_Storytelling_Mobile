@@ -18,6 +18,7 @@ import '../quiz/kid_after_reading_screen.dart';
 import '../time/kid_status_provider.dart';
 import '../time/kid_time_layer.dart';
 import 'kid_read_aloud_controller.dart';
+import 'kid_listen_only_button.dart';
 import 'kid_read_aloud_practice_page.dart';
 import 'kid_reader_audio.dart';
 import 'kid_reader_bottom_bar.dart';
@@ -128,6 +129,15 @@ class _KidReaderScreenState extends ConsumerState<KidReaderScreen>
   KidReaderController get _notifier =>
       ref.read(kidReaderControllerProvider(widget.storyId).notifier);
 
+  KidReaderState get _readerState =>
+      ref.read(kidReaderControllerProvider(widget.storyId));
+
+  /// Bố mẹ cho dùng giọng nói (mic). Tắt thì tương tác không có bước đọc to (như `voiceOn` của web).
+  bool get _voiceOn => !ref
+      .read(kidStatusProvider)
+      .disabledFeatures
+      .contains(kKidFeatureVoice);
+
   /// Huỷ bản ghi đọc to dở dang (không gửi chấm) và bỏ kết quả đang tô.
   void _cancelAloud() => unawaited(
     ref.read(kidReadAloudControllerProvider(widget.storyId).notifier).cancel(),
@@ -208,8 +218,22 @@ class _KidReaderScreenState extends ConsumerState<KidReaderScreen>
       );
     }
 
+    // Như web (goScene): vào lại cảnh có tương tác đã xong thì mở vòng làm mới.
+    final newScene = state.sceneIndexOfPage(i);
+    final replay = newScene != state.currentSceneIndex &&
+            _notifier.canReplayInteraction(newScene)
+        ? _notifier.replayInteraction(newScene)
+        : null;
+
     if (state.readingMode == KidReadingMode.listenFirst) {
-      _playPage(i);
+      if (replay == null) {
+        _playPage(i);
+      } else {
+        // Chờ tải lại tương tác rồi mới đọc để cuối cảnh hỏi lại đúng vòng mới.
+        replay.whenComplete(() {
+          if (mounted && _readerState.currentPage == i) _playPage(i);
+        });
+      }
     }
   }
 
@@ -260,6 +284,7 @@ class _KidReaderScreenState extends ConsumerState<KidReaderScreen>
       }
 
       final it = scene.interaction!;
+      final voiceOn = _voiceOn;
       _cancelAloud();
       final r = await Navigator.of(context).push<KidInteractionResult>(
         PageRouteBuilder<KidInteractionResult>(
@@ -277,9 +302,14 @@ class _KidReaderScreenState extends ConsumerState<KidReaderScreen>
               ),
               steps: ({required sound, required trace}) =>
                   _notifier.saveListeningSteps(it.id, sound: sound, trace: trace),
-              readAloud: (path, {lineId}) =>
-                  _notifier.interactionReadAloud(it.id, path, lineId: lineId),
-              freeAnswer: (path) => _notifier.interactionFreeAnswer(it.id, path),
+              // Bố mẹ tắt đọc to: không có mic (các thân tự bỏ qua bước nói).
+              readAloud: voiceOn
+                  ? (path, {lineId}) => _notifier.interactionReadAloud(
+                      it.id, path, lineId: lineId)
+                  : null,
+              freeAnswer: voiceOn
+                  ? (path) => _notifier.interactionFreeAnswer(it.id, path)
+                  : null,
             ),
           ),
           transitionsBuilder: (_, anim, _, child) => SlideTransition(
@@ -415,6 +445,16 @@ class _KidReaderScreenState extends ConsumerState<KidReaderScreen>
       _audio.stop();
       setState(() => _activeSegmentId = null);
     } else {
+      // Như web (onListen): nghe lại cảnh đã làm tương tác thì mở vòng làm mới trước.
+      final sceneIndex = _readerState.sceneIndexOfPage(currentPage);
+      if (_notifier.canReplayInteraction(sceneIndex)) {
+        _notifier.replayInteraction(sceneIndex).whenComplete(() {
+          if (mounted && _readerState.currentPage == currentPage) {
+            _playPage(currentPage);
+          }
+        });
+        return;
+      }
       _playPage(currentPage);
     }
   }
@@ -669,7 +709,7 @@ class _KidReaderScreenState extends ConsumerState<KidReaderScreen>
         // ── Header ──
         Padding(
           padding: const EdgeInsets.fromLTRB(12, 8, 12, 4),
-          child: Row(
+          child: LayoutBuilder(builder: (context, box) => Row(
             children: [
               // Nút thoát
               IconButton(
@@ -719,6 +759,13 @@ class _KidReaderScreenState extends ConsumerState<KidReaderScreen>
                 ),
               ),
               const SizedBox(width: 4),
+
+              // Chỉ nghe: bật thì không hỏi tương tác (PUT listen-only như web)
+              KidListenOnlyButton(
+                on: state.listenOnly,
+                showLabel: box.maxWidth >= 480,
+                onPressed: _notifier.toggleListenOnly,
+              ),
 
               // Chế độ đọc
               IconButton(
@@ -785,7 +832,7 @@ class _KidReaderScreenState extends ConsumerState<KidReaderScreen>
                 ),
               ),
             ],
-          ),
+          )),
         ),
 
         // ── PageView ──

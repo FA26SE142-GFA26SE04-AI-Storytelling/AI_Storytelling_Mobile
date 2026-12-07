@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 
 import '../../../core/theme/tt_colors.dart';
@@ -35,6 +37,11 @@ import 'kid_stage.dart';
 import 'kid_world.dart';
 
 export 'kid_stage.dart' show KidInteractionActions, KidInteractionResult;
+
+/// Sau khi hết tiếng phản hồi: chờ thêm rồi tự đọc tiếp (như web). Không có tiếng thì chờ lâu hơn.
+const kKidAutoContinueAfterAudio = Duration(milliseconds: 1500);
+const kKidAutoContinueSilent = Duration(milliseconds: 4000);
+const kKidAutoContinueTick = Duration(milliseconds: 250);
 
 /// "Sân khấu tranh": màn tương tác gần toàn màn hình. Trên: ếch + câu hỏi + loa + đóng;
 /// giữa: thân theo loại (một file mỗi loại); dưới: dải phản hồi + Bỏ qua / Đọc tiếp.
@@ -114,6 +121,29 @@ class _KidInteractionScreenState extends State<KidInteractionScreen> {
     setState(() {
       if (_stage.done && _stage.noteTone == KidNoteTone.ok) _won = true;
     });
+    if (_stage.done) _watchAutoContinue();
+  }
+
+  Timer? _auto;
+  int _idleMs = 0;
+  bool _heard = false;
+  bool _closed = false;
+
+  /// Bé xong thì tự đọc tiếp (như web): chờ tiếng phản hồi / giải thích phát hết rồi thêm một nhịp cho bé nhìn kết quả;
+  /// chưa có tiếng nào thì chờ lâu hơn. Bé bấm nghe lại giữa chừng thì tính nhịp lại; nút "Đọc tiếp" vẫn dùng được.
+  void _watchAutoContinue() {
+    if (_auto != null || _closed) return;
+    _auto = Timer.periodic(kKidAutoContinueTick, (_) {
+      if (!mounted) return;
+      if (widget.audio.isPlaying || _stage.playingKey != null) {
+        _heard = true;
+        _idleMs = 0;
+        return;
+      }
+      _idleMs += kKidAutoContinueTick.inMilliseconds;
+      final wait = _heard ? kKidAutoContinueAfterAudio : kKidAutoContinueSilent;
+      if (_idleMs >= wait.inMilliseconds) _close();
+    });
   }
 
   @override
@@ -126,6 +156,7 @@ class _KidInteractionScreenState extends State<KidInteractionScreen> {
 
   @override
   void dispose() {
+    _auto?.cancel();
     _stage.removeListener(_rebuild);
     _stage.dispose();
     if (widget.recorder == null) _recorder.dispose();
@@ -133,6 +164,8 @@ class _KidInteractionScreenState extends State<KidInteractionScreen> {
   }
 
   void _close([KidInteractionResult result = const KidInteractionResult(resume: true)]) {
+    _auto?.cancel();
+    _closed = true;
     _stage.stop();
     Navigator.of(context).pop(result);
   }

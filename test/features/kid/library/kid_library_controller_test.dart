@@ -89,6 +89,14 @@ class FakeKidReadingRepository implements KidReadingRepository {
       throw UnimplementedError();
 
   @override
+  Future<ReadingFlags> listenOnly(String sessionId, {required bool value}) =>
+      throw UnimplementedError();
+
+  @override
+  Future<void> replayInteraction(String sessionId, int interactionId) =>
+      throw UnimplementedError();
+
+  @override
   Future<ReadingSignal> signal(String sessionId) => throw UnimplementedError();
 
   @override

@@ -99,6 +99,9 @@ class KidStage extends ChangeNotifier {
     if (audioUrl != null) playUrl(audioUrl, 'feedback');
   }
 
+  /// Lời khen sau khi bé đọc to (xanh + tiếng "match" của tương tác nếu có).
+  void praise(String text) => say(text, tone: KidNoteTone.ok, audioUrl: urls['match']);
+
   void finish() => _set(() => done = true);
 
   /// Gửi câu trả lời; tự hiện phản hồi + phát tiếng. [doneWhen] mặc định: hết lượt thử lại.

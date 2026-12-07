@@ -46,6 +46,12 @@ abstract class KidReadingRepository {
   /// Đánh dấu truyện yêu thích (favorite) của bé.
   Future<ReadingFlags> favorite(String sessionId, {required bool value});
 
+  /// Bật/tắt "chỉ nghe truyện": bật thì không dừng lại hỏi tương tác.
+  Future<ReadingFlags> listenOnly(String sessionId, {required bool value});
+
+  /// Bé nghe lại cảnh có tương tác đã xong: backend mở vòng mới (giữ lịch sử, không tính điểm).
+  Future<void> replayInteraction(String sessionId, int interactionId);
+
   Future<ReadingSignal> signal(String sessionId);
 
   Future<void> event(
@@ -357,6 +363,28 @@ class ApiKidReadingRepository implements KidReadingRepository {
         );
         final data = _unwrap(response) as Map<String, dynamic>;
         return ReadingFlags.fromJson(data);
+      });
+
+  @override
+  Future<ReadingFlags> listenOnly(String sessionId, {required bool value}) =>
+      _childCall(() async {
+        final response = await dio.put<dynamic>(
+          '/child/reading/sessions/$sessionId/listen-only',
+          data: {'value': value},
+          options: _childOptions(_token),
+        );
+        final data = _unwrap(response) as Map<String, dynamic>;
+        return ReadingFlags.fromJson(data);
+      });
+
+  @override
+  Future<void> replayInteraction(String sessionId, int interactionId) =>
+      _childCall(() async {
+        final response = await dio.post<dynamic>(
+          '/child/reading/sessions/$sessionId/listening/$interactionId/replay',
+          options: _childOptions(_token),
+        );
+        _unwrap(response);
       });
 
   @override

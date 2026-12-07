@@ -87,14 +87,12 @@ class _KidInteractionSentenceBodyState extends State<KidInteractionSentenceBody>
             onSend: (p) => _s.actions.readAloud!(p),
             onPlayModel: r?.sentenceAudioUrl == null ? null : () => _s.playUrl(r!.sentenceAudioUrl, 'sentence'),
             onStopAudio: _s.stop,
+            onPraise: _s.praise,
             onUnclear: () {
               _s.say('Mình nghe chưa rõ, mình đọc lại nhé.');
               _s.play([('unclear', _s.urls['unclear']), ('sentence', r?.sentenceAudioUrl)]);
             },
-            onFinished: (tried) {
-              if (tried) _s.say('Em đọc hay lắm!', tone: KidNoteTone.ok);
-              _s.finish();
-            },
+            onFinished: (_) => _s.finish(),
           ),
         ],
       ],

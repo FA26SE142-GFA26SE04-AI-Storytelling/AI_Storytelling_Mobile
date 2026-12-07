@@ -131,6 +131,24 @@ class FakeKidReadingRepository implements KidReadingRepository {
     return ReadingFlags(isFavorited: value);
   }
 
+  final List<bool> listenOnlyCalls = [];
+  final List<int> replayCalls = [];
+  ReadingContent? contentAfterReplay;
+
+  @override
+  Future<ReadingFlags> listenOnly(String sessionId, {required bool value}) async {
+    callOrder.add('listenOnly');
+    listenOnlyCalls.add(value);
+    return ReadingFlags(listenOnly: value);
+  }
+
+  @override
+  Future<void> replayInteraction(String sessionId, int interactionId) async {
+    callOrder.add('replay');
+    replayCalls.add(interactionId);
+    if (contentAfterReplay != null) contentResult = contentAfterReplay;
+  }
+
   @override
   Future<ReadingSignal> signal(String sessionId) async {
     callOrder.add('signal');
@@ -166,7 +184,7 @@ class FakeKidReadingRepository implements KidReadingRepository {
     String sessionId,
     int interactionId,
     ListeningAttemptRequest request,
-  ) => throw UnimplementedError();
+  ) async => ListeningAttemptResult(interactionId: interactionId, type: 'Checkpoint');
 
   @override
   Future<ReadAloudResult> readAloud(
@@ -706,6 +724,97 @@ void main() {
       );
       await notifier.load();
       expect(container.read(kidReaderControllerProvider('1')).currentPage, 0);
+    });
+
+    group('chỉ nghe và làm lại tương tác', () {
+      const it = ReadingInteraction(id: 5, type: 'Checkpoint');
+      ReadingContent content({bool attempted = false, bool listenOnly = false}) =>
+          ReadingContent(
+            sessionId: 101,
+            storyId: 1,
+            title: 'T',
+            listenOnly: listenOnly,
+            scenes: [
+              ReadingScene(
+                sceneId: 1, sceneIndex: 0, text: 'Một.',
+                interaction: it, attemptedInSession: attempted,
+              ),
+              const ReadingScene(sceneId: 2, sceneIndex: 1, text: 'Hai.'),
+            ],
+          );
+
+      Future<(KidReaderController, ProviderContainer, FakeKidReadingRepository)> open(
+        ReadingContent c,
+      ) async {
+        final repo = FakeKidReadingRepository()
+          ..startResult = const ReadingStarted(sessionId: 101, storyId: 1, lastPage: 1)
+          ..contentResult = c;
+        final container = ProviderContainer(
+          overrides: [kidReadingRepositoryProvider.overrideWithValue(repo)],
+        );
+        addTearDown(container.dispose);
+        final n = container.read(kidReaderControllerProvider('1').notifier);
+        await n.load();
+        return (n, container, repo);
+      }
+
+      test('toggleListenOnly gọi PUT rồi cập nhật state; bật thì không hỏi tương tác', () async {
+        final (n, container, repo) = await open(content());
+        KidReaderState s() => container.read(kidReaderControllerProvider('1'));
+        final scene = s().pages[0].scene;
+        expect(n.isInteractionPending(scene), isTrue);
+
+        await n.toggleListenOnly();
+        expect(repo.listenOnlyCalls, [true]);
+        expect(s().listenOnly, isTrue);
+        expect(n.isInteractionPending(scene), isFalse);
+
+        await n.toggleListenOnly();
+        expect(repo.listenOnlyCalls, [true, false]);
+        expect(s().listenOnly, isFalse);
+        expect(n.isInteractionPending(scene), isTrue);
+      });
+
+      test('listenOnly lấy từ content khi mở truyện', () async {
+        final (_, container, _) = await open(content(listenOnly: true));
+        expect(container.read(kidReaderControllerProvider('1')).listenOnly, isTrue);
+      });
+
+      test('replayInteraction: cảnh đã làm thì gọi replay, tải lại content và hỏi lại', () async {
+        final (n, container, repo) = await open(content(attempted: true));
+        KidReaderState s() => container.read(kidReaderControllerProvider('1'));
+        expect(n.canReplayInteraction(0), isTrue);
+        expect(n.isInteractionPending(s().pages[0].scene), isFalse);
+
+        repo.contentAfterReplay = content(); // vòng mới: attemptedInSession = false
+        await n.replayInteraction(0);
+
+        expect(repo.replayCalls, [5]);
+        expect(repo.contentCalls.length, 2);
+        expect(s().content!.scenes[0].attemptedInSession, isFalse);
+        expect(n.isInteractionPending(s().pages[0].scene), isTrue);
+      });
+
+      test('replayInteraction: bỏ id khỏi answeredInteractionIds, không gọi cho cảnh chưa làm hay khi chỉ nghe', () async {
+        final (n, container, repo) = await open(content());
+        KidReaderState s() => container.read(kidReaderControllerProvider('1'));
+        expect(n.canReplayInteraction(0), isFalse); // chưa làm
+        await n.replayInteraction(0);
+        expect(repo.replayCalls, isEmpty);
+
+        await n.attemptInteraction(interactionId: 5);
+        expect(s().answeredInteractionIds, {5});
+        expect(n.canReplayInteraction(0), isTrue);
+        repo.contentAfterReplay = content();
+        await n.replayInteraction(0);
+        expect(repo.replayCalls, [5]);
+        expect(s().answeredInteractionIds, isEmpty);
+
+        await n.attemptInteraction(interactionId: 5);
+        await n.toggleListenOnly();
+        expect(n.canReplayInteraction(0), isFalse); // chỉ nghe: không hỏi nên không làm lại
+        expect(n.canReplayInteraction(1), isFalse); // cảnh không có tương tác
+      });
     });
   });
 }

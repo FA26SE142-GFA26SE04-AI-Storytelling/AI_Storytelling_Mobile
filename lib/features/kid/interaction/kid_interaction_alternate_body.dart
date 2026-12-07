@@ -46,7 +46,12 @@ class _KidInteractionAlternateBodyState extends State<KidInteractionAlternateBod
       return;
     }
     final line = _lines[i];
-    if (_mine(line) && _s.actions.readAloud != null) return; // chờ bé đọc bằng mic
+    if (_mine(line)) {
+      if (_s.actions.readAloud != null) return; // chờ bé đọc bằng mic
+      // Bố mẹ tắt đọc to: bỏ qua lượt của bé, không để kẹt (như web).
+      _go(i + 1);
+      return;
+    }
     _s.play([('line:$i', line.audioUrl)], onDone: () => _go(i + 1));
   }
 

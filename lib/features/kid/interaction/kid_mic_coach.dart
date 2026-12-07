@@ -7,6 +7,7 @@ import 'package:flutter_animate/flutter_animate.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:record/record.dart';
 
+import '../../../core/network/api_exception.dart';
 import '../../../core/theme/tt_colors.dart';
 import '../../../core/widgets/kid_panel.dart';
 import '../../../core/widgets/tt_toast.dart';
@@ -76,6 +77,7 @@ class KidMicCoach extends StatefulWidget {
     this.text,
     this.maxRetries = 2,
     this.onUnclear,
+    this.onPraise,
   });
 
   final KidMicRecorder recorder;
@@ -90,6 +92,8 @@ class KidMicCoach extends StatefulWidget {
   final VoidCallback onStopAudio;
   /// Phát "mình nghe chưa rõ, mình đọc lại nhé" rồi giọng mẫu.
   final VoidCallback? onUnclear;
+  /// Lời khen / động viên khi bước đọc kết thúc có đọc (xong rõ, hết lượt đọc lại, hoặc 409 hết lượt chấm); gọi trước [onFinished].
+  final void Function(String text)? onPraise;
 
   @override
   State<KidMicCoach> createState() => _KidMicCoachState();
@@ -143,9 +147,25 @@ class _KidMicCoachState extends State<KidMicCoach> {
         _reads++;
       });
       if (_clear || _reads > widget.maxRetries) {
+        // Như web (VoiceTry): đọc rõ thì khen theo lời Backend; hết lượt đọc lại thì động viên.
+        final message = r.message.trim();
+        widget.onPraise?.call(_clear ? (message.isNotEmpty ? message : 'Em đọc hay quá!') : 'Em cố gắng lắm!');
         _finish(true);
       } else {
         widget.onUnclear?.call();
+      }
+    } on ApiException catch (e) {
+      if (!mounted) return;
+      if (e.statusCode == 409) {
+        // Hết lượt chấm (LISTENING_VOICE_RETRY_LIMIT): động viên rồi kết thúc bước, tính là đã thử.
+        widget.onPraise?.call('Em cố gắng lắm!');
+        _finish(true);
+      } else if (e.statusCode == 403) {
+        // Bố mẹ tắt đọc to giữa chừng: bỏ qua bước nói.
+        showTtToast(context, 'Bố mẹ đang tắt đọc to.', type: TtToastType.info);
+        _finish(false);
+      } else {
+        showTtToast(context, 'Mình chưa nghe được, em nói lại nhé.', type: TtToastType.error);
       }
     } catch (_) {
       if (mounted) showTtToast(context, 'Mình chưa nghe được, em nói lại nhé.', type: TtToastType.error);

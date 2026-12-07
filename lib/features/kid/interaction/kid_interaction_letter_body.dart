@@ -136,6 +136,7 @@ class _KidInteractionLetterBodyState extends State<KidInteractionLetterBody> {
           onSend: (p) => _s.actions.readAloud!(p),
           onPlayModel: letter.soundAudioUrl == null ? null : () => _s.playUrl(letter.soundAudioUrl, 'sound'),
           onStopAudio: _s.stop,
+          onPraise: _s.praise,
           onUnclear: () {
             _s.say('Mình nghe chưa rõ, mình đọc lại nhé.');
             _s.play([('unclear', _s.urls['unclear']), ('sound', letter.soundAudioUrl)]);

@@ -54,8 +54,14 @@ class KidInteractionRolePlayBody extends StatelessWidget {
             stage.say('Mình nghe chưa rõ, mình đọc lại nhé.');
             stage.play([('unclear', stage.urls['unclear']), ('text', model)]);
           },
+          onPraise: stage.praise,
           // Bỏ qua mic vẫn gửi câu trả lời rỗng: Backend tính đã thử, phụ huynh thấy con tham gia.
-          onFinished: (_) => stage.submit(const ListeningAttemptRequest()),
+          onFinished: (_) async {
+            final praise = stage.note;
+            await stage.submit(const ListeningAttemptRequest());
+            // Backend không có lời phản hồi thì giữ lời khen vừa nói.
+            if (stage.note == null && praise != null) stage.say(praise, tone: KidNoteTone.ok);
+          },
         )
       else if (!mic && !stage.done)
         Wrap(spacing: 12, runSpacing: 12, alignment: WrapAlignment.center, children: [

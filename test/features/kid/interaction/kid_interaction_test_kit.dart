@@ -60,7 +60,11 @@ class FakeRecorder implements KidMicRecorder {
 
 /// Ghi lại mọi lệnh gọi Backend; kết quả trả lần lượt theo [results].
 class FakeActions {
-  FakeActions({this.results = const [], this.readResults = const []});
+  FakeActions({this.results = const [], this.readResults = const [], this.voice = true});
+  /// false: bố mẹ tắt đọc to → màn đọc truyền readAloud / freeAnswer = null.
+  final bool voice;
+  /// Lỗi ném ra ở lần chấm giọng kế tiếp (vd. ApiException 409).
+  Object? readFail;
   final List<ListeningAttemptResult> results;
   final List<ReadAloudResult> readResults;
   final requests = <Map<String, dynamic>>[];
@@ -81,12 +85,19 @@ class FakeActions {
       return results[(requests.length - 1).clamp(0, results.length - 1)];
     },
     steps: ({required sound, required trace}) async => calls.add('steps:$sound:$trace'),
-    freeAnswer: (path) async => calls.add('free:$path'),
-    readAloud: (path, {lineId}) async {
-      reads.add(path);
-      lineIds.add(lineId);
-      return readResults[(reads.length - 1).clamp(0, readResults.length - 1)];
-    },
+    freeAnswer: voice ? (path) async => calls.add('free:$path') : null,
+    readAloud: voice
+        ? (path, {lineId}) async {
+            reads.add(path);
+            lineIds.add(lineId);
+            if (readFail != null) {
+              final e = readFail!;
+              readFail = null;
+              throw e;
+            }
+            return readResults[(reads.length - 1).clamp(0, readResults.length - 1)];
+          }
+        : null,
   );
 }
 

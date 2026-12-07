@@ -38,6 +38,7 @@ class KidReaderState {
     this.flags,
     this.collectedVocabIds = const <int>{},
     this.answeredInteractionIds = const <int>{},
+    this.listenOnly = false,
     this.readingTime,
   });
 
@@ -90,6 +91,9 @@ class KidReaderState {
   /// interactionId đã trả lời trong phiên này (để không hỏi lại).
   final Set<int> answeredInteractionIds;
 
+  /// "Chỉ nghe": bật thì không dừng lại hỏi tương tác (như `listenOnly` của web).
+  final bool listenOnly;
+
   /// Trạng thái giờ đọc (reading time limit / curfew).
   final ReadingTimeStatusDto? readingTime;
 
@@ -111,6 +115,7 @@ class KidReaderState {
     ReadingFlags? flags,
     Set<int>? collectedVocabIds,
     Set<int>? answeredInteractionIds,
+    bool? listenOnly,
     Object? readingTime = _sentinel,
   }) {
     return KidReaderState(
@@ -136,6 +141,7 @@ class KidReaderState {
       collectedVocabIds: collectedVocabIds ?? this.collectedVocabIds,
       answeredInteractionIds:
           answeredInteractionIds ?? this.answeredInteractionIds,
+      listenOnly: listenOnly ?? this.listenOnly,
       readingTime: readingTime == _sentinel
           ? this.readingTime
           : readingTime as ReadingTimeStatusDto?,
@@ -180,6 +186,10 @@ class KidReaderController extends Notifier<KidReaderState> {
   bool _bookmarkLock = false;
   bool _favoriteLock = false;
   bool _collectLock = false;
+  bool _listenOnlyLock = false;
+
+  /// interactionId đang gọi replay (chống gọi trùng).
+  final Set<int> _replayingIds = <int>{};
 
   @override
   KidReaderState build() {
@@ -302,6 +312,7 @@ class KidReaderController extends Notifier<KidReaderState> {
         lastErrorMessage: null,
         exitReason: null,
         collectedVocabIds: const <int>{},
+        listenOnly: started.listenOnly ?? loaded.listenOnly,
       ));
 
       _pendingSeconds = 0;
@@ -654,8 +665,96 @@ class KidReaderController extends Notifier<KidReaderState> {
     if (it == null) return false;
     if (scene.attemptedInSession) return false;
     // Truyện chỉ nghe: không hỏi tương tác (như `pending` của web).
-    if (state.content?.listenOnly ?? false) return false;
+    if (state.listenOnly) return false;
     return !state.answeredInteractionIds.contains(it.id);
+  }
+
+  /// Bật/tắt "Chỉ nghe": bật thì không hỏi tương tác (PUT listen-only).
+  Future<void> toggleListenOnly() async {
+    if (_listenOnlyLock) return;
+    final sid = state.sessionId;
+    if (sid == null) return;
+
+    _listenOnlyLock = true;
+    try {
+      final newValue = !state.listenOnly;
+      final flags = await _repo.listenOnly(sid.toString(), value: newValue);
+      if (_disposed) return;
+      _safeSetState(state.copyWith(
+        isBookmarked: flags.isBookmarked,
+        isFavorite: flags.isFavorited,
+        flags: flags,
+        listenOnly: flags.listenOnly ?? newValue,
+        lastErrorMessage: null,
+      ));
+    } on ApiException catch (e) {
+      if (_disposed) return;
+      _safeSetState(state.copyWith(lastErrorMessage: _friendlyError(e)));
+    } catch (_) {
+      if (_disposed) return;
+      _safeSetState(state.copyWith(
+        lastErrorMessage: 'Chưa đổi được chế độ chỉ nghe. Em thử lại nhé.',
+      ));
+    } finally {
+      _listenOnlyLock = false;
+    }
+  }
+
+  /// Cảnh [sceneIndex] có tương tác bé đã làm xong trong phiên này (như điều kiện của `replay` web).
+  bool canReplayInteraction(int sceneIndex) {
+    final scenes = state.content?.scenes;
+    if (scenes == null || sceneIndex < 0 || sceneIndex >= scenes.length) {
+      return false;
+    }
+    final scene = scenes[sceneIndex];
+    final it = scene.interaction;
+    if (it == null || state.listenOnly) return false;
+    if (_replayingIds.contains(it.id)) return false;
+    return scene.attemptedInSession ||
+        state.answeredInteractionIds.contains(it.id);
+  }
+
+  /// Bé quay lại / nghe lại cảnh đã làm tương tác: backend mở vòng mới, tải lại cảnh đó
+  /// để cuối cảnh hỏi lại. Lỗi thì thôi (không chặn bé đọc), như web.
+  Future<void> replayInteraction(int sceneIndex) async {
+    if (!canReplayInteraction(sceneIndex)) return;
+    final sid = state.sessionId;
+    final old = state.content!.scenes[sceneIndex];
+    final id = old.interaction!.id;
+    if (sid == null) return;
+
+    _replayingIds.add(id);
+    try {
+      await _repo.replayInteraction(sid.toString(), id);
+      if (_disposed) return;
+      final loaded = await _repo.content(sid.toString());
+      if (_disposed || state.sessionId != sid || loaded.sessionId != sid) return;
+      final fresh =
+          loaded.scenes.where((s) => s.sceneId == old.sceneId).firstOrNull;
+      final cur = state.content;
+      if (cur == null) return;
+      final scenes = [
+        for (final s in cur.scenes)
+          if (fresh != null && s.sceneId == old.sceneId)
+            s.copyWith(
+              interaction: fresh.interaction,
+              attemptedInSession: fresh.attemptedInSession,
+            )
+          else
+            s,
+      ];
+      _safeSetState(state.copyWith(
+        content: cur.copyWith(scenes: scenes),
+        pages: buildKidReaderPages(scenes),
+        answeredInteractionIds: {...state.answeredInteractionIds}..remove(id),
+      ));
+    } on ApiException catch (_) {
+      // Không mở lại được thì bé vẫn đọc tiếp bình thường.
+    } catch (_) {
+      // Lỗi mạng: bỏ qua.
+    } finally {
+      _replayingIds.remove(id);
+    }
   }
 
   // ─── Event helpers ─────────────────────────────────────────────────────────
