@@ -10,7 +10,6 @@ import '../../../core/theme/tt_radius.dart';
 import '../../../core/widgets/tt_state_views.dart';
 import '../../../core/widgets/tt_toast.dart';
 import '../../../models/library_story_dto.dart';
-import '../../events/presentation/event_home_banner.dart';
 import '../data/library_logic.dart';
 import 'library_banner.dart';
 import 'library_providers.dart';
@@ -294,7 +293,6 @@ class _LibraryBodyState extends ConsumerState<LibraryBody> {
                 _topicChips(context, s.topics, s.byTopic),
                 const SizedBox(height: 10),
               ],
-              EventHomeBanner(side: side),
               if (s.banner.isNotEmpty) ...[
                 Padding(
                   // Banner rộng hơn lề trang một chút để lộ mép banner kế bên.

@@ -35,8 +35,6 @@ import 'package:ai_storytelling_mobile/features/time_habits/presentation/child_t
 import 'package:ai_storytelling_mobile/features/access/presentation/child_access_screen.dart';
 import 'package:ai_storytelling_mobile/features/notifications/presentation/notifications_screen.dart';
 import 'package:ai_storytelling_mobile/features/library/presentation/search_screen.dart';
-import 'package:ai_storytelling_mobile/features/events/presentation/events_screen.dart';
-import 'package:ai_storytelling_mobile/features/events/presentation/event_detail_screen.dart';
 
 // ---------------------------------------------------------------------------
 // Hằng số đường dẫn tập trung — dùng chung toàn app
@@ -300,26 +298,9 @@ final appRouterProvider = Provider<GoRouter>((ref) {
             ],
           ),
 
-          // Tab 1: Sự kiện (chi tiết là route con để vẫn thấy thanh tab dưới)
-          StatefulShellBranch(
-            routes: [
-              GoRoute(
-                path: AppRoutes.events,
-                builder: (context, state) => const EventsScreen(),
-                routes: [
-                  GoRoute(
-                    path: ':id',
-                    builder: (context, state) => EventDetailScreen(
-                      eventId:
-                          int.tryParse(state.pathParameters['id'] ?? '') ?? 0,
-                    ),
-                  ),
-                ],
-              ),
-            ],
-          ),
+          // Tab Sự kiện tạm ẩn (bỏ cả route, khớp với AppShell).
 
-          // Tab 2: Học tập
+          // Tab 1: Học tập
           StatefulShellBranch(
             routes: [
               GoRoute(

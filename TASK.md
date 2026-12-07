@@ -149,6 +149,8 @@ Tham khảo web: `features/children`, `features/safety`, `childProfileService.ts
 
 ## Sự kiện cho phụ huynh (26/11, theo `features/events` của web)
 
+- **Tạm ẩn** (07/12): bỏ tab Sự kiện (`app_shell.dart`) và nhánh route `/events` (`app_router.dart`), banner sự kiện ở Trang chủ (`library_body.dart`); thông báo sự kiện chỉ đánh dấu đã đọc. Code `features/events` giữ nguyên để bật lại.
+
 - [x] Đợt 1: tầng dữ liệu `lib/models/event_dto.dart`, `lib/features/events/data/` (danh sách, chi tiết, đăng ký, tham gia của tôi, bảng nhiệm vụ, xác nhận nhiệm vụ, quà của tôi, nhận quà; nhãn và hàm thời gian/nhóm/quà như web).
   - Tab **Sự kiện** (`/events`): ô tìm không dấu, chip Tất cả / Đang mở / Sắp diễn ra / Đã kết thúc / Đã tham gia (có số đếm), thẻ ảnh 16:9 + nhãn trạng thái, MỚI, trạng thái tham gia, ngày, tuổi, chủ đề, ngân sách; đang tải / lỗi / rỗng; kéo làm mới.
   - Chi tiết (`/events/:id`, vẫn có thanh tab): phần giới thiệu, chip "Nhiệm vụ & Quà" / "Thông tin". Kiểu cũ: đăng ký gia đình (popup thể lệ, ngoài thời gian đăng ký thì khoá + câu nhắc), 3 ô số liệu, nhiệm vụ có thanh tiến độ, nhiệm vụ tự xác nhận chọn truyện trong popup, truyện của sự kiện (có trong thư viện thì mở xem trước). ActivityBased: danh sách hoạt động đủ điều kiện, đăng ký từng hoạt động, nhiệm vụ đọc khi đã đăng ký ReadingMissions. Phần thưởng của tôi + popup nhận thưởng theo loại quà. Thông tin: hành trình, thể lệ (thu gọn), điều kiện nhận thưởng, cơ cấu giải.

@@ -233,7 +233,7 @@ String notificationText(NotificationDto n) {
 
 /// Màn mở khi chạm thông báo; null = chỉ đánh dấu đã đọc.
 /// Việc của bé (lộ trình, điều ước, tóm tắt đọc) → tab Học tập; giám sát, hồ sơ bé → màn Quản lý bé;
-/// sự kiện → đúng sự kiện (payload có eventId); gói, thanh toán → Tài khoản; truyện → Trang chủ (app chưa có màn chi tiết truyện).
+/// sự kiện → null (đang ẩn); gói, thanh toán → Tài khoản; truyện → Trang chủ (app chưa có màn chi tiết truyện).
 String? notificationTarget(NotificationDto n) {
   final key = notificationKey(n.type);
   if (key.startsWith('roadmap_') ||
@@ -241,10 +241,8 @@ String? notificationTarget(NotificationDto n) {
       key == 'story_summary_sent') {
     return '/learning';
   }
-  if (key.startsWith('event_')) {
-    final id = _payloadInt(n.payload, 'eventId');
-    return id != null ? '/events/$id' : '/events';
-  }
+  // Sự kiện đang ẩn: thông báo sự kiện chỉ đánh dấu đã đọc.
+  if (key.startsWith('event_')) return null;
   if (n.group == 'supervisors' ||
       n.group == 'children' ||
       key.startsWith('child_')) {
@@ -265,20 +263,6 @@ String? notificationTarget(NotificationDto n) {
     return '/home';
   }
   return null;
-}
-
-/// Số nguyên dương trong payload (Backend gửi số, phòng khi là chuỗi số); hỏng thì null.
-int? _payloadInt(String? payload, String field) {
-  if (payload == null || payload.isEmpty) return null;
-  try {
-    final p = jsonDecode(payload);
-    if (p is! Map) return null;
-    final v = p[field];
-    final id = v is int ? v : (v is String ? int.tryParse(v) : null);
-    return id != null && id > 0 ? id : null;
-  } catch (_) {
-    return null;
-  }
 }
 
 /// Thời gian tương đối: "Vừa xong", "5 phút trước", "Hôm qua", "12/03/2026".

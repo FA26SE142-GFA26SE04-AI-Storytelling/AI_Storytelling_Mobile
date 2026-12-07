@@ -161,22 +161,12 @@ void main() {
     expect(notificationTarget(_n('ModerationSlaWarning')), isNull);
   });
 
-  test('sự kiện mở đúng sự kiện theo eventId, thiếu/hỏng thì mở danh sách', () {
+  test('sự kiện đang ẩn: thông báo sự kiện không mở màn nào', () {
     expect(
       notificationTarget(_n('EventResultPublished', payload: '{"eventId":12}')),
-      '/events/12',
+      isNull,
     );
-    expect(
-      notificationTarget(_n('EventEnded', payload: '{"eventId":"7"}')),
-      '/events/7',
-    );
-    for (final payload in [null, '', '{hỏng', '[1]', '{"eventId":0}']) {
-      expect(
-        notificationTarget(_n('EventAwardApproved', payload: payload)),
-        '/events',
-        reason: '$payload',
-      );
-    }
+    expect(notificationTarget(_n('EventAwardApproved')), isNull);
   });
 
   test('thời gian tương đối', () {
