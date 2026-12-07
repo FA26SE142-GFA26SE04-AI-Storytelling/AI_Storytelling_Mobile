@@ -27,11 +27,16 @@ const _child = ChildProfileDto(
   ageBand: 'Age_6_8',
   status: 'Active',
   ownerUserId: 7,
+  age: 7,
+  birthMonth: 5,
+  birthYear: 2018,
 );
 
 class _Repo implements ChildProfileRepository {
   String? savedAvatarId;
   int updateCalls = 0;
+  int? savedAge;
+  int? savedBirthYear;
 
   @override
   Future<ChildProfileDto> fetchById(int id) async => _child;
@@ -41,9 +46,14 @@ class _Repo implements ChildProfileRepository {
     int id, {
     required String nickname,
     required String ageBand,
+    int? age,
     String? avatarId,
+    int? birthMonth,
+    int? birthYear,
   }) async {
     updateCalls++;
+    savedAge = age;
+    savedBirthYear = birthYear;
     savedAvatarId = avatarId;
     return _child.copyWith(avatarId: avatarId ?? _child.avatarId);
   }
@@ -111,6 +121,9 @@ void main() {
 
       expect(repo.updateCalls, 1);
       expect(repo.savedAvatarId, 'avatar-fox');
+      // Không đổi tuổi, tháng/năm sinh thì vẫn gửi đủ giá trị cũ để backend không xoá.
+      expect(repo.savedAge, 7);
+      expect(repo.savedBirthYear, 2018);
       expect(tester.takeException(), isNull);
     },
   );

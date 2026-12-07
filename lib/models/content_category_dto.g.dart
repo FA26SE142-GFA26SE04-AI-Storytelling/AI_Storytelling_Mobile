@@ -12,6 +12,7 @@ _ContentCategoryDto _$ContentCategoryDtoFromJson(Map<String, dynamic> json) =>
       code: json['code'] as String,
       displayName: json['displayName'] as String,
       isActive: json['isActive'] as bool,
+      group: json['group'] as String?,
       defaultBlockedAgeBands:
           (json['defaultBlockedAgeBands'] as List<dynamic>?)
               ?.map((e) => e as String)
@@ -25,5 +26,6 @@ Map<String, dynamic> _$ContentCategoryDtoToJson(_ContentCategoryDto instance) =>
       'code': instance.code,
       'displayName': instance.displayName,
       'isActive': instance.isActive,
+      'group': instance.group,
       'defaultBlockedAgeBands': instance.defaultBlockedAgeBands,
     };

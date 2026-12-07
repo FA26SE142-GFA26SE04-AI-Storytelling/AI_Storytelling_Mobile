@@ -13,6 +13,8 @@ import '../../../core/widgets/tt_confirm_dialog.dart';
 import '../../../core/theme/tt_colors.dart';
 import '../../../features/auth/application/auth_controller.dart';
 import '../data/child_profile_repository.dart';
+import 'child_age_fields.dart';
+import 'child_age_presets.dart';
 import 'child_audit_section.dart';
 import 'child_lifecycle_actions.dart';
 import 'children_providers.dart';
@@ -20,17 +22,6 @@ import 'children_providers.dart';
 // ---------------------------------------------------------------------------
 // Helpers
 // ---------------------------------------------------------------------------
-
-String _ageBandLabel(String ageBand) {
-  switch (ageBand) {
-    case 'Age_6_8':
-      return '6–8 tuổi';
-    case 'Age_9_10':
-      return '9–10 tuổi';
-    default:
-      return ageBand;
-  }
-}
 
 String _statusLabel(String status) {
   switch (status) {
@@ -92,6 +83,13 @@ class _EditChildDialogState extends ConsumerState<_EditChildDialog> {
   late String _ageBand;
   late String _initialNickname;
   late String _initialAgeBand;
+  // Tuổi, tháng/năm sinh: gửi đủ khi lưu, không đổi thì giữ giá trị cũ để backend không xoá.
+  late int? _age;
+  late int? _birthMonth;
+  late int? _birthYear;
+  late int? _initialAge;
+  late int? _initialBirthMonth;
+  late int? _initialBirthYear;
   late String _initialAvatar;
   late String _avatar;
   bool _isSaving = false;
@@ -108,6 +106,9 @@ class _EditChildDialogState extends ConsumerState<_EditChildDialog> {
     _avatar = _initialAvatar;
     _nicknameCtrl = TextEditingController(text: _initialNickname);
     _ageBand = _initialAgeBand;
+    _initialAge = _age = child?.age;
+    _initialBirthMonth = _birthMonth = child?.birthMonth;
+    _initialBirthYear = _birthYear = child?.birthYear;
     _nicknameCtrl.addListener(_onChanged);
   }
 
@@ -116,6 +117,9 @@ class _EditChildDialogState extends ConsumerState<_EditChildDialog> {
   bool get _hasChanges =>
       _nicknameCtrl.text.trim() != _initialNickname ||
       _ageBand != _initialAgeBand ||
+      _age != _initialAge ||
+      _birthMonth != _initialBirthMonth ||
+      _birthYear != _initialBirthYear ||
       _avatar != _initialAvatar;
 
   bool get _isValid =>
@@ -129,8 +133,22 @@ class _EditChildDialogState extends ConsumerState<_EditChildDialog> {
     super.dispose();
   }
 
+  void _pickAge(int n) => setState(() {
+    _age = n;
+    _ageBand = ageBandOfAge(n);
+  });
+
   Future<void> _save() async {
     if (!_isValid || !_hasChanges) return;
+    final age = _age;
+    if (age != null && !birthMatchesAge(age, _birthYear, _birthMonth)) {
+      showTtToast(
+        context,
+        'Tháng/năm sinh không khớp với tuổi đã chọn. Hãy kiểm tra lại.',
+        type: TtToastType.error,
+      );
+      return;
+    }
     setState(() => _isSaving = true);
 
     final child =
@@ -146,7 +164,10 @@ class _EditChildDialogState extends ConsumerState<_EditChildDialog> {
         child.id,
         nickname: _nicknameCtrl.text.trim(),
         ageBand: _ageBand,
+        age: _age,
         avatarId: _avatar,
+        birthMonth: _birthMonth,
+        birthYear: _birthYear,
       );
 
       ref.invalidate(childDetailProvider(child.id));
@@ -245,36 +266,15 @@ class _EditChildDialogState extends ConsumerState<_EditChildDialog> {
               textInputAction: TextInputAction.done,
             ),
             const SizedBox(height: 20),
-            Text(
-              'Nhóm tuổi',
-              style: textTheme.titleSmall?.copyWith(
-                fontFamily: 'Nunito',
-                fontSize: 15,
-                fontWeight: FontWeight.w700,
-                color: tt.text,
-              ),
-            ),
-            const SizedBox(height: 10),
-            SegmentedButton<String>(
-              segments: const [
-                ButtonSegment(
-                  value: 'Age_6_8',
-                  label: Text('6–8 tuổi'),
-                ),
-                ButtonSegment(
-                  value: 'Age_9_10',
-                  label: Text('9–10 tuổi'),
-                ),
-              ],
-              selected: {_ageBand},
-              onSelectionChanged: (val) {
-                setState(() => _ageBand = val.first);
-              },
-              style: ButtonStyle(
-                textStyle: WidgetStateProperty.all(
-                  const TextStyle(fontFamily: 'Nunito', fontWeight: FontWeight.w600),
-                ),
-              ),
+            ChildAgeFields(
+              age: _age,
+              birthMonth: _birthMonth,
+              birthYear: _birthYear,
+              onAgeChanged: _pickAge,
+              onBirthChanged: (m, y) => setState(() {
+                _birthMonth = m;
+                _birthYear = y;
+              }),
             ),
             const SizedBox(height: 20),
             Text(
@@ -517,8 +517,8 @@ class _ChildProfileBodyState extends ConsumerState<_ChildProfileBody> {
               ),
               const SizedBox(height: 14),
               _InfoRow(
-                label: 'Nhóm tuổi',
-                value: _ageBandLabel(child.ageBand as String),
+                label: 'Tuổi',
+                value: childAgeLabel(child.age as int?, child.ageBand as String),
                 tt: tt,
               ),
               const SizedBox(height: 10),

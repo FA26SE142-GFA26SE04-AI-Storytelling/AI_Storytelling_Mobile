@@ -199,3 +199,37 @@ StoryLengthAdvice? storyLengthAdvice(String ageBand, int level, int value) {
   return null;
 }
 
+
+/// Các tuổi chọn được khi tạo/sửa hồ sơ bé (theo web CHILD_AGES).
+const List<int> kChildAges = [6, 7, 8, 9, 10];
+
+/// Các lớp chọn được để chọn sẵn mức đọc (không lưu lên server).
+const List<int> kSchoolGrades = [1, 2, 3, 4, 5];
+
+/// Nhóm tuổi của một tuổi cụ thể: 6–8 hoặc 9–10 (theo web ageBandOfAge).
+String ageBandOfAge(int age) => age <= 8 ? 'Age_6_8' : 'Age_9_10';
+
+/// Năm sinh chọn được: bé 6–10 tuổi, từ năm nay − 5 lùi về năm nay − 11 (mới → cũ).
+List<int> birthYearOptions([DateTime? now]) {
+  final y = (now ?? DateTime.now()).year;
+  return [for (var i = 0; i < 7; i++) y - 5 - i];
+}
+
+/// Tuổi tính từ tháng/năm sinh (thiếu tháng thì coi như đã qua sinh nhật).
+int ageFromBirth(int year, int? month, [DateTime? now]) {
+  final n = now ?? DateTime.now();
+  return n.year - year - ((month != null && n.month < month) ? 1 : 0);
+}
+
+/// Tháng/năm sinh có khớp tuổi đã chọn không (chênh tối đa 1 tuổi vì chưa biết ngày).
+bool birthMatchesAge(int age, int? year, int? month, [DateTime? now]) =>
+    year == null || (ageFromBirth(year, month, now) - age).abs() <= 1;
+
+/// Nhãn tuổi hiển thị trên thẻ bé: "X tuổi" khi có tuổi cụ thể, không thì nhãn nhóm tuổi.
+String childAgeLabel(int? age, String ageBand) {
+  if (age != null && age > 0) return '$age tuổi';
+  for (final b in kAgeBands) {
+    if (b.id == ageBand) return b.label;
+  }
+  return ageBand;
+}

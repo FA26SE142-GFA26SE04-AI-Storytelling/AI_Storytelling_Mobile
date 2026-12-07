@@ -17,13 +17,19 @@ abstract class ChildProfileRepository {
   Future<ChildProfileDto> create({
     required String nickname,
     required String ageBand,
+    int? age,
+    int? birthMonth,
+    int? birthYear,
     String language = 'vi',
   });
   Future<ChildProfileDto> update(
     int id, {
     required String nickname,
     required String ageBand,
+    int? age,
     String? avatarId,
+    int? birthMonth,
+    int? birthYear,
   });
   Future<void> activate(int id);
   Future<void> suspend(int id);
@@ -94,6 +100,9 @@ class ApiChildProfileRepository implements ChildProfileRepository {
   Future<ChildProfileDto> create({
     required String nickname,
     required String ageBand,
+    int? age,
+    int? birthMonth,
+    int? birthYear,
     String language = 'vi',
   }) =>
       runApi(() async {
@@ -102,6 +111,9 @@ class ApiChildProfileRepository implements ChildProfileRepository {
           data: {
             'nickname': nickname,
             'ageBand': ageBand,
+            'age': age,
+            'birthMonth': birthMonth,
+            'birthYear': birthYear,
             'language': language,
           },
         );
@@ -114,7 +126,10 @@ class ApiChildProfileRepository implements ChildProfileRepository {
     int id, {
     required String nickname,
     required String ageBand,
+    int? age,
     String? avatarId,
+    int? birthMonth,
+    int? birthYear,
   }) =>
       runApi(() async {
         final response = await dio.put<dynamic>(
@@ -122,7 +137,10 @@ class ApiChildProfileRepository implements ChildProfileRepository {
           data: {
             'nickname': nickname,
             'ageBand': ageBand,
+            'age': age,
             'avatarId': avatarId,
+            'birthMonth': birthMonth,
+            'birthYear': birthYear,
           },
         );
         final data = _unwrap(response);

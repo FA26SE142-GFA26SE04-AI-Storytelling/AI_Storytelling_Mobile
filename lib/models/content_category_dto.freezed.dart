@@ -16,7 +16,7 @@ T _$identity<T>(T value) => value;
 /// @nodoc
 mixin _$ContentCategoryDto {
 
- int get id; String get code; String get displayName; bool get isActive; List<String> get defaultBlockedAgeBands;
+ int get id; String get code; String get displayName; bool get isActive; String? get group; List<String> get defaultBlockedAgeBands;
 /// Create a copy of ContentCategoryDto
 /// with the given fields replaced by the non-null parameter values.
 @JsonKey(includeFromJson: false, includeToJson: false)
@@ -30,20 +30,20 @@ $ContentCategoryDtoCopyWith<ContentCategoryDto> get copyWith => _$ContentCategor
 @override
 bool operator ==(Object other) {
   final _this = this as ContentCategoryDto;
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is ContentCategoryDto&&(identical(other.id, _this.id) || other.id == _this.id)&&(identical(other.code, _this.code) || other.code == _this.code)&&(identical(other.displayName, _this.displayName) || other.displayName == _this.displayName)&&(identical(other.isActive, _this.isActive) || other.isActive == _this.isActive)&&const DeepCollectionEquality().equals(other.defaultBlockedAgeBands, _this.defaultBlockedAgeBands));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is ContentCategoryDto&&(identical(other.id, _this.id) || other.id == _this.id)&&(identical(other.code, _this.code) || other.code == _this.code)&&(identical(other.displayName, _this.displayName) || other.displayName == _this.displayName)&&(identical(other.isActive, _this.isActive) || other.isActive == _this.isActive)&&(identical(other.group, _this.group) || other.group == _this.group)&&const DeepCollectionEquality().equals(other.defaultBlockedAgeBands, _this.defaultBlockedAgeBands));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
 int get hashCode {
   final _this = this as ContentCategoryDto;
-  return Object.hash(runtimeType,_this.id,_this.code,_this.displayName,_this.isActive,const DeepCollectionEquality().hash(_this.defaultBlockedAgeBands));
+  return Object.hash(runtimeType,_this.id,_this.code,_this.displayName,_this.isActive,_this.group,const DeepCollectionEquality().hash(_this.defaultBlockedAgeBands));
 }
 
 @override
 String toString() {
   final _this = this as ContentCategoryDto;
-  return 'ContentCategoryDto(id: ${_this.id}, code: ${_this.code}, displayName: ${_this.displayName}, isActive: ${_this.isActive}, defaultBlockedAgeBands: ${_this.defaultBlockedAgeBands})';
+  return 'ContentCategoryDto(id: ${_this.id}, code: ${_this.code}, displayName: ${_this.displayName}, isActive: ${_this.isActive}, group: ${_this.group}, defaultBlockedAgeBands: ${_this.defaultBlockedAgeBands})';
 }
 
 
@@ -54,7 +54,7 @@ abstract mixin class $ContentCategoryDtoCopyWith<$Res>  {
   factory $ContentCategoryDtoCopyWith(ContentCategoryDto value, $Res Function(ContentCategoryDto) _then) = _$ContentCategoryDtoCopyWithImpl;
 @useResult
 $Res call({
- int id, String code, String displayName, bool isActive, List<String> defaultBlockedAgeBands
+ int id, String code, String displayName, bool isActive, String? group, List<String> defaultBlockedAgeBands
 });
 
 
@@ -71,13 +71,14 @@ class _$ContentCategoryDtoCopyWithImpl<$Res>
 
 /// Create a copy of ContentCategoryDto
 /// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') @override $Res call({Object? id = null,Object? code = null,Object? displayName = null,Object? isActive = null,Object? defaultBlockedAgeBands = null,}) {
+@pragma('vm:prefer-inline') @override $Res call({Object? id = null,Object? code = null,Object? displayName = null,Object? isActive = null,Object? group = freezed,Object? defaultBlockedAgeBands = null,}) {
   return _then(ContentCategoryDto(
 id: null == id ? _self.id : id // ignore: cast_nullable_to_non_nullable
 as int,code: null == code ? _self.code : code // ignore: cast_nullable_to_non_nullable
 as String,displayName: null == displayName ? _self.displayName : displayName // ignore: cast_nullable_to_non_nullable
 as String,isActive: null == isActive ? _self.isActive : isActive // ignore: cast_nullable_to_non_nullable
-as bool,defaultBlockedAgeBands: null == defaultBlockedAgeBands ? _self.defaultBlockedAgeBands : defaultBlockedAgeBands // ignore: cast_nullable_to_non_nullable
+as bool,group: freezed == group ? _self.group : group // ignore: cast_nullable_to_non_nullable
+as String?,defaultBlockedAgeBands: null == defaultBlockedAgeBands ? _self.defaultBlockedAgeBands : defaultBlockedAgeBands // ignore: cast_nullable_to_non_nullable
 as List<String>,
   ));
 }
@@ -163,10 +164,10 @@ return $default(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( int id,  String code,  String displayName,  bool isActive,  List<String> defaultBlockedAgeBands)?  $default,{required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( int id,  String code,  String displayName,  bool isActive,  String? group,  List<String> defaultBlockedAgeBands)?  $default,{required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case _ContentCategoryDto() when $default != null:
-return $default(_that.id,_that.code,_that.displayName,_that.isActive,_that.defaultBlockedAgeBands);case _:
+return $default(_that.id,_that.code,_that.displayName,_that.isActive,_that.group,_that.defaultBlockedAgeBands);case _:
   return orElse();
 
 }
@@ -184,10 +185,10 @@ return $default(_that.id,_that.code,_that.displayName,_that.isActive,_that.defau
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( int id,  String code,  String displayName,  bool isActive,  List<String> defaultBlockedAgeBands)  $default,) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( int id,  String code,  String displayName,  bool isActive,  String? group,  List<String> defaultBlockedAgeBands)  $default,) {final _that = this;
 switch (_that) {
 case _ContentCategoryDto():
-return $default(_that.id,_that.code,_that.displayName,_that.isActive,_that.defaultBlockedAgeBands);case _:
+return $default(_that.id,_that.code,_that.displayName,_that.isActive,_that.group,_that.defaultBlockedAgeBands);case _:
   throw StateError('Unexpected subclass');
 
 }
@@ -204,10 +205,10 @@ return $default(_that.id,_that.code,_that.displayName,_that.isActive,_that.defau
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( int id,  String code,  String displayName,  bool isActive,  List<String> defaultBlockedAgeBands)?  $default,) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( int id,  String code,  String displayName,  bool isActive,  String? group,  List<String> defaultBlockedAgeBands)?  $default,) {final _that = this;
 switch (_that) {
 case _ContentCategoryDto() when $default != null:
-return $default(_that.id,_that.code,_that.displayName,_that.isActive,_that.defaultBlockedAgeBands);case _:
+return $default(_that.id,_that.code,_that.displayName,_that.isActive,_that.group,_that.defaultBlockedAgeBands);case _:
   return null;
 
 }
@@ -219,13 +220,14 @@ return $default(_that.id,_that.code,_that.displayName,_that.isActive,_that.defau
 @JsonSerializable()
 
 class _ContentCategoryDto implements ContentCategoryDto {
-  const _ContentCategoryDto({required this.id, required this.code, required this.displayName, required this.isActive,  List<String> defaultBlockedAgeBands = const []}): _defaultBlockedAgeBands = defaultBlockedAgeBands;
+  const _ContentCategoryDto({required this.id, required this.code, required this.displayName, required this.isActive, this.group,  List<String> defaultBlockedAgeBands = const []}): _defaultBlockedAgeBands = defaultBlockedAgeBands;
   factory _ContentCategoryDto.fromJson(Map<String, dynamic> json) => _$ContentCategoryDtoFromJson(json);
 
 @override final  int id;
 @override final  String code;
 @override final  String displayName;
 @override final  bool isActive;
+@override final  String? group;
  final  List<String> _defaultBlockedAgeBands;
 @override@JsonKey() List<String> get defaultBlockedAgeBands {
   if (_defaultBlockedAgeBands is EqualUnmodifiableListView) return _defaultBlockedAgeBands;
@@ -247,18 +249,18 @@ Map<String, dynamic> toJson() {
 
 @override
 bool operator ==(Object other) {
-    return identical(this, other) || (other.runtimeType == runtimeType&&other is _ContentCategoryDto&&(identical(other.id, id) || other.id == id)&&(identical(other.code, code) || other.code == code)&&(identical(other.displayName, displayName) || other.displayName == displayName)&&(identical(other.isActive, isActive) || other.isActive == isActive)&&const DeepCollectionEquality().equals(other.defaultBlockedAgeBands, _defaultBlockedAgeBands));
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is _ContentCategoryDto&&(identical(other.id, id) || other.id == id)&&(identical(other.code, code) || other.code == code)&&(identical(other.displayName, displayName) || other.displayName == displayName)&&(identical(other.isActive, isActive) || other.isActive == isActive)&&(identical(other.group, group) || other.group == group)&&const DeepCollectionEquality().equals(other.defaultBlockedAgeBands, _defaultBlockedAgeBands));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
 int get hashCode {
-    return Object.hash(runtimeType,id,code,displayName,isActive,const DeepCollectionEquality().hash(_defaultBlockedAgeBands));
+    return Object.hash(runtimeType,id,code,displayName,isActive,group,const DeepCollectionEquality().hash(_defaultBlockedAgeBands));
 }
 
 @override
 String toString() {
-    return 'ContentCategoryDto(id: $id, code: $code, displayName: $displayName, isActive: $isActive, defaultBlockedAgeBands: $defaultBlockedAgeBands)';
+    return 'ContentCategoryDto(id: $id, code: $code, displayName: $displayName, isActive: $isActive, group: $group, defaultBlockedAgeBands: $defaultBlockedAgeBands)';
 }
 
 
@@ -269,7 +271,7 @@ abstract mixin class _$ContentCategoryDtoCopyWith<$Res> implements $ContentCateg
   factory _$ContentCategoryDtoCopyWith(_ContentCategoryDto value, $Res Function(_ContentCategoryDto) _then) = __$ContentCategoryDtoCopyWithImpl;
 @override @useResult
 $Res call({
- int id, String code, String displayName, bool isActive, List<String> defaultBlockedAgeBands
+ int id, String code, String displayName, bool isActive, String? group, List<String> defaultBlockedAgeBands
 });
 
 
@@ -286,13 +288,14 @@ class __$ContentCategoryDtoCopyWithImpl<$Res>
 
 /// Create a copy of ContentCategoryDto
 /// with the given fields replaced by the non-null parameter values.
-@override @pragma('vm:prefer-inline') $Res call({Object? id = null,Object? code = null,Object? displayName = null,Object? isActive = null,Object? defaultBlockedAgeBands = null,}) {
+@override @pragma('vm:prefer-inline') $Res call({Object? id = null,Object? code = null,Object? displayName = null,Object? isActive = null,Object? group = freezed,Object? defaultBlockedAgeBands = null,}) {
   return _then(_ContentCategoryDto(
 id: null == id ? _self.id : id // ignore: cast_nullable_to_non_nullable
 as int,code: null == code ? _self.code : code // ignore: cast_nullable_to_non_nullable
 as String,displayName: null == displayName ? _self.displayName : displayName // ignore: cast_nullable_to_non_nullable
 as String,isActive: null == isActive ? _self.isActive : isActive // ignore: cast_nullable_to_non_nullable
-as bool,defaultBlockedAgeBands: null == defaultBlockedAgeBands ? _self._defaultBlockedAgeBands : defaultBlockedAgeBands // ignore: cast_nullable_to_non_nullable
+as bool,group: freezed == group ? _self.group : group // ignore: cast_nullable_to_non_nullable
+as String?,defaultBlockedAgeBands: null == defaultBlockedAgeBands ? _self._defaultBlockedAgeBands : defaultBlockedAgeBands // ignore: cast_nullable_to_non_nullable
 as List<String>,
   ));
 }

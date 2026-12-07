@@ -8,6 +8,7 @@ import '../../../core/widgets/tt_card.dart';
 import '../../../models/content_category_dto.dart';
 import '../../../models/safety_policy_dto.dart';
 import '../../children/presentation/child_age_presets.dart';
+import 'category_rules_section.dart';
 
 String _formatThousands(int number) {
   return number.toString().replaceAllMapped(
@@ -442,114 +443,13 @@ class _SafetyRulesFormState extends State<SafetyRulesForm> {
                   ),
                 )
               else
-                ...activeCategories.map((category) {
-                  final matchingRule = policy.categories
-                      .where((r) => r.contentCategoryId == category.id)
-                      .firstOrNull
-                      ?.rule;
-                  final currentRule = (matchingRule == 'Blocked')
-                      ? 'Blocked'
-                      : 'Allowed';
-                  final isBlockedSelected = currentRule == 'Blocked';
-
-                  return Padding(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 8,
-                      vertical: 4,
-                    ),
-                    // Tên chủ đề và nút chọn cùng một hàng cho danh sách gọn.
-                    child: Row(
-                      // Đẩy nút chọn về mép phải ở màn rộng.
-                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                      children: [
-                        Expanded(
-                          child: Text(
-                            category.displayName,
-                            maxLines: 2,
-                            overflow: TextOverflow.ellipsis,
-                            style: Theme.of(context).textTheme.bodyMedium
-                                ?.copyWith(color: tt.text),
-                          ),
-                        ),
-                        const SizedBox(width: 12),
-                        // Flexible: màn hẹp thì nút tự thu nhỏ, không tràn.
-                        Flexible(
-                          child: FittedBox(
-                            fit: BoxFit.scaleDown,
-                            alignment: Alignment.centerRight,
-                            child: SegmentedButton<String>(
-                              segments: const [
-                                ButtonSegment<String>(
-                                  value: 'Allowed',
-                                  label: Text('Cho phép'),
-                                ),
-                                ButtonSegment<String>(
-                                  value: 'Blocked',
-                                  label: Text('Chặn'),
-                                ),
-                              ],
-                              selected: {currentRule},
-                              showSelectedIcon: false,
-                              onSelectionChanged: enabled
-                                  ? (newSelection) {
-                                      final newRule = newSelection.first;
-                                      final updatedCategories =
-                                          policy.categories
-                                              .where(
-                                                (r) =>
-                                                    r.contentCategoryId !=
-                                                    category.id,
-                                              )
-                                              .toList()
-                                            ..add(
-                                              SafetyCategoryRuleDto(
-                                                contentCategoryId: category.id,
-                                                rule: newRule,
-                                              ),
-                                            );
-                                      onChanged(
-                                        policy.copyWith(
-                                          categories: updatedCategories,
-                                        ),
-                                      );
-                                    }
-                                  : null,
-                              style: ButtonStyle(
-                                visualDensity: VisualDensity.compact,
-                                tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                                backgroundColor:
-                                    WidgetStateProperty.resolveWith((states) {
-                                      if (states.contains(
-                                        WidgetState.selected,
-                                      )) {
-                                        return isBlockedSelected
-                                            ? tt.danger.withValues(alpha: 0.15)
-                                            : tt.primaryStrong;
-                                      }
-                                      return null;
-                                    }),
-                                foregroundColor:
-                                    WidgetStateProperty.resolveWith((states) {
-                                      if (states.contains(
-                                        WidgetState.selected,
-                                      )) {
-                                        return isBlockedSelected
-                                            ? tt.danger
-                                            : Colors.white;
-                                      }
-                                      return tt.text;
-                                    }),
-                                side: WidgetStateProperty.resolveWith((states) {
-                                  return BorderSide(color: tt.line2);
-                                }),
-                              ),
-                            ),
-                          ),
-                        ),
-                      ],
-                    ),
-                  );
-                }),
+                CategoryRulesSection(
+                  categories: activeCategories,
+                  rules: policy.categories,
+                  enabled: enabled,
+                  onChanged: (rules) =>
+                      onChanged(policy.copyWith(categories: rules)),
+                ),
             ],
           ),
         ),

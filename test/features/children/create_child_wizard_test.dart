@@ -15,6 +15,8 @@ import 'package:ai_storytelling_mobile/models/learning_profile_dto.dart';
 class _FakeRepo extends Fake implements ChildProfileRepository {
   final calls = <String>[];
   Map<String, dynamic>? safetyBody;
+  String? createdAgeBand;
+  int? createdAge;
   int learningFailures = 0;
 
   @override
@@ -40,9 +42,14 @@ class _FakeRepo extends Fake implements ChildProfileRepository {
   Future<ChildProfileDto> create({
     required String nickname,
     required String ageBand,
+    int? age,
+    int? birthMonth,
+    int? birthYear,
     String language = 'vi',
   }) async {
     calls.add('create');
+    createdAgeBand = ageBand;
+    createdAge = age;
     return ChildProfileDto(
       id: 42,
       nickname: nickname,
@@ -126,8 +133,16 @@ Future<void> _tapButton(WidgetTester tester, String label) async {
 }
 
 /// Đi từ bước 1 tới bước Xác nhận; [consent] = tick ô đồng ý ở bước An toàn.
-Future<void> _goToSummary(WidgetTester tester, {required bool consent}) async {
+Future<void> _goToSummary(
+  WidgetTester tester, {
+  required bool consent,
+  String age = '7 tuổi',
+}) async {
   await tester.enterText(find.byType(TextFormField), 'Bé Na');
+  await tester.ensureVisible(find.text(age));
+  await tester.pumpAndSettle();
+  await tester.tap(find.text(age));
+  await tester.pumpAndSettle();
   await _tapButton(tester, 'Tiếp');
   await _tapButton(tester, 'Tiếp');
   if (consent) {
@@ -152,7 +167,9 @@ void main() {
 
       expect(repo.calls, ['create', 'setLearning', 'setSafety', 'activate']);
       final body = repo.safetyBody!;
-      expect(body['maxStoryLength'], 900);
+      expect(body['maxStoryLength'], 1650);
+      expect(repo.createdAge, 7);
+      expect(repo.createdAgeBand, 'Age_6_8');
       expect(body['requiredApprovalMode'], 'AlwaysManual');
       expect(body['parentalGateEnabled'], true);
       expect(body['consentRecorded'], true);
@@ -202,6 +219,26 @@ void main() {
     await _pump(tester, repo);
     await _tapButton(tester, 'Tiếp');
     expect(find.text('Hãy nhập biệt danh của bé.'), findsOneWidget);
+    expect(find.text('Thông tin bé'), findsOneWidget);
+  });
+
+  testWidgets('Chọn 9 tuổi thì nhóm tuổi suy ra là 9–10 và gửi kèm tuổi', (
+    tester,
+  ) async {
+    final repo = _FakeRepo();
+    await _pump(tester, repo);
+    await _goToSummary(tester, consent: false, age: '9 tuổi');
+    await _tapButton(tester, 'Tạo hồ sơ');
+    expect(repo.createdAge, 9);
+    expect(repo.createdAgeBand, 'Age_9_10');
+  });
+
+  testWidgets('Chưa chọn tuổi thì không qua bước 1', (tester) async {
+    final repo = _FakeRepo();
+    await _pump(tester, repo);
+    await tester.enterText(find.byType(TextFormField), 'Bé Na');
+    await _tapButton(tester, 'Tiếp');
+    expect(find.text('Hãy chọn tuổi của bé.'), findsOneWidget);
     expect(find.text('Thông tin bé'), findsOneWidget);
   });
 

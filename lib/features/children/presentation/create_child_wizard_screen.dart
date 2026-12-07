@@ -16,6 +16,7 @@ import '../../../models/learning_profile_dto.dart';
 import '../../../models/safety_policy_dto.dart';
 import '../../safety/presentation/safety_rules_form.dart';
 import '../data/child_profile_repository.dart';
+import 'child_age_fields.dart';
 import 'child_age_presets.dart';
 import 'children_providers.dart';
 import 'learning_form.dart';
@@ -44,6 +45,11 @@ class _CreateChildWizardScreenState
 
   int _step = 0;
   String _ageBand = kAgeBands.first.id;
+  // Tuổi cụ thể quyết định nhóm tuổi; lớp chỉ để chọn sẵn mức đọc (không lưu).
+  int? _age;
+  int? _grade;
+  int? _birthMonth;
+  int? _birthYear;
   late LearningFormValue _learning = _learningDefaults(_ageBand);
   List<ContentCategoryDto> _categories = const [];
   bool _categoriesLoaded = false;
@@ -106,24 +112,52 @@ class _CreateChildWizardScreenState
 
   String get _nickname => _nicknameCtrl.text.trim();
 
-  String get _ageLabel => kAgeBands.firstWhere((a) => a.id == _ageBand).label;
+  String get _ageLabel => childAgeLabel(_age, _ageBand);
 
   int get _blockedCount =>
       _policy.categories.where((r) => r.rule == 'Blocked').length;
 
-  void _pickAge(String id) {
-    if (id == _ageBand) return;
+  // Đổi tuổi sang nhóm tuổi khác: đặt lại chế độ đọc và mức đọc mặc định (theo lớp nếu đã chọn lớp).
+  void _pickAge(int n) {
     setState(() {
-      _ageBand = id;
+      _age = n;
+      final band = ageBandOfAge(n);
+      if (band == _ageBand) return;
+      _ageBand = band;
       _learning = _learning.copyWith(
-        readingLevel: defaultReadingLevel(id),
-        readingMode: defaultReadingMode(id),
+        readingLevel: _grade ?? defaultReadingLevel(band),
+        readingMode: defaultReadingMode(band),
+      );
+    });
+  }
+
+  // Bỏ chọn lớp thì mức đọc quay về mặc định của nhóm tuổi.
+  void _pickGrade(int? g) {
+    setState(() {
+      _grade = g;
+      _learning = _learning.copyWith(
+        readingLevel: g ?? defaultReadingLevel(_ageBand),
       );
     });
   }
 
   void _next() {
-    if (_step == 0 && !(_formKey.currentState?.validate() ?? false)) return;
+    if (_step == 0) {
+      if (!(_formKey.currentState?.validate() ?? false)) return;
+      final age = _age;
+      if (age == null) {
+        showTtToast(context, 'Hãy chọn tuổi của bé.', type: TtToastType.error);
+        return;
+      }
+      if (!birthMatchesAge(age, _birthYear, _birthMonth)) {
+        showTtToast(
+          context,
+          'Tháng/năm sinh không khớp với tuổi đã chọn. Hãy kiểm tra lại.',
+          type: TtToastType.error,
+        );
+        return;
+      }
+    }
     FocusScope.of(context).unfocus();
     setState(() {
       if (_step == 1) _seedRules();
@@ -173,6 +207,9 @@ class _CreateChildWizardScreenState
         final created = await repo.create(
           nickname: _nickname,
           ageBand: _ageBand,
+          age: _age,
+          birthMonth: _birthMonth,
+          birthYear: _birthYear,
         );
         id = created.id;
         setState(() => _createdId = id);
@@ -200,7 +237,7 @@ class _CreateChildWizardScreenState
         final body = safetyPolicyToRequest(
           SafetyPolicyDto(
             childProfileId: id,
-            maxStoryLength: storyLengthFor(_ageBand, _learning.readingLevel),
+            maxStoryLength: kLevelModeStoryCap,
             requiredApprovalMode: 'AlwaysManual',
             parentalGateEnabled: _gate,
             consentRecorded: true,
@@ -363,7 +400,6 @@ class _CreateChildWizardScreenState
   }
 
   Widget _buildChildStep(BuildContext context) {
-    final tt = context.tt;
     return Form(
       key: _formKey,
       child: Column(
@@ -383,30 +419,17 @@ class _CreateChildWizardScreenState
             },
           ),
           const SizedBox(height: 20),
-          Text(
-            'Nhóm tuổi',
-            style: Theme.of(context).textTheme.titleSmall
-                ?.copyWith(fontWeight: FontWeight.w700, color: tt.text),
-          ),
-          const SizedBox(height: 8),
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              for (final a in kAgeBands) ...[
-                if (a != kAgeBands.first) const SizedBox(width: 12),
-                Expanded(
-                  child: _AgeCard(
-                    label: a.label,
-                    hint: a.hint,
-                    icon: a.id == 'Age_9_10'
-                        ? Icons.menu_book_rounded
-                        : Icons.headphones_rounded,
-                    selected: _ageBand == a.id,
-                    onTap: () => _pickAge(a.id),
-                  ),
-                ),
-              ],
-            ],
+          ChildAgeFields(
+            age: _age,
+            birthMonth: _birthMonth,
+            birthYear: _birthYear,
+            grade: _grade,
+            onAgeChanged: _pickAge,
+            onBirthChanged: (m, y) => setState(() {
+              _birthMonth = m;
+              _birthYear = y;
+            }),
+            onGradeChanged: _pickGrade,
           ),
         ],
       ),
@@ -497,7 +520,7 @@ class _CreateChildWizardScreenState
     final textTheme = Theme.of(context).textTheme;
     final rows = <(String, String)>[
       ('Biệt danh', _nickname),
-      ('Nhóm tuổi', _ageLabel),
+      ('Tuổi', _ageLabel),
       ('Mức đọc', 'Mức ${_learning.readingLevel}'),
       (
         'Chế độ đọc',
@@ -650,88 +673,6 @@ class _StepProgress extends StatelessWidget {
           ),
         ],
       ],
-    );
-  }
-}
-
-/// Thẻ chọn nhóm tuổi lớn.
-class _AgeCard extends StatelessWidget {
-  const _AgeCard({
-    required this.label,
-    required this.hint,
-    required this.icon,
-    required this.selected,
-    required this.onTap,
-  });
-
-  final String label;
-  final String hint;
-  final IconData icon;
-  final bool selected;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    final tt = context.tt;
-    final textTheme = Theme.of(context).textTheme;
-    final radius = BorderRadius.circular(TtRadius.lg);
-    return Semantics(
-      button: true,
-      selected: selected,
-      child: Material(
-        color: selected
-            ? tt.primary.withValues(alpha: 0.14)
-            : tt.panel.withValues(alpha: 0.85),
-        borderRadius: radius,
-        child: InkWell(
-          onTap: onTap,
-          borderRadius: radius,
-          child: AnimatedContainer(
-            duration: const Duration(milliseconds: 200),
-            padding: const EdgeInsets.all(14),
-            decoration: BoxDecoration(
-              borderRadius: radius,
-              border: Border.all(
-                color: selected ? tt.primaryStrong : tt.line2,
-                width: selected ? 2 : 1.5,
-              ),
-            ),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Row(
-                  children: [
-                    Icon(
-                      icon,
-                      color: selected ? tt.primaryStrong : tt.goldDeep,
-                    ),
-                    const Spacer(),
-                    if (selected)
-                      Icon(
-                        Icons.check_circle_rounded,
-                        size: 20,
-                        color: tt.primaryStrong,
-                      ),
-                  ],
-                ),
-                const SizedBox(height: 8),
-                Text(
-                  label,
-                  style: textTheme.titleMedium?.copyWith(
-                    fontWeight: FontWeight.w800,
-                    color: tt.text,
-                  ),
-                ),
-                const SizedBox(height: 2),
-                Text(
-                  hint,
-                  style: textTheme.bodySmall?.copyWith(color: tt.muted),
-                ),
-              ],
-            ),
-          ),
-        ),
-      ),
     );
   }
 }

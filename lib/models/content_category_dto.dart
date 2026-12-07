@@ -10,6 +10,7 @@ abstract class ContentCategoryDto with _$ContentCategoryDto {
     required String code,
     required String displayName,
     required bool isActive,
+    String? group,
     @Default([]) List<String> defaultBlockedAgeBands,
   }) = _ContentCategoryDto;
 

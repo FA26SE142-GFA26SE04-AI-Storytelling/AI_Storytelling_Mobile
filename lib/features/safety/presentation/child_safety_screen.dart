@@ -460,7 +460,8 @@ class _ChildSafetyScreenState extends ConsumerState<ChildSafetyScreen> {
     });
 
     final body = <String, dynamic>{
-      'maxStoryLength': _child?.ageBand == 'Age_9_10' ? 1500 : 900,
+      // Trần theo mức đọc như web (LEVEL_MODE_STORY_CAP), không đoán theo nhóm tuổi.
+      'maxStoryLength': kLevelModeStoryCap,
       'storyLengthTarget': null,
       'quizEnabled': true,
       'notebookEnabled': true,
@@ -473,7 +474,14 @@ class _ChildSafetyScreenState extends ConsumerState<ChildSafetyScreen> {
       'storyWishesEnabled': true,
       'allowInteractiveStories': true,
       'applyAgePreset': false,
-      'categories': <String, dynamic>{},
+      // Điền sẵn danh sách chặn theo nhóm tuổi như web (SafetyWorkspace).
+      'categories': [
+        for (final r in presetBlocked(
+          _categories,
+          _child?.ageBand ?? 'Age_6_8',
+        ))
+          {'contentCategoryId': r.contentCategoryId, 'rule': r.rule},
+      ],
     };
 
     try {

@@ -9,22 +9,12 @@ import '../../../core/widgets/tt_child_avatar.dart';
 import '../../../core/widgets/tt_state_views.dart';
 import '../../../models/child_profile_dto.dart';
 import '../data/archived_children_store.dart';
+import 'child_age_presets.dart';
 import 'children_providers.dart';
 
 // ---------------------------------------------------------------------------
 // Helpers
 // ---------------------------------------------------------------------------
-
-String _ageBandLabel(String ageBand) {
-  switch (ageBand) {
-    case 'Age_6_8':
-      return '6–8 tuổi';
-    case 'Age_9_10':
-      return '9–10 tuổi';
-    default:
-      return ageBand;
-  }
-}
 
 String _readingModeLabel(String? mode) {
   switch (mode) {
@@ -297,7 +287,7 @@ class PrimaryChildCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final tt = context.tt;
     final textTheme = Theme.of(context).textTheme;
-    final ageBandText = _ageBandLabel(child.ageBand);
+    final ageBandText = childAgeLabel(child.age, child.ageBand);
 
     return TtCard(
       child: Column(
@@ -446,7 +436,7 @@ class ChildGroupGrid extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final ageBandText = _ageBandLabel(child.ageBand);
+    final ageBandText = childAgeLabel(child.age, child.ageBand);
     final learning = overview?.learning;
     final safety = overview?.safety;
     final access = overview?.access;
