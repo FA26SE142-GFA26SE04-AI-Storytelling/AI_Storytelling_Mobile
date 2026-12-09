@@ -299,7 +299,7 @@ void main() {
       container.dispose();
     });
 
-    testWidgets('Để sau (✕) sau khi bấm ▶ thì lật sang cảnh 1', (tester) async {
+    testWidgets('Đóng (✕) sau khi bấm ▶ thì ở lại cảnh 0, không đọc tiếp', (tester) async {
       await tester.binding.setSurfaceSize(const Size(390, 844));
       addTearDown(() => tester.binding.setSurfaceSize(null));
 
@@ -337,15 +337,15 @@ void main() {
       // Expect: Có KidInteractionScreen trên màn hình
       expect(find.byType(KidInteractionScreen), findsOneWidget);
 
-      // Bấm Icons.close_rounded (tooltip 'Để sau')
-      await tester.tap(find.byTooltip('Để sau'));
+      // Bấm Icons.close_rounded (tooltip 'Đóng'): như web, đóng thì không tự đọc tiếp
+      await tester.tap(find.byTooltip('Đóng'));
       await tester.pump(const Duration(milliseconds: 500));
       await _pumpFrames(tester);
       await tester.pump(const Duration(milliseconds: 500));
 
-      // Expect: Màn tương tác đóng và chữ cảnh 1 hiện
+      // Expect: Màn tương tác đóng, vẫn ở cảnh 0
       expect(find.byType(KidInteractionScreen), findsNothing);
-      expect(container.read(kidReaderControllerProvider('1')).currentPage, 1);
+      expect(container.read(kidReaderControllerProvider('1')).currentPage, 0);
 
       await tester.pumpWidget(const SizedBox());
       await tester.pump(const Duration(seconds: 6));

@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 
 import '../../../core/theme/tt_colors.dart';
 import '../../../core/widgets/kid_panel.dart';
+import 'kid_stage_widgets.dart';
 
 /// Vẽ chữ theo nét mờ có mũi tên. Đi lệch thì gọi [onOff] (gợi ý "đi theo mũi tên nhé") rồi vẽ lại, không báo sai.
 /// shortcut: chỉ so nét bé vẽ với khung chữ (không có dữ liệu thứ tự nét từng chữ); có dữ liệu nét thì chấm theo nét.
@@ -54,7 +55,9 @@ class _KidLetterTraceState extends State<KidLetterTrace> {
   @override
   Widget build(BuildContext context) {
     final tt = context.tt;
-    final side = math.min(MediaQuery.sizeOf(context).width - 64, 340.0);
+    final size = MediaQuery.sizeOf(context);
+    // Xoay ngang (màn thấp): ô vẽ nhỏ lại để còn chỗ cho nút.
+    final side = math.min(math.min(size.width - 64, 340.0), kidIsShort(context) ? size.height * 0.55 : 340.0);
     return KidPanel(
       borderColor: tt.gold,
       child: Column(mainAxisSize: MainAxisSize.min, children: [

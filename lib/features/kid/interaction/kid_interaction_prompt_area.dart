@@ -35,13 +35,14 @@ class KidInteractionPromptArea extends StatelessWidget {
     final world = KidWorldScope.of(context);
     final speaker = onReplay != null ? KidSpeakerButton(onPressed: onReplay) : null;
     final close = IconButton(
-      tooltip: 'Để sau',
+      tooltip: 'Đóng',
       iconSize: 30,
       onPressed: onClose,
       icon: const Icon(Icons.close_rounded),
     );
     TextStyle question(double fontSize) => KidStageText.question(tt).copyWith(fontSize: fontSize);
-    KidKaraokeText karaoke(double fontSize) => KidKaraokeText(
+    KidKaraokeText karaoke(double fontSize, {int? maxLines}) => KidKaraokeText(
+      maxLines: maxLines,
       text: prompt,
       active: active,
       position: position,
@@ -49,6 +50,29 @@ class KidInteractionPromptArea extends StatelessWidget {
       textAlign: TextAlign.start,
       style: question(fontSize),
     );
+
+    // Xoay ngang (màn thấp): một hàng gọn, chừa mép trên 10 cho mái của thế giới sân khấu / câu cá.
+    if (kidIsShort(context)) {
+      final topPad = world == KidWorld.stage || world == KidWorld.pond ? 10.0 : 4.0;
+      final shortSpeaker = onReplay != null ? KidSpeakerButton(onPressed: onReplay, size: 48) : null;
+      final text = karaoke(20, maxLines: 2);
+      return Padding(
+        padding: EdgeInsets.fromLTRB(12, topPad, 6, 4),
+        child: Row(crossAxisAlignment: CrossAxisAlignment.center, children: [
+          TtFrog(key: ValueKey(mood), mood: mood, size: 40),
+          SizedBox(width: world == null ? 10 : 16),
+          Expanded(child: world == null ? text : _SpeechBubble(tailUp: false, compact: true, child: text)),
+          if (world != null) ...[
+            const SizedBox(width: 8),
+            // Thiếu chỗ thì huy hiệu tự thu nhỏ.
+            Flexible(flex: 0, child: FittedBox(fit: BoxFit.scaleDown, child: KidWorldBadge(world: world))),
+          ],
+          const SizedBox(width: 6),
+          ?shortSpeaker,
+          close,
+        ]),
+      );
+    }
 
     if (world == null) {
       return Padding(
@@ -109,9 +133,10 @@ class KidInteractionPromptArea extends StatelessWidget {
 
 /// Bong bóng lời nói: nền paper, viền goldDeep 3px, bo 22, đuôi tam giác chỉ về ếch (lên hoặc sang trái).
 class _SpeechBubble extends StatelessWidget {
-  const _SpeechBubble({required this.child, required this.tailUp});
+  const _SpeechBubble({required this.child, required this.tailUp, this.compact = false});
   final Widget child;
   final bool tailUp;
+  final bool compact;
 
   @override
   Widget build(BuildContext context) {
@@ -119,7 +144,7 @@ class _SpeechBubble extends StatelessWidget {
     return Stack(clipBehavior: Clip.none, children: [
       Container(
         width: double.infinity,
-        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+        padding: EdgeInsets.symmetric(horizontal: 16, vertical: compact ? 4 : 10),
         decoration: BoxDecoration(
           color: tt.paper,
           borderRadius: BorderRadius.circular(22),

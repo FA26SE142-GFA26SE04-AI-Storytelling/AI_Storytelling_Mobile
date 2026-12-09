@@ -34,6 +34,7 @@ import 'kid_interaction_who_said_body.dart';
 import 'kid_interaction_wrong_detail_body.dart';
 import 'kid_mic_coach.dart';
 import 'kid_stage.dart';
+import 'kid_stage_widgets.dart';
 import 'kid_world.dart';
 
 export 'kid_stage.dart' show KidInteractionActions, KidInteractionResult;
@@ -44,7 +45,7 @@ const kKidAutoContinueSilent = Duration(milliseconds: 4000);
 const kKidAutoContinueTick = Duration(milliseconds: 250);
 
 /// "Sân khấu tranh": màn tương tác gần toàn màn hình. Trên: ếch + câu hỏi + loa + đóng;
-/// giữa: thân theo loại (một file mỗi loại); dưới: dải phản hồi + Bỏ qua / Đọc tiếp.
+/// giữa: thân theo loại (một file mỗi loại); dưới: dải phản hồi + Để sau / Đọc tiếp.
 /// Thêm loại mới: viết file thân nhận [KidStage] rồi thêm một dòng vào [_body].
 class KidInteractionScreen extends StatefulWidget {
   const KidInteractionScreen({
@@ -68,13 +69,13 @@ class KidInteractionScreen extends StatefulWidget {
   State<KidInteractionScreen> createState() => _KidInteractionScreenState();
 }
 
-/// Câu hỏi hiện ở đầu sân khấu và khoá audio của nó.
-/// CharacterTrial/FindWrongDetail: prompt là tình huống / đoạn kể lại (hiện trong thân) nên đầu khung là hướng dẫn.
+/// Câu hỏi hiện ở đầu sân khấu và khoá audio của nó (web `questionOf` / `heading`).
+/// Loại có `heading: 'instruction'` ở web (CharacterTrial, WhatIf, FindWrongDetail, StoryEditor, ProblemPlan):
+/// prompt/câu hỏi là nội dung dài nằm trong thân, nên đầu khung chỉ hiện hướng dẫn.
 (String text, String key) kidQuestionOf(ReadingInteraction it) {
   final candidates = switch (it.type) {
-    'CharacterTrial' || 'FindWrongDetail' || 'ProblemPlan' => [(it.instruction, 'instruction')],
-    'WhatIf' => [(it.question, 'text'), (it.instruction, 'instruction')],
-    _ => [(it.prompt, 'prompt'), (it.instruction, 'instruction')],
+    'CharacterTrial' || 'FindWrongDetail' || 'ProblemPlan' || 'StoryEditor' || 'WhatIf' => [(it.instruction, 'instruction')],
+    _ => [(it.prompt, 'prompt'), (it.instruction, 'instruction'), (it.question, 'prompt')],
   };
   for (final (text, key) in candidates) {
     if ((text ?? '').trim().isNotEmpty) return (text!.trim(), key);
@@ -82,21 +83,36 @@ class KidInteractionScreen extends StatefulWidget {
   return ('', 'prompt');
 }
 
-/// Tiếng tự đọc khi mở: hướng dẫn, (đoạn cần nghe), câu hỏi, rồi câu/thẻ cần nghe của từng loại.
+/// Tiếng tự đọc khi mở = `intro` của từng loại ở web (đúng thứ tự, đúng điều kiện). Khoá giữ như bên thân dùng
+/// để tô sáng chữ; clip câu hỏi dùng khoá của [kidQuestionOf] để câu ở đầu khung sáng theo giọng.
 List<(String, String?)> kidIntroAudio(ReadingInteraction it) {
   final u = it.audioUrls;
+  final key = kidQuestionOf(it).$2;
+  String? nonEmpty(String? s) => (s ?? '').trim().isEmpty ? null : s;
+  // questionClip: có tiếng prompt thì đọc prompt, không thì đọc hướng dẫn (chỉ một trong hai).
+  final question = (key, nonEmpty(u['prompt']) ?? u['instruction']);
   final instruction = ('instruction', u['instruction']);
-  final prompt = ('prompt', u['prompt']);
   final text = ('text', u['text']);
+  List<(String, String?)> opts(Iterable<InteractionOption> list) => [for (final o in list) ('opt:${o.id}', o.audioUrl)];
   return switch (it.type) {
-    'InferenceQuestion' => [instruction, text, prompt],
-    'CharacterTrial' || 'FindWrongDetail' || 'StoryEditor' || 'WhatIf' => [instruction, text],
-    'WhoSaidIt' || 'FillBlank' => [instruction, prompt, text],
-    'RolePlay' => [instruction, prompt, ('text', it.modelAudioUrl ?? u['text'])],
-    'TrueFalse' => [instruction, prompt, ('statement', it.statements?.firstOrNull?.audioUrl)],
-    'Checkpoint' || 'PicturePrediction' => [instruction, prompt, for (final o in it.options) ('opt:${o.id}', o.audioUrl)],
-    'LogicPuzzle' => [instruction, prompt, for (final f in it.facts ?? const <InteractionFact>[]) ('fact_${f.id}', f.audioUrl)],
-    _ => [instruction, prompt],
+    'Checkpoint' || 'PicturePrediction' || 'SceneTitle' || 'ThoughtBubble' => [question, ...opts(kidShownOptions(it))],
+    'InferenceQuestion' => [question, text, ...opts(kidShownOptions(it))],
+    'WhoSaidIt' => [question, text],
+    'CharacterLetter' => [question, ('name', u['name'])],
+    'TrueFalse' => [question, ('statement', it.statements?.firstOrNull?.audioUrl)],
+    'RolePlay' => [question, if (it.maxVoiceRetries != null) ('text', it.modelAudioUrl)],
+    'CauseEffect' || 'RelationshipMap' => [(key, u['instruction'])],
+    'CharacterTrial' || 'WhatIf' || 'FindWrongDetail' => [instruction, text],
+    'StoryEditor' => [instruction, for (final s in it.editSentences ?? const <InteractionOption>[]) ('sentence:${s.id}', s.audioUrl)],
+    'LogicPuzzle' => [
+      question,
+      for (final f in it.facts ?? const <InteractionFact>[]) ('fact_${f.id}', f.audioUrl),
+      ...opts(it.options),
+    ],
+    'ProblemPlan' => [instruction, ('prompt', u['prompt'])],
+    'ConsequenceChain' => [question, ('start', u['text'])],
+    'CompareTable' || 'ParallelTracks' => [question],
+    _ => [question, ...opts(it.options)],
   };
 }
 
@@ -128,6 +144,7 @@ class _KidInteractionScreenState extends State<KidInteractionScreen> {
   int _idleMs = 0;
   bool _heard = false;
   bool _closed = false;
+  final _playKey = GlobalKey();
 
   /// Bé xong thì tự đọc tiếp (như web): chờ tiếng phản hồi / giải thích phát hết rồi thêm một nhịp cho bé nhìn kết quả;
   /// chưa có tiếng nào thì chờ lâu hơn. Bé bấm nghe lại giữa chừng thì tính nhịp lại; nút "Đọc tiếp" vẫn dùng được.
@@ -164,6 +181,7 @@ class _KidInteractionScreenState extends State<KidInteractionScreen> {
   }
 
   void _close([KidInteractionResult result = const KidInteractionResult(resume: true)]) {
+    if (_closed) return; // hẹn giờ tự đọc tiếp và nút đóng không được pop hai lần
     _auto?.cancel();
     _closed = true;
     _stage.stop();
@@ -213,12 +231,33 @@ class _KidInteractionScreenState extends State<KidInteractionScreen> {
     final (question, key) = kidQuestionOf(widget.interaction);
     final intro = kidIntroAudio(widget.interaction).any((e) => (e.$2 ?? '').isNotEmpty);
     final world = kidWorldOf(widget.interaction.type);
+    final size = MediaQuery.sizeOf(context);
+    final short = kidIsShort(context);
+    // GlobalKey: xoay máy giữa chừng thì thân (trạng thái từng loại) được giữ nguyên khi đổi bố cục.
+    final play = SingleChildScrollView(
+      key: _playKey,
+      padding: short ? const EdgeInsets.symmetric(horizontal: 12, vertical: 4) : const EdgeInsets.fromLTRB(16, 4, 16, 16),
+      child: Center(
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 760),
+          child: _body(),
+        ),
+      ),
+    );
+    final bar = KidInteractionFeedbackBar(
+      note: _stage.note,
+      tone: _stage.noteTone,
+      done: _stage.done,
+      onSkip: _close,
+      onContinue: _close,
+      vertical: short,
+    );
     return KidWorldScope(
       world: world,
       child: PopScope(
         canPop: false,
         onPopInvokedWithResult: (didPop, _) {
-          if (!didPop) _close();
+          if (!didPop) _close(const KidInteractionResult(resume: false));
         },
         child: Scaffold(
           // Có thế giới thì nền gần đục để chữ trang truyện phía sau không lẫn vào thẻ.
@@ -235,26 +274,20 @@ class _KidInteractionScreenState extends State<KidInteractionScreen> {
                   position: _stage.position,
                   timings: widget.interaction.audioWordTimings[key],
                   onReplay: intro ? () => _stage.play(kidIntroAudio(widget.interaction)) : null,
-                  onClose: _close,
+                  onClose: () => _close(const KidInteractionResult(resume: false)),
                 ),
-                Expanded(
-                  child: SingleChildScrollView(
-                    padding: const EdgeInsets.fromLTRB(16, 4, 16, 16),
-                    child: Center(
-                      child: ConstrainedBox(
-                        constraints: const BoxConstraints(maxWidth: 760),
-                        child: _body(),
-                      ),
-                    ),
-                  ),
-                ),
-                KidInteractionFeedbackBar(
-                  note: _stage.note,
-                  tone: _stage.noteTone,
-                  done: _stage.done,
-                  onSkip: _close,
-                  onContinue: _close,
-                ),
+                if (short)
+                  // Xoay ngang: phần chơi bên trái, cột phản hồi bên phải.
+                  Expanded(
+                    child: Row(children: [
+                      Expanded(child: play),
+                      SizedBox(width: (size.width * 0.24).clamp(180.0, 240.0), child: bar),
+                    ]),
+                  )
+                else ...[
+                  Expanded(child: play),
+                  bar,
+                ],
               ]),
             ),
             if (world != null && _won) KidWorldReward(world: world),

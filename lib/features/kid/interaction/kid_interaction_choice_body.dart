@@ -47,7 +47,7 @@ class _KidInteractionChoiceBodyState extends State<KidInteractionChoiceBody> {
   @override
   Widget build(BuildContext context) {
     final it = _s.interaction;
-    final options = it.options;
+    final options = kidShownOptions(it);
     final pictures = it.type == 'PicturePrediction' || options.any((o) => (o.imageUrl ?? '').isNotEmpty);
     final picture = widget.picture ?? (it.kind == 'Literal' ? _s.pictureUrl : null);
     final width = MediaQuery.sizeOf(context).width;
