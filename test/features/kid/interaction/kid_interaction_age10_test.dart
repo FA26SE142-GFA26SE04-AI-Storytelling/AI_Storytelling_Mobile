@@ -306,31 +306,7 @@ void main() {
   });
 
   group('không tràn chữ (tuổi 10)', () {
-    const long = 'Một câu rất dài để kiểm tra chữ xuống dòng gọn gàng trong thẻ và ô thả của bé';
-    final samples = <String, ReadingInteraction>{
-      'LogicPuzzle': ReadingInteraction(id: 40, type: 'LogicPuzzle', prompt: long, facts: [
-        for (var i = 1; i <= 4; i++) InteractionFact(id: i, text: '$i. $long', audioUrl: 'f.mp3'),
-      ], options: [for (var i = 11; i <= 14; i++) InteractionOption(id: i, text: long)]),
-      'CompareTable': ReadingInteraction(id: 41, type: 'CompareTable', prompt: long,
-          subjects: const [InteractionActionItem(id: 1, name: 'Thỏ Trắng Nhỏ Xinh'), InteractionActionItem(id: 2, name: 'Gấu Nâu Khổng Lồ')],
-          compareCards: [for (var i = 21; i <= 28; i++) InteractionOption(id: i, text: long, audioUrl: 'c.mp3')]),
-      'ProblemPlan': ReadingInteraction(id: 42, type: 'ProblemPlan', instruction: long, prompt: long, planSlots: 4, allowedPlanLengths: const [3, 4],
-          planCards: [for (var i = 31; i <= 36; i++) InteractionOption(id: i, text: long)]),
-      'ConsequenceChain': ReadingInteraction(id: 43, type: 'ConsequenceChain', prompt: long, chainStart: long, slotCount: 3,
-          chainCards: [for (var i = 41; i <= 45; i++) InteractionOption(id: i, text: long)]),
-      'ParallelTracks': ReadingInteraction(id: 44, type: 'ParallelTracks', prompt: long, meetingSlot: 'meet',
-          subjects: const [InteractionActionItem(id: 1, name: 'Thỏ Trắng Nhỏ Xinh'), InteractionActionItem(id: 2, name: 'Gấu Nâu Khổng Lồ')],
-          tracks: [
-            for (final r in [1, 2])
-              InteractionTrack(row: r, subjectOptionId: r, events: [
-                InteractionTrackEvent(position: 1, text: long, audioUrl: 'e.mp3'),
-                InteractionTrackEvent(position: 2, slotKey: 'track:$r:2'),
-                InteractionTrackEvent(position: 3, text: long),
-                InteractionTrackEvent(position: 4, slotKey: 'track:$r:4'),
-              ]),
-          ],
-          cards: [for (var i = 51; i <= 55; i++) InteractionOption(id: i, text: long)]),
-    };
+    final samples = kidAge10Samples;
     for (final size in const [Size(360, 640), Size(390, 844), Size(1024, 1366), Size(844, 390)]) {
       for (final e in samples.entries) {
         testWidgets('${e.key} @ ${size.width.toInt()}x${size.height.toInt()}', (tester) async {

@@ -46,7 +46,8 @@ class _KidInteractionOrderingBodyState extends State<KidInteractionOrderingBody>
     final r = _s.result;
     final ok = r != null && (r.matched == true || r.revealed);
     final replay = r != null && !ok ? r.replaySceneIndexes.firstOrNull : null;
-    final phone = MediaQuery.sizeOf(context).width < 700;
+    final short = kidIsShort(context);
+    final phone = short || MediaQuery.sizeOf(context).width < 700;
 
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
       KidSlotBoard(
@@ -54,7 +55,7 @@ class _KidInteractionOrderingBodyState extends State<KidInteractionOrderingBody>
         pool: [for (final o in options) o.id],
         enabled: !_s.busy && !_s.done,
         columns: pictures ? options.length.clamp(1, 3) : 1,
-        slotMinHeight: pictures ? (phone ? 150 : 200) : 72,
+        slotMinHeight: pictures ? (short ? 110 : phone ? 150 : 200) : (short ? 56 : 72),
         flow: true,
         slotTone: (_) => ok ? KidCardTone.ok : KidCardTone.idle,
         onChanged: () => setState(() {}),
@@ -62,7 +63,7 @@ class _KidInteractionOrderingBodyState extends State<KidInteractionOrderingBody>
           label: byId[id]?.text ?? '',
           imageUrl: byId[id]?.imageUrl,
           showImage: pictures,
-          imageHeight: phone ? 80 : 130,
+          imageHeight: short ? 60 : phone ? 80 : 130,
           labelStyle: phone ? KidStageText.card(tt).copyWith(fontSize: 16) : null,
           tone: tone,
         ),

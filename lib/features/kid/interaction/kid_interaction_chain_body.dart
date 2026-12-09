@@ -106,8 +106,7 @@ class _KidInteractionChainBodyState extends State<KidInteractionChainBody> {
     final whys = r?.distractorExplanations ?? const <ListeningEditorExplanation>[];
     final start = (_s.interaction.chainStart ?? '').trim();
 
-    return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-      KidPanel(
+    final startPanel = KidPanel(
         borderColor: tt.goldDeep,
         padding: const EdgeInsets.all(12),
         child: Row(children: [
@@ -115,8 +114,23 @@ class _KidInteractionChainBodyState extends State<KidInteractionChainBody> {
           const SizedBox(width: 10),
           Expanded(child: Text(start, style: KidStageText.card(tt))),
         ]),
-      ),
-      for (var i = 0; i < _slots.slots.length; i++) ...[_arrow(tt), _slot(i, byId, tt)],
+      );
+    final short = kidIsShort(context);
+
+    return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+      if (short)
+        // Xoay ngang: chuỗi xếp ngang (sự kiện đầu → các ô) để khỏi cao.
+        Row(crossAxisAlignment: CrossAxisAlignment.center, children: [
+          Expanded(child: startPanel),
+          for (var i = 0; i < _slots.slots.length; i++) ...[
+            Padding(padding: const EdgeInsets.symmetric(horizontal: 4), child: Icon(Icons.arrow_forward_rounded, color: tt.goldDeep, size: 26)),
+            Expanded(child: _slot(i, byId, tt)),
+          ],
+        ])
+      else ...[
+        startPanel,
+        for (var i = 0; i < _slots.slots.length; i++) ...[_arrow(tt), _slot(i, byId, tt)],
+      ],
       if (pool.isNotEmpty) ...[
         const SizedBox(height: 16),
         Wrap(spacing: 10, runSpacing: 10, alignment: WrapAlignment.center, children: [

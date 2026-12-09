@@ -51,7 +51,8 @@ class _KidInteractionChoiceBodyState extends State<KidInteractionChoiceBody> {
     final pictures = it.type == 'PicturePrediction' || options.any((o) => (o.imageUrl ?? '').isNotEmpty);
     final picture = widget.picture ?? (it.kind == 'Literal' ? _s.pictureUrl : null);
     final width = MediaQuery.sizeOf(context).width;
-    final cols = pictures ? (width >= 700 ? options.length.clamp(2, 3) : 2) : 1;
+    final short = kidIsShort(context);
+    final cols = short && width >= 600 ? options.length.clamp(1, 3) : pictures ? (width >= 700 ? options.length.clamp(2, 3) : 2) : 1;
 
     Widget card(int i, InteractionOption o) {
       final tone = _s.toneFor(o.id, tried: _tried, last: _last, playing: _s.playingKey == 'opt:${o.id}');
@@ -62,7 +63,7 @@ class _KidInteractionChoiceBodyState extends State<KidInteractionChoiceBody> {
           label: o.text,
           imageUrl: o.imageUrl,
           showImage: pictures,
-          imageHeight: width >= 700 ? 190 : 130,
+          imageHeight: short ? 90 : width >= 700 ? 190 : 130,
           tone: tone,
           onTap: _locked || _tried.contains(o.id) ? null : () => _pick(o),
             );

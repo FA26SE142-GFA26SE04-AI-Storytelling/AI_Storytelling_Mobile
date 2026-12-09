@@ -1,7 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import 'package:ai_storytelling_mobile/core/theme/app_theme.dart';
 import 'package:ai_storytelling_mobile/core/widgets/kid_panel.dart';
+import 'package:ai_storytelling_mobile/features/kid/interaction/kid_fit_box.dart';
+import 'package:ai_storytelling_mobile/features/kid/interaction/kid_interaction_picture_search_body.dart';
 import 'package:ai_storytelling_mobile/features/kid/interaction/kid_interaction_feedback_bar.dart';
 import 'package:ai_storytelling_mobile/features/kid/interaction/kid_stage_widgets.dart';
 import 'package:ai_storytelling_mobile/models/child_interaction_dto.dart';
@@ -100,5 +103,81 @@ void main() {
     await settle(tester);
     expect(find.text('Câu hai'), findsOneWidget);
     expect(tester.takeException(), isNull);
+  });
+
+  group('xoay ngang: thu phần chơi vừa khung (KidFitBox), không bắt bé cuộn', () {
+    setUpAll(loadKidFonts); // font thật như máy thật; mặc định test dùng Ahem (chữ rộng hơn nhiều)
+
+    final all = <String, ReadingInteraction>{
+      ...kidAge67Samples,
+      ...kidAge89Samples,
+      ...kidAge10SamplesWith('Thỏ nhờ gấu mang giỏ nấm'),
+      'PicturePrediction': const ReadingInteraction(id: 2, type: 'PicturePrediction', prompt: 'Chuyện gì sẽ xảy ra tiếp theo?', options: [
+        InteractionOption(id: 1, text: 'A', imageUrl: 'a'), InteractionOption(id: 2, text: 'B', imageUrl: 'b'), InteractionOption(id: 3, text: 'C', imageUrl: 'c')]),
+      'FillBlank': const ReadingInteraction(id: 3, type: 'FillBlank', prompt: 'Điền chữ', maskedSentence: 'Con _ chạy nhanh', hint: 'gợi ý'),
+    };
+    // Nội dung quá nhiều so với 390px: thu tới 0.75 (chữ còn ~15px) vẫn chưa vừa nên phải cuộn.
+    const stillScrolls = {'RelationshipMap', 'WhatIf', 'LogicPuzzle', 'CompareTable', 'ParallelTracks'};
+
+    test('đủ 26 loại', () => expect(all.length, 26));
+
+    for (final e in all.entries) {
+      testWidgets('${e.key} @ 844x390', (tester) async {
+        await openStage(tester, e.value, fake: FakeActions(), size: _landscape, pictureUrl: 'x');
+        expect(tester.takeException(), isNull);
+        final box = tester.renderObject<RenderKidFitBox>(find.byType(KidFitBox));
+        final scroll = tester.state<ScrollableState>(find.byType(Scrollable).first).position.maxScrollExtent;
+        expect(box.scale, greaterThanOrEqualTo(0.75));
+        if (stillScrolls.contains(e.key)) {
+          expect(box.scale, 0.75); // đã thu hết mức cho phép mới phải cuộn
+        } else {
+          expect(scroll, 0, reason: '${e.key} scale=${box.scale}');
+        }
+      });
+    }
+
+    testWidgets('chạm tranh khi bị thu nhỏ vẫn ra toạ độ 0–1 đúng', (tester) async {
+      Offset? got;
+      await tester.pumpWidget(MaterialApp(
+        theme: AppTheme.light(),
+        home: Scaffold(
+          body: SizedBox(
+            width: 400,
+            child: SingleChildScrollView(
+              child: KidFitBox(maxHeight: 160, child: KidTapPicture(url: 'a.png', ratio: 2, maxHeight: 600, onTap: (o) => got = o)),
+            ),
+          ),
+        ),
+      ));
+      expect(tester.renderObject<RenderKidFitBox>(find.byType(KidFitBox)).scale, closeTo(0.8, 0.01));
+      final ar = find.byType(AspectRatio);
+      final r = Rect.fromPoints(tester.getTopLeft(ar), tester.getBottomRight(ar)); // theo toạ độ màn hình (đã thu)
+      expect(r.width, lessThan(tester.getSize(ar).width)); // vẽ nhỏ hơn kích thước bố trí
+      await tester.tapAt(r.topLeft + Offset(r.width * 0.25, r.height * 0.75));
+      expect(got!.dx, closeTo(0.25, 0.01));
+      expect(got!.dy, closeTo(0.75, 0.01));
+    });
+
+    testWidgets('EventOrdering: kéo thẻ vào ô khi bị thu nhỏ vẫn thả đúng', (tester) async {
+      final fake = FakeActions(results: [_r(interactionId: 9, matched: true)]);
+      await openStage(tester, ReadingInteraction(id: 9, type: 'EventOrdering', options: [
+        for (var i = 1; i <= 5; i++) InteractionOption(id: i, text: 'Sự kiện số $i xảy ra', imageUrl: 'p$i'),
+      ]), fake: fake, size: _landscape);
+      final box = tester.renderObject<RenderKidFitBox>(find.byType(KidFitBox));
+      expect(box.scale, lessThan(1)); // đang bị thu
+      final empty = find.byIcon(Icons.add_rounded);
+      final before = empty.evaluate().length;
+      expect(before, 5);
+      final from = tester.getCenter(find.text('Sự kiện số 3 xảy ra'));
+      final to = tester.getCenter(empty.first);
+      final g = await tester.startGesture(from);
+      await g.moveTo(from + (to - from) / 2);
+      await g.moveTo(to);
+      await g.up();
+      await settle(tester);
+      expect(empty.evaluate().length, before - 1);
+      // Ô đầu tiên giờ chứa thẻ vừa thả (vị trí theo phép thu).
+      expect(find.byIcon(Icons.add_rounded).evaluate().length, 4);
+    });
   });
 }

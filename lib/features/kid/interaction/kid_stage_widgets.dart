@@ -234,7 +234,7 @@ class KidStagePicture extends StatelessWidget {
   final Widget? overlay;
 
   static double heightOf(BuildContext context) =>
-      (MediaQuery.sizeOf(context).height * (kidIsShort(context) ? 0.5 : 0.34)).clamp(kidIsShort(context) ? 120.0 : 160.0, 460.0);
+      (MediaQuery.sizeOf(context).height * (kidIsShort(context) ? 0.45 : 0.34)).clamp(kidIsShort(context) ? 120.0 : 160.0, 460.0);
 
   @override
   Widget build(BuildContext context) {

@@ -7,6 +7,7 @@ import '../../../core/widgets/tt_frog.dart';
 import '../../../core/widgets/tt_toast.dart';
 import '../../../models/child_interaction_dto.dart';
 import '../reader/kid_reader_audio.dart';
+import 'kid_fit_box.dart';
 import 'kid_interaction_alternate_body.dart';
 import 'kid_interaction_chain_body.dart';
 import 'kid_interaction_cause_effect_body.dart';
@@ -234,16 +235,25 @@ class _KidInteractionScreenState extends State<KidInteractionScreen> {
     final size = MediaQuery.sizeOf(context);
     final short = kidIsShort(context);
     // GlobalKey: xoay máy giữa chừng thì thân (trạng thái từng loại) được giữ nguyên khi đổi bố cục.
-    final play = SingleChildScrollView(
+    final content = KeyedSubtree(
       key: _playKey,
-      padding: short ? const EdgeInsets.symmetric(horizontal: 12, vertical: 4) : const EdgeInsets.fromLTRB(16, 4, 16, 16),
       child: Center(
         child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 760),
+          // Màn thấp: cho thân rộng hơn để thẻ xếp nhiều cột, ít xuống dòng (rồi thu vừa chiều cao).
+          constraints: BoxConstraints(maxWidth: kidIsShort(context) ? 1100 : 760),
           child: _body(),
         ),
       ),
     );
+    // Xoay ngang (màn thấp): thu phần chơi vừa chiều cao còn lại để bé không phải cuộn; cần thu quá nhỏ thì cuộn.
+    final play = short
+        ? Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
+            child: LayoutBuilder(
+              builder: (context, c) => SingleChildScrollView(child: KidFitBox(maxHeight: c.maxHeight, child: content)),
+            ),
+          )
+        : SingleChildScrollView(padding: const EdgeInsets.fromLTRB(16, 4, 16, 16), child: content);
     final bar = KidInteractionFeedbackBar(
       note: _stage.note,
       tone: _stage.noteTone,

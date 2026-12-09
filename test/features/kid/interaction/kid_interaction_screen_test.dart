@@ -351,30 +351,7 @@ void main() {
   });
 
   group('không tràn chữ', () {
-    final samples = <String, ReadingInteraction>{
-      'Checkpoint': const ReadingInteraction(id: 1, type: 'Checkpoint', kind: 'Literal',
-          prompt: 'Ai đang khóc thật to ở bên bờ sông vào buổi chiều hôm ấy?',
-          options: [InteractionOption(id: 1, text: 'Bạn Thỏ con có đôi tai rất dài', imageUrl: 'x'),
-            InteractionOption(id: 2, text: 'Gấu', imageUrl: 'y'), InteractionOption(id: 3, text: 'Mèo', imageUrl: 'z')]),
-      'CharacterLetter': const ReadingInteraction(id: 4, type: 'CharacterLetter', nameUnits: ['Ng', 'ư', null, 'a', ' ', 'v', 'ằ', 'n', 'g'],
-          letterOptions: [InteractionLetterOption(id: 1, text: 'nh'), InteractionLetterOption(id: 2, text: 'ng'), InteractionLetterOption(id: 3, text: 'th')]),
-      'WhoSaidIt': const ReadingInteraction(id: 5, type: 'WhoSaidIt', speakerLine: 'Tớ đói bụng quá, ai cho tớ một củ cà rốt thật to không?',
-          speakers: [InteractionSpeaker(id: 1, name: 'Thỏ Trắng'), InteractionSpeaker(id: 2, name: 'Gấu Nâu'), InteractionSpeaker(id: 3, name: 'Sóc Nhỏ')]),
-      'TrueFalse': const ReadingInteraction(id: 7, type: 'TrueFalse', statements: [InteractionCard(id: 1, text: 'Thỏ đội chiếc nón màu xanh lá cây khi đi chợ')]),
-      'FollowAction': const ReadingInteraction(id: 8, type: 'FollowAction', prompt: 'Bé giúp thỏ nhé: cất nón vào giỏ',
-          actionItems: [InteractionActionItem(id: 1, name: 'Cái nón đỏ'), InteractionActionItem(id: 2, name: 'Củ cà rốt'), InteractionActionItem(id: 3, name: 'Bông hoa')],
-          actionTarget: InteractionActionItem(id: 9, name: 'Cái giỏ mây')),
-      'EventOrdering': const ReadingInteraction(id: 9, type: 'EventOrdering', options: [
-        InteractionOption(id: 1, text: 'Thỏ ra khỏi nhà đi tìm bạn', imageUrl: 'a'),
-        InteractionOption(id: 2, text: 'Thỏ gặp Gấu ở bìa rừng', imageUrl: 'b'),
-        InteractionOption(id: 3, text: 'Hai bạn cùng về nhà ăn bánh', imageUrl: 'c')]),
-      'SentenceBuilder': const ReadingInteraction(id: 10, type: 'SentenceBuilder', wordCards: [
-        InteractionCard(id: 1, text: 'con thỏ'), InteractionCard(id: 2, text: 'chạy nhanh'),
-        InteractionCard(id: 3, text: 'về nhà'), InteractionCard(id: 4, text: 'buổi chiều')]),
-      'PictureSearch': const ReadingInteraction(id: 6, type: 'PictureSearch', prompt: 'Tìm cái nón đỏ', searchTarget: 'cái nón đỏ'),
-      'RolePlay': const ReadingInteraction(id: 3, type: 'RolePlay', maxVoiceRetries: 2, characterName: 'Thỏ',
-          modelSentence: 'Chào các bạn, hôm nay tớ đi chơi nhé!'),
-    };
+    final samples = kidAge67Samples;
     for (final size in const [Size(360, 640), Size(390, 844), Size(1024, 1366), Size(844, 390)]) {
       for (final e in samples.entries) {
         testWidgets('${e.key} @ ${size.width.toInt()}x${size.height.toInt()}', (tester) async {

@@ -28,6 +28,17 @@ class _KidInteractionWhatIfBodyState extends State<KidInteractionWhatIfBody> {
     final tt = context.tt;
     final it = _s.interaction;
     final outcomes = it.outcomes ?? const <InteractionOption>[];
+    final short = kidIsShort(context);
+    Widget card(int i) => KidChoiceCard(
+      label: outcomes[i].text,
+      leading: Icon(Icons.auto_awesome_rounded, color: tt.goldDeep),
+      tone: _picked == outcomes[i].id ? (_s.done ? KidCardTone.star : KidCardTone.selected)
+          : _s.done ? KidCardTone.dim : KidCardTone.idle,
+      onTap: _locked ? null : () {
+        setState(() => _picked = outcomes[i].id);
+        _s.submit(ListeningAttemptRequest(optionId: outcomes[i].id));
+      },
+    ).animate().fadeIn(delay: (i * 80).ms, duration: 300.ms).slideY(begin: 0.15, end: 0);
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
       if (_s.pictureUrl != null) ...[KidStagePicture(url: _s.pictureUrl), const SizedBox(height: 14)],
       // Như web: đầu khung là hướng dẫn, câu "Nếu… thì…?" nằm trong thân (đọc bằng tiếng "text").
@@ -47,19 +58,11 @@ class _KidInteractionWhatIfBodyState extends State<KidInteractionWhatIfBody> {
         ),
         const SizedBox(height: 14),
       ],
-      for (var i = 0; i < outcomes.length; i++) ...[
-        KidChoiceCard(
-          label: outcomes[i].text,
-          leading: Icon(Icons.auto_awesome_rounded, color: tt.goldDeep),
-          tone: _picked == outcomes[i].id ? (_s.done ? KidCardTone.star : KidCardTone.selected)
-              : _s.done ? KidCardTone.dim : KidCardTone.idle,
-          onTap: _locked ? null : () {
-            setState(() => _picked = outcomes[i].id);
-            _s.submit(ListeningAttemptRequest(optionId: outcomes[i].id));
-          },
-        ).animate().fadeIn(delay: (i * 80).ms, duration: 300.ms).slideY(begin: 0.15, end: 0),
+      if (short && outcomes.isNotEmpty) ...[
+        KidGrid(columns: outcomes.length.clamp(1, 3), spacing: 10, children: [for (var i = 0; i < outcomes.length; i++) card(i)]),
         const SizedBox(height: 10),
-      ],
+      ] else
+        for (var i = 0; i < outcomes.length; i++) ...[card(i), const SizedBox(height: 10)],
       if (!_s.done && it.allowsFreeAnswer)
         KidFreeAnswer(
           recorder: _s.recorder,

@@ -126,7 +126,7 @@ class _KidInteractionRelationshipBodyState extends State<KidInteractionRelations
     final nodes = {for (final n in it.nodes ?? const <InteractionActionItem>[]) n.id: n};
     final cards = {for (final c in it.cards ?? const <InteractionOption>[]) c.id: c};
     final results = {for (final e in (_s.busy ? null : _s.result)?.edgeResults ?? const <ListeningEdgeResult>[]) e.edgeIndex: e};
-    final nodeSize = MediaQuery.sizeOf(context).width >= 700 ? 84.0 : 54.0;
+    final nodeSize = MediaQuery.sizeOf(context).width >= 700 && !kidIsShort(context) ? 84.0 : 54.0;
     final full = _edges.every((e) => _placed.containsKey(e.index));
 
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
