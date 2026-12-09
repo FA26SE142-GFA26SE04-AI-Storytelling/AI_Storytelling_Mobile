@@ -178,11 +178,13 @@ class LibraryShelf extends StatelessWidget {
               mainAxisSpacing: _gap,
               mainAxisExtent: cardHeight,
             );
-            Widget cell(BuildContext context, int i) =>
-                _card(i)
-                    .animate(delay: (math.min(i, 8) * 30).ms)
-                    .fadeIn(duration: 260.ms)
-                    .slideY(begin: 0.06, end: 0, duration: 260.ms);
+            // Chỉ các ô đầu có hiệu ứng vào; ô dựng lúc cuộn hiện thẳng để không giật.
+            Widget cell(BuildContext context, int i) => i >= 8
+                ? _card(i)
+                : _card(i)
+                      .animate(delay: (i * 30).ms)
+                      .fadeIn(duration: 260.ms)
+                      .slideY(begin: 0.06, end: 0, duration: 260.ms);
             final rows = (items.length / cols).ceil();
             if (maxRows case final max? when rows > max) {
               // Lộ thêm nửa hàng để người dùng thấy còn truyện bên dưới.
@@ -214,32 +216,24 @@ class LibraryShelf extends StatelessWidget {
         ),
       );
     } else {
+      // Không animate cả hàng: Opacity phủ lên danh sách ảnh và chạy lại mỗi lần cuộn ngược về gây giật.
       content = SliverToBoxAdapter(
-        child:
-            SizedBox(
-                  height: libraryCardHeight(context, _rowCardWidth),
-                  // Không hiện thanh cuộn (web/desktop tự thêm); thẻ lộ mép đã báo cuộn được.
-                  child: ScrollConfiguration(
-                    behavior: ScrollConfiguration.of(context)
-                        .copyWith(scrollbars: false),
-                    child: ListView.separated(
-                      scrollDirection: Axis.horizontal,
-                      padding: EdgeInsets.symmetric(horizontal: side),
-                      itemCount: items.length,
-                      separatorBuilder: (_, _) => const SizedBox(width: _gap),
-                      itemBuilder: (context, i) =>
-                          SizedBox(width: _rowCardWidth, child: _card(i)),
-                    ),
-                  ),
-                )
-                .animate()
-                .fadeIn(duration: 320.ms)
-                .slideX(
-                  begin: 0.04,
-                  end: 0,
-                  duration: 320.ms,
-                  curve: Curves.easeOut,
-                ),
+        child: SizedBox(
+          height: libraryCardHeight(context, _rowCardWidth),
+          // Không hiện thanh cuộn (web/desktop tự thêm); thẻ lộ mép đã báo cuộn được.
+          child: ScrollConfiguration(
+            behavior: ScrollConfiguration.of(context)
+                .copyWith(scrollbars: false),
+            child: ListView.separated(
+              scrollDirection: Axis.horizontal,
+              padding: EdgeInsets.symmetric(horizontal: side),
+              itemCount: items.length,
+              separatorBuilder: (_, _) => const SizedBox(width: _gap),
+              itemBuilder: (context, i) =>
+                  SizedBox(width: _rowCardWidth, child: _card(i)),
+            ),
+          ),
+        ),
       );
     }
 

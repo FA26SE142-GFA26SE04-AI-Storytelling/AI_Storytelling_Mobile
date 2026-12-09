@@ -1,11 +1,9 @@
-import 'dart:ui' show ImageFilter;
-
 import 'package:flutter/material.dart';
 
 import '../../../core/theme/tt_colors.dart';
 import '../../../core/widgets/tt_button.dart';
 
-/// Nền thanh dính đầu: hơi trong suốt + làm mờ nội dung cuộn phía sau.
+/// Nền thanh dính đầu: hơi trong suốt (không làm mờ để cuộn mượt).
 class LibraryFrostedBar extends StatelessWidget {
   const LibraryFrostedBar({super.key, required this.child, this.side = 16});
 
@@ -14,15 +12,11 @@ class LibraryFrostedBar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return ClipRect(
-      child: BackdropFilter(
-        filter: ImageFilter.blur(sigmaX: 10, sigmaY: 10),
-        child: Container(
-          color: context.tt.bg.withValues(alpha: 0.86),
-          padding: EdgeInsets.fromLTRB(side, 8, side, 8),
-          child: child,
-        ),
-      ),
+    // Không dùng BackdropFilter: blur lại nội dung cuộn phía sau mỗi khung hình rất tốn GPU.
+    return Container(
+      color: context.tt.bg.withValues(alpha: 0.94),
+      padding: EdgeInsets.fromLTRB(side, 8, side, 8),
+      child: child,
     );
   }
 }

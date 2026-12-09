@@ -27,6 +27,9 @@ final _cropTail = RegExp(r'#crop=(-?[\d.]+),(-?[\d.]+),([\d.]+),([\d.]+)$');
   );
 }
 
+/// Bề ngang giải mã (px) của lớp nền mờ trong [TtWholeImage].
+const _blurDecodeWidth = 56;
+
 /// Hiện TRỌN ảnh (không cắt, không méo) trong khung bất kỳ tỉ lệ: ảnh chính `contain`,
 /// phần thừa của khung lấp bằng chính ảnh đó phủ kín + làm mờ. Bỏ đuôi `#crop`
 /// (vùng cắt 3:4 chỉ dành cho thẻ bìa). Hai lớp cùng link nên ImageCache chỉ tải một lần.
@@ -44,9 +47,18 @@ class TtWholeImage extends StatelessWidget {
       child: Stack(
         fit: StackFit.expand,
         children: [
-          ImageFiltered(
-            imageFilter: ImageFilter.blur(sigmaX: 18, sigmaY: 18),
-            child: TtNetworkImage(url: src, radius: BorderRadius.zero),
+          // Nền mờ chỉ cần ảnh rất nhỏ phóng to: giải mã nhỏ + blur nhẹ + tách lớp vẽ riêng
+          // để không blur lại ảnh lớn mỗi khung hình khi cuộn.
+          RepaintBoundary(
+            child: ImageFiltered(
+              imageFilter: ImageFilter.blur(sigmaX: 8, sigmaY: 8),
+              child: TtNetworkImage(
+                url: src,
+                radius: BorderRadius.zero,
+                decodeWidthOverride: _blurDecodeWidth,
+                filterQuality: FilterQuality.low,
+              ),
+            ),
           ),
           TtNetworkImage(
             url: src,
@@ -68,7 +80,15 @@ class TtNetworkImage extends StatelessWidget {
     this.width,
     this.height,
     this.radius = const BorderRadius.all(Radius.circular(TtRadius.lg)),
+    this.decodeWidthOverride,
+    this.filterQuality = FilterQuality.medium,
   });
+
+  /// Ép giải mã ở bề ngang này (px) thay vì theo kích thước khung; dùng cho lớp nền mờ.
+  final int? decodeWidthOverride;
+
+  /// Chất lượng lấy mẫu khi vẽ ảnh.
+  final FilterQuality filterQuality;
 
   /// Đường dẫn hình ảnh mạng.
   final String? url;
@@ -159,7 +179,8 @@ class TtNetworkImage extends StatelessWidget {
       fit: fit,
       width: width,
       height: height,
-      cacheWidth: decodeWidth(context, w, h),
+      filterQuality: filterQuality,
+      cacheWidth: decodeWidthOverride ?? decodeWidth(context, w, h),
       // Đang tải thì hiện ảnh mặc định: ảnh treo không tải xong (mạng chậm,
       // bị chặn) vẫn có hình, không để khung trống.
       loadingBuilder: (context, child, loadingProgress) {

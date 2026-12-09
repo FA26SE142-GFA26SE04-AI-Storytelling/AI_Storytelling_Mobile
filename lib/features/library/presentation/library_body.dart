@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:flutter_animate/flutter_animate.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
@@ -259,7 +258,7 @@ class _LibraryBodyState extends ConsumerState<LibraryBody> {
           ),
         ),
       ],
-    ).animate().fadeIn(duration: 300.ms).slideX(begin: 0.04, end: 0);
+    );
   }
 
   @override
