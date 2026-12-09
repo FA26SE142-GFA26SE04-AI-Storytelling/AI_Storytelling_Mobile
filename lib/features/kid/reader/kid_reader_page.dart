@@ -9,6 +9,7 @@ import '../../../core/widgets/tt_network_image.dart';
 import '../../../models/child_read_aloud_dto.dart';
 import '../../../models/child_reading_dto.dart';
 import 'kid_read_aloud_ranges.dart';
+import 'kid_reader_caption.dart';
 
 /// Candidate match của một từ vựng trong văn bản
 class _VocabCandidate {
@@ -53,6 +54,9 @@ class KidReaderPage extends StatefulWidget {
     this.isAloudBusy = false,
     this.showCaption = true,
     this.captionBottomInset = 16,
+    this.positionStream,
+    this.segmentDuration,
+    this.onNextPage,
     required this.onVocabTap,
   });
 
@@ -91,6 +95,15 @@ class KidReaderPage extends StatefulWidget {
 
   /// Khoảng cách phụ đề tới đáy (chừa chỗ cho thanh điều khiển đang hiện)
   final double captionBottomInset;
+
+  /// Vị trí phát của đoạn đang đọc (phụ đề đổi khúc theo giọng kể, bố cục caption)
+  final Stream<Duration>? positionStream;
+
+  /// Độ dài đoạn đang phát (ước lượng khúc phụ đề khi đoạn không có mốc thời gian)
+  final Duration? Function()? segmentDuration;
+
+  /// Bé chạm hết khúc phụ đề cuối thì sang trang kế
+  final VoidCallback? onNextPage;
 
   /// Callback khi bé chạm vào một từ vựng
   final void Function(ReadingVocabulary item) onVocabTap;
@@ -684,22 +697,23 @@ class _KidReaderPageState extends State<KidReaderPage> {
     );
   }
 
-  /// Đoạn đang đọc (không có thì đoạn đầu, không có đoạn thì cả chữ của cảnh) làm phụ đề.
-  ({int id, String text}) _captionSource() {
-    final segments = widget.scene.segments;
-    final seg =
-        segments
-            .where((s) => s.segmentId == widget.activeSegmentId)
-            .firstOrNull ??
-        segments.firstOrNull;
-    if (seg == null) return (id: -1, text: widget.scene.text.trim());
-    return (id: seg.segmentId, text: seg.text.trim());
+  /// Đoạn đang đọc của trang (vị trí trong chữ của trang) cho phụ đề; null khi không có.
+  CaptionSegment? _captionSegment() {
+    final id = widget.activeSegmentId;
+    if (id == null) return null;
+    final range = _segmentRange(widget.scene.text, id);
+    if (range == null) return null;
+    final seg = widget.scene.segments.firstWhere((s) => s.segmentId == id);
+    return (
+      id: id,
+      start: range.start,
+      end: range.end,
+      timings: seg.wordTimingsJson,
+    );
   }
 
   Widget _buildCaption(BuildContext context, String? imageUrl) {
-    final source = _captionSource();
     final noMotion = MediaQuery.disableAnimationsOf(context);
-    final show = widget.showCaption && source.text.isNotEmpty;
 
     return Stack(
       fit: StackFit.expand,
@@ -710,7 +724,7 @@ class _KidReaderPageState extends State<KidReaderPage> {
               FadeTransition(opacity: animation, child: child),
           child: TtWholeImage(key: ValueKey(imageUrl ?? ''), url: imageUrl),
         ),
-        if (show)
+        if (widget.showCaption)
           AnimatedPadding(
             duration: noMotion
                 ? Duration.zero
@@ -718,54 +732,13 @@ class _KidReaderPageState extends State<KidReaderPage> {
             padding: EdgeInsets.only(bottom: widget.captionBottomInset),
             child: Align(
               alignment: Alignment.bottomCenter,
-              child: FractionallySizedBox(
-                widthFactor: 0.8,
-                child: AnimatedSwitcher(
-                  duration: noMotion
-                      ? Duration.zero
-                      : const Duration(milliseconds: 200),
-                  transitionBuilder: (child, animation) => FadeTransition(
-                    opacity: animation,
-                    child: SlideTransition(
-                      position: Tween(
-                        begin: const Offset(0, 8 / 60),
-                        end: Offset.zero,
-                      ).animate(animation),
-                      child: child,
-                    ),
-                  ),
-                  child: Container(
-                    key: ValueKey(source.id),
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 18,
-                      vertical: 12,
-                    ),
-                    decoration: BoxDecoration(
-                      color: Colors.black.withValues(alpha: 0.55),
-                      borderRadius: BorderRadius.circular(16),
-                    ),
-                    child: Text(
-                      source.text,
-                      textAlign: TextAlign.center,
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
-                      style: TextStyle(
-                        fontFamily: 'Baloo2',
-                        fontWeight: FontWeight.w600,
-                        fontSize: 22,
-                        height: 1.4,
-                        color: Colors.white,
-                        shadows: [
-                          Shadow(
-                            color: Colors.black.withValues(alpha: 0.5),
-                            blurRadius: 4,
-                            offset: const Offset(0, 1),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ),
-                ),
+              child: KidCaptionStage(
+                text: widget.scene.text,
+                segment: _captionSegment(),
+                playing: widget.isNarrating,
+                position: widget.positionStream,
+                duration: widget.segmentDuration,
+                onNextPage: widget.onNextPage,
               ),
             ),
           ),

@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -24,6 +25,8 @@ class FakeAudio implements KidReaderAudio {
   Stream<bool> get playingStream => const Stream.empty();
   @override
   Stream<Duration> get positionStream => _position.stream;
+  @override
+  Duration? get duration => null;
   @override
   bool get isPlaying => false;
   @override
@@ -224,3 +227,73 @@ const kidAge89Samples = <String, ReadingInteraction>{
       outcomes: [InteractionOption(id: 1, text: 'Thỏ có thể bị lạc trong rừng'), InteractionOption(id: 2, text: 'Thỏ về nhà sớm hơn'),
         InteractionOption(id: 3, text: 'Thỏ gặp lại bạn gấu')]),
 };
+
+/// Mẫu tuổi 6–7 (chỉ dùng trong test).
+final kidAge67Samples = <String, ReadingInteraction>{
+  'Checkpoint': ReadingInteraction(id: 1, type: 'Checkpoint', kind: 'Literal',
+      prompt: 'Ai đang khóc thật to ở bên bờ sông vào buổi chiều hôm ấy?',
+      options: [InteractionOption(id: 1, text: 'Bạn Thỏ con có đôi tai rất dài', imageUrl: 'x'),
+        InteractionOption(id: 2, text: 'Gấu', imageUrl: 'y'), InteractionOption(id: 3, text: 'Mèo', imageUrl: 'z')]),
+  'CharacterLetter': ReadingInteraction(id: 4, type: 'CharacterLetter', nameUnits: ['Ng', 'ư', null, 'a', ' ', 'v', 'ằ', 'n', 'g'],
+      letterOptions: [InteractionLetterOption(id: 1, text: 'nh'), InteractionLetterOption(id: 2, text: 'ng'), InteractionLetterOption(id: 3, text: 'th')]),
+  'WhoSaidIt': ReadingInteraction(id: 5, type: 'WhoSaidIt', speakerLine: 'Tớ đói bụng quá, ai cho tớ một củ cà rốt thật to không?',
+      speakers: [InteractionSpeaker(id: 1, name: 'Thỏ Trắng'), InteractionSpeaker(id: 2, name: 'Gấu Nâu'), InteractionSpeaker(id: 3, name: 'Sóc Nhỏ')]),
+  'TrueFalse': ReadingInteraction(id: 7, type: 'TrueFalse', statements: [InteractionCard(id: 1, text: 'Thỏ đội chiếc nón màu xanh lá cây khi đi chợ')]),
+  'FollowAction': ReadingInteraction(id: 8, type: 'FollowAction', prompt: 'Bé giúp thỏ nhé: cất nón vào giỏ',
+      actionItems: [InteractionActionItem(id: 1, name: 'Cái nón đỏ'), InteractionActionItem(id: 2, name: 'Củ cà rốt'), InteractionActionItem(id: 3, name: 'Bông hoa')],
+      actionTarget: InteractionActionItem(id: 9, name: 'Cái giỏ mây')),
+  'EventOrdering': ReadingInteraction(id: 9, type: 'EventOrdering', options: [
+    InteractionOption(id: 1, text: 'Thỏ ra khỏi nhà đi tìm bạn', imageUrl: 'a'),
+    InteractionOption(id: 2, text: 'Thỏ gặp Gấu ở bìa rừng', imageUrl: 'b'),
+    InteractionOption(id: 3, text: 'Hai bạn cùng về nhà ăn bánh', imageUrl: 'c')]),
+  'SentenceBuilder': ReadingInteraction(id: 10, type: 'SentenceBuilder', wordCards: [
+    InteractionCard(id: 1, text: 'con thỏ'), InteractionCard(id: 2, text: 'chạy nhanh'),
+    InteractionCard(id: 3, text: 'về nhà'), InteractionCard(id: 4, text: 'buổi chiều')]),
+  'PictureSearch': ReadingInteraction(id: 6, type: 'PictureSearch', prompt: 'Tìm cái nón đỏ', searchTarget: 'cái nón đỏ'),
+  'RolePlay': ReadingInteraction(id: 3, type: 'RolePlay', maxVoiceRetries: 2, characterName: 'Thỏ',
+      modelSentence: 'Chào các bạn, hôm nay tớ đi chơi nhé!'),
+};
+
+/// Mẫu tuổi 10, nội dung dài (chỉ dùng trong test).
+const _kidLong = 'Một câu rất dài để kiểm tra chữ xuống dòng gọn gàng trong thẻ và ô thả của bé';
+/// [text]: nội dung của mọi thẻ (dài để thử tràn chữ, ngắn để đo bố cục thực tế).
+Map<String, ReadingInteraction> kidAge10SamplesWith(String text) => {
+  'LogicPuzzle': ReadingInteraction(id: 40, type: 'LogicPuzzle', prompt: text, facts: [
+    for (var i = 1; i <= 4; i++) InteractionFact(id: i, text: '$i. $text', audioUrl: 'f.mp3'),
+  ], options: [for (var i = 11; i <= 14; i++) InteractionOption(id: i, text: text)]),
+  'CompareTable': ReadingInteraction(id: 41, type: 'CompareTable', prompt: text,
+      subjects: const [InteractionActionItem(id: 1, name: 'Thỏ Trắng Nhỏ Xinh'), InteractionActionItem(id: 2, name: 'Gấu Nâu Khổng Lồ')],
+      compareCards: [for (var i = 21; i <= 28; i++) InteractionOption(id: i, text: text, audioUrl: 'c.mp3')]),
+  'ProblemPlan': ReadingInteraction(id: 42, type: 'ProblemPlan', instruction: text, prompt: text, planSlots: 4, allowedPlanLengths: const [3, 4],
+      planCards: [for (var i = 31; i <= 36; i++) InteractionOption(id: i, text: text)]),
+  'ConsequenceChain': ReadingInteraction(id: 43, type: 'ConsequenceChain', prompt: text, chainStart: text, slotCount: 3,
+      chainCards: [for (var i = 41; i <= 45; i++) InteractionOption(id: i, text: text)]),
+  'ParallelTracks': ReadingInteraction(id: 44, type: 'ParallelTracks', prompt: text, meetingSlot: 'meet',
+      subjects: const [InteractionActionItem(id: 1, name: 'Thỏ Trắng Nhỏ Xinh'), InteractionActionItem(id: 2, name: 'Gấu Nâu Khổng Lồ')],
+      tracks: [
+        for (final r in [1, 2])
+          InteractionTrack(row: r, subjectOptionId: r, events: [
+            InteractionTrackEvent(position: 1, text: text, audioUrl: 'e.mp3'),
+            InteractionTrackEvent(position: 2, slotKey: 'track:$r:2'),
+            InteractionTrackEvent(position: 3, text: text),
+            InteractionTrackEvent(position: 4, slotKey: 'track:$r:4'),
+          ]),
+      ],
+      cards: [for (var i = 51; i <= 55; i++) InteractionOption(id: i, text: text)]),
+};
+
+/// Nạp font thật của app (Baloo2, Nunito) để đo bố cục giống máy thật; mặc định test dùng Ahem (chữ rộng hơn nhiều).
+Future<void> loadKidFonts() async {
+  for (final (family, files) in const [
+    ('Baloo2', ['Baloo2-SemiBold', 'Baloo2-Bold', 'Baloo2-ExtraBold']),
+    ('Nunito', ['Nunito-Regular', 'Nunito-SemiBold', 'Nunito-Bold', 'Nunito-ExtraBold']),
+  ]) {
+    final loader = FontLoader(family);
+    for (final f in files) {
+      loader.addFont(rootBundle.load('assets/fonts/$f.ttf'));
+    }
+    await loader.load();
+  }
+}
+
+final kidAge10Samples = kidAge10SamplesWith(_kidLong);

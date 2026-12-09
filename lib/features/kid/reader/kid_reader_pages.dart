@@ -142,3 +142,89 @@ int firstPageOfScene(List<KidReaderPageItem> pages, int sceneIndex) {
   final i = pages.indexWhere((p) => p.sceneIndex == sceneIndex);
   return i < 0 ? 0 : i;
 }
+
+/// Một khúc phụ đề: [start, end) là vị trí ký tự trong chữ gốc.
+typedef CaptionChunk = ({String text, int start, int end});
+
+bool _isSpaceAt(String s, int i) => s[i].trim().isEmpty;
+
+List<CaptionChunk> _splitSentence(String text, int from, int to, int maxLen) {
+  final result = <CaptionChunk>[];
+  var cur = from;
+  while (cur < to) {
+    while (cur < to && _isSpaceAt(text, cur)) {
+      cur++;
+    }
+    if (cur >= to) break;
+    var end = to;
+    while (end > cur && _isSpaceAt(text, end - 1)) {
+      end--;
+    }
+    if (cur >= end) break;
+
+    if (end - cur <= maxLen) {
+      result.add((text: text.substring(cur, end), start: cur, end: end));
+      break;
+    }
+
+    final slice = text.substring(cur, end);
+    var cut = -1;
+    for (var i = maxLen - 1; i >= 0; i--) {
+      if (slice[i] == ',' || slice[i] == ';') {
+        cut = i + 1;
+        break;
+      }
+    }
+    if (cut == -1) {
+      for (var i = maxLen - 1; i >= 0; i--) {
+        if (_isSpaceAt(slice, i)) {
+          cut = i;
+          break;
+        }
+      }
+    }
+    if (cut == -1) cut = maxLen;
+
+    final chunkEnd = cur + cut;
+    var trimmed = chunkEnd;
+    while (trimmed > cur && _isSpaceAt(text, trimmed - 1)) {
+      trimmed--;
+    }
+    if (trimmed > cur) {
+      result.add((text: text.substring(cur, trimmed), start: cur, end: trimmed));
+    }
+    cur = chunkEnd;
+  }
+  return result;
+}
+
+/// Chia chữ thành các khúc ngắn cho phụ đề (port `splitCaptionChunks` của web):
+/// cắt theo câu, câu dài hơn [maxLen] thì cắt ở dấu phẩy/chấm phẩy, rồi ở khoảng trắng.
+List<CaptionChunk> splitCaptionChunks(String text, {int maxLen = 90}) {
+  if (text.trim().isEmpty) return const [];
+  final limit = maxLen < 1 ? 1 : maxLen;
+  final chunks = <CaptionChunk>[];
+  var last = 0;
+  for (final m in RegExp(r'[.!?…]+|\r?\n+').allMatches(text)) {
+    chunks.addAll(_splitSentence(text, last, m.end, limit));
+    last = m.end;
+  }
+  if (last < text.length) {
+    chunks.addAll(_splitSentence(text, last, text.length, limit));
+  }
+  return chunks;
+}
+
+/// Chỉ số khúc chứa vị trí ký tự [offset] (như `chunkAt` của web); -1 khi không có khúc.
+int chunkAt(List<CaptionChunk> chunks, int offset) {
+  if (chunks.isEmpty) return -1;
+  if (offset < chunks.first.start) return 0;
+  for (var i = 0; i < chunks.length; i++) {
+    final c = chunks[i];
+    if (offset >= c.start && offset < c.end) return i;
+    if (i < chunks.length - 1 && offset >= c.end && offset < chunks[i + 1].start) {
+      return i;
+    }
+  }
+  return chunks.length - 1;
+}

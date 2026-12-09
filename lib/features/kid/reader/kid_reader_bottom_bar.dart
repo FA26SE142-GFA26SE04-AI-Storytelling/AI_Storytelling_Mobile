@@ -17,7 +17,11 @@ class KidReaderBottomBar extends StatelessWidget {
     required this.onMicTap,
     this.isRecording = false,
     this.isSending = false,
+    this.compact = false,
   });
+
+  /// Biến thể gọn (nút nhỏ, cao ~70) cho Cả trang và màn ngang thấp.
+  final bool compact;
 
   /// Cho phép lùi về trang trước (false thì nút mờ và không bấm).
   final bool canGoPrev;
@@ -52,6 +56,66 @@ class KidReaderBottomBar extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final tt = context.tt;
+    final side = compact ? 48.0 : 64.0; // nút lật trang
+    final main = compact ? 56.0 : 64.0; // nút loa / mic
+    final sideIcon = compact ? 24.0 : 28.0;
+
+    // Gọn: các nút xếp sát giữa thanh, cách nhau 12; thường: chia đều chiều ngang.
+    Widget slot(Widget w) => compact
+        ? Padding(padding: const EdgeInsets.symmetric(horizontal: 6), child: w)
+        : Expanded(child: Center(child: w));
+
+    final Widget mic = isSending
+        ? _ReaderCircleButton(
+            tooltip: 'Đang chấm...',
+            isEnabled: false,
+            onTap: null,
+            opacity: 1.0,
+            size: main,
+            child: SizedBox(
+              width: compact ? 22 : 26,
+              height: compact ? 22 : 26,
+              child: CircularProgressIndicator(strokeWidth: 3, color: tt.goldDeep),
+            ),
+          )
+        : isRecording
+        ? Stack(
+            clipBehavior: Clip.none,
+            children: [
+              _ReaderCircleButton(
+                icon: Icons.stop_rounded,
+                tooltip: 'Dừng đọc',
+                isEnabled: true,
+                onTap: onMicTap,
+                opacity: 1.0,
+                size: main,
+                backgroundColor: tt.danger,
+                borderColor: tt.danger,
+                iconColor: Colors.white,
+              ),
+              Positioned(
+                top: 4,
+                right: 4,
+                child: Container(
+                  width: 10,
+                  height: 10,
+                  decoration: BoxDecoration(
+                    color: tt.danger,
+                    shape: BoxShape.circle,
+                    border: Border.all(color: Colors.white, width: 1.5),
+                  ),
+                ),
+              ),
+            ],
+          )
+        : _ReaderCircleButton(
+            icon: Icons.mic_rounded,
+            tooltip: 'Đọc to cho truyện nghe',
+            isEnabled: true,
+            onTap: onMicTap,
+            opacity: 1.0,
+            size: main,
+          );
 
     return Container(
       decoration: BoxDecoration(
@@ -59,9 +123,7 @@ class KidReaderBottomBar extends StatelessWidget {
         borderRadius: const BorderRadius.vertical(
           top: Radius.circular(TtRadius.xl),
         ),
-        border: Border(
-          top: BorderSide(color: tt.line, width: 1.5),
-        ),
+        border: Border(top: BorderSide(color: tt.line, width: 1.5)),
         boxShadow: [
           BoxShadow(
             color: tt.shadow.withValues(alpha: 0.05),
@@ -73,111 +135,57 @@ class KidReaderBottomBar extends StatelessWidget {
       child: SafeArea(
         top: false,
         child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+          padding: EdgeInsets.symmetric(
+            horizontal: 16,
+            vertical: compact ? 6 : 12,
+          ),
           child: Row(
+            mainAxisAlignment: MainAxisAlignment.center,
             children: [
               // 1. Nút quay lại trang trước
-              Expanded(
-                child: Center(
-                  child: _ReaderCircleButton(
-                    icon: Icons.arrow_back_ios_new_rounded,
-                    tooltip: 'Trang trước',
-                    isEnabled: canGoPrev,
-                    onTap: canGoPrev ? onPrev : null,
-                    opacity: canGoPrev ? 1.0 : 0.35,
-                  ),
+              slot(
+                _ReaderCircleButton(
+                  icon: Icons.arrow_back_ios_new_rounded,
+                  tooltip: 'Trang trước',
+                  isEnabled: canGoPrev,
+                  onTap: canGoPrev ? onPrev : null,
+                  opacity: canGoPrev ? 1.0 : 0.35,
+                  size: side,
+                  iconSize: sideIcon,
                 ),
               ),
               // 2. Nút đọc to / tạm dừng âm thanh
-              Expanded(
-                child: Center(
-                  child: _ReaderCircleButton(
-                    icon: isAudioPlaying
-                        ? Icons.stop_rounded
-                        : Icons.volume_up_rounded,
-                    tooltip: isAudioPlaying ? 'Dừng đọc' : 'Đọc to',
-                    isEnabled: isAudioAvailable,
-                    onTap: isAudioAvailable ? onToggleAudio : null,
-                    opacity: isAudioAvailable ? 1.0 : 0.35,
-                    backgroundColor: isAudioPlaying
-                        ? tt.gold.withValues(alpha: 0.25)
-                        : tt.surface,
-                    borderColor: isAudioPlaying
-                        ? tt.goldDeep.withValues(alpha: 0.6)
-                        : tt.line,
-                    iconColor: isAudioPlaying ? tt.goldDeep : tt.text,
-                  ),
+              slot(
+                _ReaderCircleButton(
+                  icon: isAudioPlaying
+                      ? Icons.stop_rounded
+                      : Icons.volume_up_rounded,
+                  tooltip: isAudioPlaying ? 'Dừng đọc' : 'Đọc to',
+                  isEnabled: isAudioAvailable,
+                  onTap: isAudioAvailable ? onToggleAudio : null,
+                  opacity: isAudioAvailable ? 1.0 : 0.35,
+                  size: main,
+                  backgroundColor: isAudioPlaying
+                      ? tt.gold.withValues(alpha: 0.25)
+                      : tt.surface,
+                  borderColor: isAudioPlaying
+                      ? tt.goldDeep.withValues(alpha: 0.6)
+                      : tt.line,
+                  iconColor: isAudioPlaying ? tt.goldDeep : tt.text,
                 ),
               ),
               // 3. Nút micro
-              Expanded(
-                child: Center(
-                  child: isSending
-                      ? _ReaderCircleButton(
-                          tooltip: 'Đang chấm...',
-                          isEnabled: false,
-                          onTap: null,
-                          opacity: 1.0,
-                          child: SizedBox(
-                            width: 26,
-                            height: 26,
-                            child: CircularProgressIndicator(
-                              strokeWidth: 3,
-                              color: tt.goldDeep,
-                            ),
-                          ),
-                        )
-                      : isRecording
-                          ? Stack(
-                              clipBehavior: Clip.none,
-                              children: [
-                                _ReaderCircleButton(
-                                  icon: Icons.stop_rounded,
-                                  tooltip: 'Dừng đọc',
-                                  isEnabled: true,
-                                  onTap: onMicTap,
-                                  opacity: 1.0,
-                                  backgroundColor: tt.danger,
-                                  borderColor: tt.danger,
-                                  iconColor: Colors.white,
-                                ),
-                                Positioned(
-                                  top: 4,
-                                  right: 4,
-                                  child: Container(
-                                    width: 10,
-                                    height: 10,
-                                    decoration: BoxDecoration(
-                                      color: tt.danger,
-                                      shape: BoxShape.circle,
-                                      border: Border.all(
-                                        color: Colors.white,
-                                        width: 1.5,
-                                      ),
-                                    ),
-                                  ),
-                                ),
-                              ],
-                            )
-                          : _ReaderCircleButton(
-                              icon: Icons.mic_rounded,
-                              tooltip: 'Đọc to cho truyện nghe',
-                              isEnabled: true,
-                              onTap: onMicTap,
-                              opacity: 1.0,
-                            ),
-                ),
-              ),
+              slot(mic),
               // 4. Nút sang trang sau
-              Expanded(
-                child: Center(
-                  child: _ReaderCircleButton(
-                    icon: Icons.arrow_forward_ios_rounded,
-                    tooltip: 'Trang sau',
-                    isEnabled: canGoNext,
-                    onTap: canGoNext ? onNext : null,
-                    opacity: canGoNext ? 1.0 : 0.35,
-                  ),
+              slot(
+                _ReaderCircleButton(
+                  icon: Icons.arrow_forward_ios_rounded,
+                  tooltip: 'Trang sau',
+                  isEnabled: canGoNext,
+                  onTap: canGoNext ? onNext : null,
+                  opacity: canGoNext ? 1.0 : 0.35,
+                  size: side,
+                  iconSize: sideIcon,
                 ),
               ),
             ],
@@ -199,7 +207,12 @@ class _ReaderCircleButton extends StatelessWidget {
     this.borderColor,
     this.iconColor,
     this.child,
+    this.size = 64.0,
+    this.iconSize = 28.0,
   });
+
+  final double size;
+  final double iconSize;
 
   final IconData icon;
   final String tooltip;
@@ -210,8 +223,6 @@ class _ReaderCircleButton extends StatelessWidget {
   final Color? borderColor;
   final Color? iconColor;
   final Widget? child;
-
-  static const double _buttonSize = 64.0;
 
   @override
   Widget build(BuildContext context) {
@@ -242,8 +253,8 @@ class _ReaderCircleButton extends StatelessWidget {
               child: AnimatedContainer(
                 duration: const Duration(milliseconds: 200),
                 curve: Curves.easeInOut,
-                width: _buttonSize,
-                height: _buttonSize,
+                width: size,
+                height: size,
                 decoration: BoxDecoration(
                   color: effectiveBg,
                   shape: BoxShape.circle,
@@ -253,7 +264,7 @@ class _ReaderCircleButton extends StatelessWidget {
                 child: child ??
                     Icon(
                       icon,
-                      size: 28,
+                      size: iconSize,
                       color: effectiveIconColor,
                     ),
               ),

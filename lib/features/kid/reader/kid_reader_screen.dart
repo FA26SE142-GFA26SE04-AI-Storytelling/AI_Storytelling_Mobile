@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -33,12 +34,16 @@ class KidReaderScreen extends ConsumerStatefulWidget {
     super.key,
     required this.storyId,
     this.fromStart = false,
+    this.audio,
   });
 
   final String storyId;
 
   /// Đọc lại từ đầu thay vì tiếp tục ở trang đã lưu.
   final bool fromStart;
+
+  /// Bộ phát tiếng; để trống thì màn tự tạo (chỉ truyền khi kiểm thử).
+  final KidReaderAudio? audio;
 
   @override
   ConsumerState<KidReaderScreen> createState() => _KidReaderScreenState();
@@ -88,7 +93,7 @@ class _KidReaderScreenState extends ConsumerState<KidReaderScreen>
     super.initState();
     // Tắt thông báo khi bé đang đọc.
     SystemChrome.setEnabledSystemUIMode(SystemUiMode.immersiveSticky);
-    _audio = KidReaderAudio();
+    _audio = widget.audio ?? KidReaderAudio();
     _kidSession = ref.read(kidSessionProvider.notifier);
     _playingSub = _audio.playingStream.listen((playing) {
       // Đang nghe đọc cũng tính là bé đang dùng, phiên không hết hạn vì "không chạm".
@@ -98,7 +103,9 @@ class _KidReaderScreenState extends ConsumerState<KidReaderScreen>
     WidgetsBinding.instance.addObserver(this);
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted) {
-        ref.read(kidReaderControllerProvider(widget.storyId).notifier).load(fromStart: widget.fromStart);
+        ref
+            .read(kidReaderControllerProvider(widget.storyId).notifier)
+            .load(fromStart: widget.fromStart);
       }
     });
   }
@@ -109,6 +116,8 @@ class _KidReaderScreenState extends ConsumerState<KidReaderScreen>
     _playingSub?.cancel();
     _chromeTimer?.cancel();
     _kidSession.narrating = false;
+    // Trả lại cho phép xoay mọi hướng (đã khoá ngang/dọc khi dùng "Cả trang").
+    SystemChrome.setPreferredOrientations(DeviceOrientation.values);
     _audio.dispose();
     _pageController?.dispose();
     // Trả về mặc định của app (hiện cả hai thanh), app chưa đặt edgeToEdge ở đâu.
@@ -131,13 +140,39 @@ class _KidReaderScreenState extends ConsumerState<KidReaderScreen>
 
   // ─── Helpers ──────────────────────────────────────────────────────────────
 
-  /// Hiện thanh và hẹn 3 giây sau tự ẩn (chế độ "Cả trang").
+  /// Hiện thanh và hẹn 5 giây sau tự ẩn (chế độ "Cả trang").
   void _showChrome() {
     _chromeTimer?.cancel();
     if (!_chromeVisible) setState(() => _chromeVisible = true);
-    _chromeTimer = Timer(const Duration(seconds: 3), () {
+    _chromeTimer = Timer(const Duration(seconds: 5), () {
       if (mounted) setState(() => _chromeVisible = false);
     });
+  }
+
+  /// Chạm tranh: thanh đang hiện thì ẩn ngay, đang ẩn thì hiện lại.
+  void _toggleChrome() {
+    if (_chromeVisible) {
+      _chromeTimer?.cancel();
+      setState(() => _chromeVisible = false);
+    } else {
+      _showChrome();
+    }
+  }
+
+  /// Bật "Cả trang" thì xoay ngang; tắt thì về dọc và giữ dọc tới khi rời màn đọc.
+  void _toggleCaption() {
+    final on = !_captionOn;
+    SystemChrome.setPreferredOrientations(
+      on
+          ? [DeviceOrientation.landscapeLeft, DeviceOrientation.landscapeRight]
+          : [DeviceOrientation.portraitUp],
+    );
+    setState(() => _captionOn = on);
+    if (on) {
+      _showChrome();
+    } else {
+      _chromeTimer?.cancel();
+    }
   }
 
   void _toast(String message, {TtToastType type = TtToastType.info}) {
@@ -156,10 +191,8 @@ class _KidReaderScreenState extends ConsumerState<KidReaderScreen>
       ref.read(kidReaderControllerProvider(widget.storyId));
 
   /// Bố mẹ cho dùng giọng nói (mic). Tắt thì tương tác không có bước đọc to (như `voiceOn` của web).
-  bool get _voiceOn => !ref
-      .read(kidStatusProvider)
-      .disabledFeatures
-      .contains(kKidFeatureVoice);
+  bool get _voiceOn =>
+      !ref.read(kidStatusProvider).disabledFeatures.contains(kKidFeatureVoice);
 
   /// Huỷ bản ghi đọc to dở dang (không gửi chấm) và bỏ kết quả đang tô.
   void _cancelAloud() => unawaited(
@@ -190,7 +223,9 @@ class _KidReaderScreenState extends ConsumerState<KidReaderScreen>
 
   /// [skipGuard]: bé vừa chọn "Đọc tiếp"/"Để sau" ở màn tương tác thì cho lật
   /// luôn, không hỏi lại (như `guarded → then` của web).
-  void _goTo(int i, {bool skipGuard = false}) {
+  /// [play]: có đọc tiếp trang mới không; null thì như web: giọng kể đang đọc (hoặc chế độ
+  /// "nghe trước") thì đọc, bé đã bấm dừng thì không.
+  void _goTo(int i, {bool skipGuard = false, bool? play}) {
     final state = ref.read(kidReaderControllerProvider(widget.storyId));
     final totalPages = state.totalPages;
     final practiceText = state.content?.readAloudPractice?.text.trim() ?? '';
@@ -211,6 +246,10 @@ class _KidReaderScreenState extends ConsumerState<KidReaderScreen>
       }
     }
 
+    // Phải tính trước khi stop() làm _isAudioPlaying đổi.
+    final narrate =
+        play ??
+        (_isAudioPlaying || state.readingMode == KidReadingMode.listenFirst);
     _cancelAloud();
     _audio.stop();
     setState(() {
@@ -241,23 +280,9 @@ class _KidReaderScreenState extends ConsumerState<KidReaderScreen>
       );
     }
 
-    // Như web (goScene): vào lại cảnh có tương tác đã xong thì mở vòng làm mới.
-    final newScene = state.sceneIndexOfPage(i);
-    final replay = newScene != state.currentSceneIndex &&
-            _notifier.canReplayInteraction(newScene)
-        ? _notifier.replayInteraction(newScene)
-        : null;
-
-    if (state.readingMode == KidReadingMode.listenFirst) {
-      if (replay == null) {
-        _playPage(i);
-      } else {
-        // Chờ tải lại tương tác rồi mới đọc để cuối cảnh hỏi lại đúng vòng mới.
-        replay.whenComplete(() {
-          if (mounted && _readerState.currentPage == i) _playPage(i);
-        });
-      }
-    }
+    // Lật qua lại cảnh đã làm tương tác thì không hỏi lại (kể cả khi giọng kể tự đọc tiếp);
+    // chỉ khi bé bấm loa nghe lại (_onToggleAudio) mới mở vòng làm mới.
+    if (narrate) _playPage(i);
   }
 
   /// [sceneIndex]: vị trí cảnh cần nghe lại → mở trang đầu của cảnh đó.
@@ -323,12 +348,15 @@ class _KidReaderScreenState extends ConsumerState<KidReaderScreen>
                 interactionId: it.id,
                 request: request,
               ),
-              steps: ({required sound, required trace}) =>
-                  _notifier.saveListeningSteps(it.id, sound: sound, trace: trace),
+              steps: ({required sound, required trace}) => _notifier
+                  .saveListeningSteps(it.id, sound: sound, trace: trace),
               // Bố mẹ tắt đọc to: không có mic (các thân tự bỏ qua bước nói).
               readAloud: voiceOn
                   ? (path, {lineId}) => _notifier.interactionReadAloud(
-                      it.id, path, lineId: lineId)
+                      it.id,
+                      path,
+                      lineId: lineId,
+                    )
                   : null,
               freeAnswer: voiceOn
                   ? (path) => _notifier.interactionFreeAnswer(it.id, path)
@@ -353,14 +381,13 @@ class _KidReaderScreenState extends ConsumerState<KidReaderScreen>
         _replayScene(r.replaySceneIndex!);
       } else if (r.resume) {
         if (nextPage != null) {
-          _goTo(nextPage, skipGuard: true);
+          _goTo(nextPage, skipGuard: true, play: true);
         } else {
           final curState = ref.read(
             kidReaderControllerProvider(widget.storyId),
           );
-          if (curState.readingMode == KidReadingMode.listenFirst &&
-              pageIndex < curState.totalPages - 1) {
-            _goTo(pageIndex + 1, skipGuard: true);
+          if (pageIndex < curState.totalPages - 1) {
+            _goTo(pageIndex + 1, skipGuard: true, play: true);
           }
         }
       }
@@ -439,8 +466,8 @@ class _KidReaderScreenState extends ConsumerState<KidReaderScreen>
           }
         }
 
-        if (curState.readingMode == KidReadingMode.listenFirst &&
-            curState.currentPage == pageIndex &&
+        // Như web (sceneEnded): đọc hết trang thì sang trang sau và đọc tiếp, mọi chế độ.
+        if (curState.currentPage == pageIndex &&
             pageIndex < curState.totalPages - 1) {
           Future.delayed(const Duration(milliseconds: 600), () {
             if (!mounted) return;
@@ -448,7 +475,7 @@ class _KidReaderScreenState extends ConsumerState<KidReaderScreen>
                 .read(kidReaderControllerProvider(widget.storyId))
                 .currentPage;
             if (nowPage == pageIndex) {
-              _goTo(pageIndex + 1);
+              _goTo(pageIndex + 1, play: true);
             }
           });
         }
@@ -625,48 +652,79 @@ class _KidReaderScreenState extends ConsumerState<KidReaderScreen>
       }
     });
 
-    final readingTime =
-        ref.watch(kidReaderControllerProvider(widget.storyId)).readingTime;
+    final readingTime = ref
+        .watch(kidReaderControllerProvider(widget.storyId))
+        .readingTime;
     final state = ref.watch(kidReaderControllerProvider(widget.storyId));
     final aloud = ref.watch(kidReadAloudControllerProvider(widget.storyId));
     final tt = context.tt;
+    // Đang immersiveSticky nên padding hệ thống thường = 0: lấy max với viewPadding để tránh
+    // tai thỏ / lỗ camera (tới cả hai bên khi xoay landscapeLeft/Right) và thanh điều hướng.
+    final pad = MediaQuery.paddingOf(context);
+    final viewPad = MediaQuery.viewPaddingOf(context);
+    final insets = EdgeInsets.fromLTRB(
+      math.max(pad.left, viewPad.left),
+      math.max(pad.top, viewPad.top),
+      math.max(pad.right, viewPad.right),
+      math.max(pad.bottom, viewPad.bottom),
+    );
+    // Cả trang: phần ngoài vùng an toàn tô đen để không lộ nền sáng.
+    final captionStage =
+        state.status == KidReaderStatus.ready &&
+        !state.isFinished &&
+        _captionOn &&
+        !_onPractice;
 
     return Scaffold(
-      backgroundColor: tt.bg,
+      backgroundColor: captionStage ? Colors.black : tt.bg,
       // Trong truyện chỉ phủ màn nghỉ giữa giờ (như Web); các kiểu chặn khác thì signal bắt thoát về sảnh.
       body: KidTimeGate(
         status: readingTime?.state == 'Break' ? readingTime : null,
         onDone: () => ref
             .read(kidReaderControllerProvider(widget.storyId).notifier)
             .recheckSignal(),
-        child: SafeArea(
-          child: switch (state.status) {
-            KidReaderStatus.loading => Padding(
-              padding: const EdgeInsets.all(24),
-              child: KidPanel(
-                borderColor: tt.primary,
-                child: const Column(
-                  mainAxisSize: MainAxisSize.min,
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    TtSkeleton(height: 200),
-                    SizedBox(height: 16),
-                    TtSkeleton(height: 20),
-                    SizedBox(height: 12),
-                    TtSkeleton(height: 20),
-                  ],
+        child: Padding(
+          padding: insets,
+          // Như SafeArea: con không cộng thêm padding hệ thống lần nữa.
+          child: MediaQuery.removePadding(
+            context: context,
+            removeLeft: true,
+            removeTop: true,
+            removeRight: true,
+            removeBottom: true,
+            child: switch (state.status) {
+              KidReaderStatus.loading => Padding(
+                padding: const EdgeInsets.all(24),
+                child: KidPanel(
+                  borderColor: tt.primary,
+                  child: const Column(
+                    mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      TtSkeleton(height: 200),
+                      SizedBox(height: 16),
+                      TtSkeleton(height: 20),
+                      SizedBox(height: 12),
+                      TtSkeleton(height: 20),
+                    ],
+                  ),
                 ),
               ),
-            ),
-            KidReaderStatus.error => TtErrorState(
-              title: 'Chưa mở được truyện',
-              message: state.lastErrorMessage?.isNotEmpty == true
-                  ? state.lastErrorMessage!
-                  : 'Em thử lại nhé',
-              onRetry: _notifier.load,
-            ),
-            KidReaderStatus.ready => _buildReadyBody(context, state, tt, aloud),
-          },
+              KidReaderStatus.error => TtErrorState(
+                title: 'Chưa mở được truyện',
+                message: state.lastErrorMessage?.isNotEmpty == true
+                    ? state.lastErrorMessage!
+                    : 'Em thử lại nhé',
+                onRetry: _notifier.load,
+              ),
+              KidReaderStatus.ready => _buildReadyBody(
+                context,
+                state,
+                tt,
+                aloud,
+              ),
+            },
+          ),
         ),
       ),
     );
@@ -727,7 +785,7 @@ class _KidReaderScreenState extends ConsumerState<KidReaderScreen>
       );
     }
 
-    final canCaption = layout != KidReaderLayout.stacked && !_onPractice;
+    final canCaption = !_onPractice;
     final caption = _captionOn && canCaption;
     if (!caption) {
       // Rời "Cả trang" (tắt, xoay dọc, sang trang luyện đọc): lần sau vào lại thanh phải hiện.
@@ -741,332 +799,347 @@ class _KidReaderScreenState extends ConsumerState<KidReaderScreen>
     }
     final chromeShown = !caption || _chromeVisible;
     final noMotion = MediaQuery.disableAnimationsOf(context);
+    // Thanh lật trang gọn khi Cả trang hoặc màn ngang thấp; dọc thường giữ nguyên.
+    final compactBar = caption || MediaQuery.sizeOf(context).height < 500;
 
     final Widget header = Padding(
-          padding: const EdgeInsets.fromLTRB(12, 8, 12, 4),
-          child: LayoutBuilder(builder: (context, box) => Row(
-            children: [
-              // Nút thoát
-              IconButton(
-                onPressed: _confirmExit,
-                icon: const Icon(Icons.close_rounded),
-                tooltip: 'Thoát truyện',
-                style: IconButton.styleFrom(minimumSize: const Size(48, 48)),
+      padding: const EdgeInsets.fromLTRB(12, 8, 12, 4),
+      child: LayoutBuilder(
+        builder: (context, box) => Row(
+          children: [
+            // Nút thoát
+            IconButton(
+              onPressed: _confirmExit,
+              icon: const Icon(Icons.close_rounded),
+              tooltip: 'Thoát truyện',
+              style: IconButton.styleFrom(minimumSize: const Size(48, 48)),
+            ),
+            const SizedBox(width: 4),
+
+            // Tiêu đề
+            Expanded(
+              child: Text(
+                content.title,
+                style: TextStyle(
+                  fontFamily: 'Baloo2',
+                  fontWeight: FontWeight.w800,
+                  fontSize: 20,
+                  color: tt.text,
+                ),
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+              ),
+            ),
+            const SizedBox(width: 8),
+
+            // Chỉ số trang
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+              decoration: BoxDecoration(
+                color: tt.gold.withValues(alpha: 0.2),
+                borderRadius: BorderRadius.circular(20),
+              ),
+              child: Text(
+                _onPractice
+                    ? '${totalPages + 1} / ${totalPages + 1}'
+                    : '${currentPage + 1} / ${totalPages + (hasPractice ? 1 : 0)}',
+                style: TextStyle(
+                  fontFamily: 'Nunito',
+                  fontWeight: FontWeight.w700,
+                  fontSize: 13,
+                  color: tt.goldDeep,
+                ),
+              ),
+            ),
+            const SizedBox(width: 4),
+
+            // Cả trang: tranh phủ kín màn, phụ đề ở đáy (mọi hướng, bật thì tự xoay ngang)
+            if (canCaption) ...[
+              KidListenOnlyButton(
+                on: _captionOn,
+                icon: Icons.fit_screen_rounded,
+                label: 'Cả trang',
+                tooltipOff: 'Xem tranh cả trang',
+                tooltipOn: 'Về trang đọc thường',
+                // Rộng hơn "Chỉ nghe": thanh ngang điện thoại nhỏ (~640) không đủ chỗ cho cả hai chữ.
+                showLabel: box.maxWidth >= 720,
+                onPressed: _toggleCaption,
               ),
               const SizedBox(width: 4),
-
-              // Tiêu đề
-              Expanded(
-                child: Text(
-                  content.title,
-                  style: TextStyle(
-                    fontFamily: 'Baloo2',
-                    fontWeight: FontWeight.w800,
-                    fontSize: 20,
-                    color: tt.text,
-                  ),
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                ),
-              ),
-              const SizedBox(width: 8),
-
-              // Chỉ số trang
-              Container(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 10,
-                  vertical: 4,
-                ),
-                decoration: BoxDecoration(
-                  color: tt.gold.withValues(alpha: 0.2),
-                  borderRadius: BorderRadius.circular(20),
-                ),
-                child: Text(
-                  _onPractice
-                      ? '${totalPages + 1} / ${totalPages + 1}'
-                      : '${currentPage + 1} / ${totalPages + (hasPractice ? 1 : 0)}',
-                  style: TextStyle(
-                    fontFamily: 'Nunito',
-                    fontWeight: FontWeight.w700,
-                    fontSize: 13,
-                    color: tt.goldDeep,
-                  ),
-                ),
-              ),
-              const SizedBox(width: 4),
-
-              // Cả trang: tranh phủ kín màn, phụ đề ở đáy (chỉ màn ngang)
-              if (canCaption) ...[
+              // Màn hẹp (đang xoay dọc) không đủ chỗ cho nút phụ đề.
+              if (caption && box.maxWidth >= 420) ...[
                 KidListenOnlyButton(
-                  on: _captionOn,
-                  icon: Icons.fit_screen_rounded,
-                  label: 'Cả trang',
-                  tooltipOff: 'Xem tranh cả trang',
-                  tooltipOn: 'Về trang đọc thường',
-                  // Rộng hơn "Chỉ nghe": thanh ngang điện thoại nhỏ (~640) không đủ chỗ cho cả hai chữ.
-                  showLabel: box.maxWidth >= 720,
-                  onPressed: () {
-                    setState(() => _captionOn = !_captionOn);
-                    if (_captionOn) {
-                      _showChrome();
-                    } else {
-                      _chromeTimer?.cancel();
-                    }
-                  },
+                  on: _subOn,
+                  icon: _subOn
+                      ? Icons.subtitles_rounded
+                      : Icons.subtitles_off_rounded,
+                  label: 'Phụ đề',
+                  tooltipOn: 'Ẩn phụ đề',
+                  tooltipOff: 'Hiện phụ đề',
+                  showLabel: false,
+                  onPressed: () => setState(() => _subOn = !_subOn),
                 ),
                 const SizedBox(width: 4),
-                if (caption) ...[
-                  KidListenOnlyButton(
-                    on: _subOn,
-                    icon: _subOn
-                        ? Icons.subtitles_rounded
-                        : Icons.subtitles_off_rounded,
-                    label: 'Phụ đề',
-                    tooltipOn: 'Ẩn phụ đề',
-                    tooltipOff: 'Hiện phụ đề',
-                    showLabel: false,
-                    onPressed: () => setState(() => _subOn = !_subOn),
-                  ),
-                  const SizedBox(width: 4),
-                ],
               ],
-
-              // Chỉ nghe: bật thì không hỏi tương tác (PUT listen-only như web)
-              KidListenOnlyButton(
-                on: state.listenOnly,
-                showLabel: box.maxWidth >= 480,
-                onPressed: _notifier.toggleListenOnly,
-              ),
-
-              // Chế độ đọc
-              IconButton(
-                onPressed: () {
-                  final newMode =
-                      state.readingMode == KidReadingMode.listenFirst
-                      ? KidReadingMode.readFirst
-                      : KidReadingMode.listenFirst;
-                  _notifier.setReadingMode(newMode);
-                  if (newMode == KidReadingMode.listenFirst && !_onPractice) {
-                    _playPage(currentPage);
-                  } else {
-                    _audio.stop();
-                  }
-                },
-                icon: Icon(
-                  state.readingMode == KidReadingMode.listenFirst
-                      ? Icons.headphones_rounded
-                      : Icons.menu_book_rounded,
-                ),
-                tooltip: state.readingMode == KidReadingMode.listenFirst
-                    ? 'Nghe truyện'
-                    : 'Đọc cùng truyện',
-                iconSize: 22,
-              ),
-
-              // Dấu trang
-              AnimatedSwitcher(
-                duration: const Duration(milliseconds: 200),
-                transitionBuilder: (child, animation) =>
-                    ScaleTransition(scale: animation, child: child),
-                child: IconButton(
-                  key: ValueKey(state.isBookmarked),
-                  onPressed: _notifier.toggleBookmark,
-                  icon: Icon(
-                    state.isBookmarked
-                        ? Icons.bookmark_rounded
-                        : Icons.bookmark_border_rounded,
-                    color: state.isBookmarked ? tt.goldDeep : tt.muted,
-                  ),
-                  tooltip: state.isBookmarked
-                      ? 'Bỏ dấu trang'
-                      : 'Đánh dấu trang',
-                  iconSize: 22,
-                ),
-              ),
-
-              // Yêu thích
-              AnimatedSwitcher(
-                duration: const Duration(milliseconds: 200),
-                transitionBuilder: (child, animation) =>
-                    ScaleTransition(scale: animation, child: child),
-                child: IconButton(
-                  key: ValueKey(state.isFavorite),
-                  onPressed: _notifier.toggleFavorite,
-                  icon: Icon(
-                    state.isFavorite
-                        ? Icons.favorite_rounded
-                        : Icons.favorite_border_rounded,
-                    color: state.isFavorite ? tt.danger : tt.muted,
-                  ),
-                  tooltip: state.isFavorite ? 'Bỏ yêu thích' : 'Thêm yêu thích',
-                  iconSize: 22,
-                ),
-              ),
             ],
-          )),
-        );
+
+            // Chỉ nghe: bật thì không hỏi tương tác (PUT listen-only như web)
+            KidListenOnlyButton(
+              on: state.listenOnly,
+              showLabel: box.maxWidth >= 480,
+              onPressed: _notifier.toggleListenOnly,
+            ),
+
+            // Chế độ đọc
+            IconButton(
+              onPressed: () {
+                final newMode = state.readingMode == KidReadingMode.listenFirst
+                    ? KidReadingMode.readFirst
+                    : KidReadingMode.listenFirst;
+                _notifier.setReadingMode(newMode);
+                if (newMode == KidReadingMode.listenFirst && !_onPractice) {
+                  _playPage(currentPage);
+                } else {
+                  _audio.stop();
+                }
+              },
+              icon: Icon(
+                state.readingMode == KidReadingMode.listenFirst
+                    ? Icons.record_voice_over_rounded
+                    : Icons.menu_book_rounded,
+              ),
+              tooltip: state.readingMode == KidReadingMode.listenFirst
+                  ? 'Nghe truyện'
+                  : 'Đọc cùng truyện',
+              iconSize: 22,
+              // Màn dọc hẹp (360dp): thu nhỏ để đủ chỗ thêm nút "Cả trang".
+              visualDensity: box.maxWidth < 420 ? VisualDensity.compact : null,
+            ),
+
+            // Dấu trang
+            AnimatedSwitcher(
+              duration: const Duration(milliseconds: 200),
+              transitionBuilder: (child, animation) =>
+                  ScaleTransition(scale: animation, child: child),
+              child: IconButton(
+                key: ValueKey(state.isBookmarked),
+                onPressed: _notifier.toggleBookmark,
+                icon: Icon(
+                  state.isBookmarked
+                      ? Icons.bookmark_rounded
+                      : Icons.bookmark_border_rounded,
+                  color: state.isBookmarked ? tt.goldDeep : tt.muted,
+                ),
+                tooltip: state.isBookmarked ? 'Bỏ dấu trang' : 'Đánh dấu trang',
+                iconSize: 22,
+                visualDensity: box.maxWidth < 420
+                    ? VisualDensity.compact
+                    : null,
+              ),
+            ),
+
+            // Yêu thích
+            AnimatedSwitcher(
+              duration: const Duration(milliseconds: 200),
+              transitionBuilder: (child, animation) =>
+                  ScaleTransition(scale: animation, child: child),
+              child: IconButton(
+                key: ValueKey(state.isFavorite),
+                onPressed: _notifier.toggleFavorite,
+                icon: Icon(
+                  state.isFavorite
+                      ? Icons.favorite_rounded
+                      : Icons.favorite_border_rounded,
+                  color: state.isFavorite ? tt.danger : tt.muted,
+                ),
+                tooltip: state.isFavorite ? 'Bỏ yêu thích' : 'Thêm yêu thích',
+                iconSize: 22,
+                visualDensity: box.maxWidth < 420
+                    ? VisualDensity.compact
+                    : null,
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
 
     final showDone =
         !state.isFinished &&
         (hasPractice ? _onPractice : currentPage == totalPages - 1);
 
     final captionInset = chromeShown
-        ? 16 + _kBottomBarHeight + (showDone ? _kDoneButtonHeight : 0)
+        ? 16 +
+              (compactBar ? _kCompactBottomBarHeight : _kBottomBarHeight) +
+              (showDone
+                  ? (compactBar
+                        ? _kCompactDoneButtonHeight
+                        : _kDoneButtonHeight)
+                  : 0)
         : 16.0;
 
     final Widget pageView = PageView.builder(
-            key: _pageViewKey,
-            controller: _pageController,
-            // Dựng sẵn trang trước/sau để tranh tải trước, lật trang không phải chờ.
-            allowImplicitScrolling: true,
-            itemCount: totalPages + (hasPractice ? 1 : 0),
-            onPageChanged: (i) {
-              if (i == totalPages
-                  ? !_onPractice
-                  : (i != state.currentPage || _onPractice)) {
-                _goTo(i);
-              }
-            },
-            itemBuilder: (context, i) {
-              if (i == totalPages && hasPractice) {
-                final audioUrl = practice.audioUrl ?? '';
-                return KidReadAloudPracticePage(
-                  practice: practice,
-                  result: aloud.practice ? aloud.result : null,
-                  recording: aloud.recording && aloud.practice,
-                  sending: aloud.sending && aloud.practice,
-                  onMic: togglePractice,
-                  onRetry: () => ref
-                      .read(
-                        kidReadAloudControllerProvider(widget.storyId).notifier,
-                      )
-                      .clear(),
-                  onPlaySample: audioUrl.trim().isEmpty
-                      ? null
-                      : () => _audio.playUrls([audioUrl]),
-                );
-              }
-              if (i < 0 || i >= scenes.length) {
-                return const SizedBox.shrink();
-              }
-              return KidReaderPage(
-                scene: scenes[i],
-                vocabulary: content.vocabulary,
-                activeSegmentId: i == currentPage ? _activeSegmentId : null,
-                highlightActive: _highlightActive,
-                aloudSegmentId: i == currentPage && aloud.recording
-                    ? aloud.segmentId
-                    : null,
-                aloudResult:
-                    i == currentPage &&
-                        !aloud.practice &&
-                        aloud.result != null &&
-                        scenes[i].segments.any(
-                          (s) => s.segmentId == aloud.result!.segmentId,
-                        )
-                    ? aloud.result
-                    : null,
-                layout: caption ? KidReaderLayout.caption : layout,
-                showCaption: _subOn,
-                captionBottomInset: captionInset,
-                isNarrating: i == currentPage && _isAudioPlaying,
-                isAloudBusy:
-                    i == currentPage && (aloud.recording || aloud.sending),
-                onVocabTap: _openVocab,
-                onAloudHintTap: (message) =>
-                    _toast(message, type: TtToastType.info),
-              );
-            },
+      key: _pageViewKey,
+      controller: _pageController,
+      // Dựng sẵn trang trước/sau để tranh tải trước, lật trang không phải chờ.
+      allowImplicitScrolling: true,
+      itemCount: totalPages + (hasPractice ? 1 : 0),
+      onPageChanged: (i) {
+        if (i == totalPages
+            ? !_onPractice
+            : (i != state.currentPage || _onPractice)) {
+          _goTo(i);
+        }
+      },
+      itemBuilder: (context, i) {
+        if (i == totalPages && hasPractice) {
+          final audioUrl = practice.audioUrl ?? '';
+          return KidReadAloudPracticePage(
+            practice: practice,
+            result: aloud.practice ? aloud.result : null,
+            recording: aloud.recording && aloud.practice,
+            sending: aloud.sending && aloud.practice,
+            onMic: togglePractice,
+            onRetry: () => ref
+                .read(kidReadAloudControllerProvider(widget.storyId).notifier)
+                .clear(),
+            onPlaySample: audioUrl.trim().isEmpty
+                ? null
+                : () => _audio.playUrls([audioUrl]),
           );
+        }
+        if (i < 0 || i >= scenes.length) {
+          return const SizedBox.shrink();
+        }
+        return KidReaderPage(
+          scene: scenes[i],
+          vocabulary: content.vocabulary,
+          activeSegmentId: i == currentPage ? _activeSegmentId : null,
+          highlightActive: _highlightActive,
+          segmentDuration: () => _audio.duration,
+          aloudSegmentId: i == currentPage && aloud.recording
+              ? aloud.segmentId
+              : null,
+          aloudResult:
+              i == currentPage &&
+                  !aloud.practice &&
+                  aloud.result != null &&
+                  scenes[i].segments.any(
+                    (s) => s.segmentId == aloud.result!.segmentId,
+                  )
+              ? aloud.result
+              : null,
+          layout: caption ? KidReaderLayout.caption : layout,
+          showCaption: _subOn,
+          positionStream: _audio.positionStream,
+          onNextPage: i == currentPage ? () => _goTo(i + 1) : null,
+          captionBottomInset: captionInset,
+          isNarrating: i == currentPage && _isAudioPlaying,
+          isAloudBusy: i == currentPage && (aloud.recording || aloud.sending),
+          onVocabTap: _openVocab,
+          onAloudHintTap: (message) => _toast(message, type: TtToastType.info),
+        );
+      },
+    );
 
     final bottomWidgets = <Widget>[
-        // ── Bottom ──
-        if (!state.isFinished) ...[
-          // Nút hoàn thành khi ở trang cuối
-          if (showDone) ...[
-            Padding(
-              padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
-              child: KidBtn3D(
-                label: 'Em đọc xong rồi',
-                icon: Icons.check_circle_rounded,
-                color: tt.primary,
-                expand: true,
-                onPressed: state.isCompleting ? null : _complete,
-              ),
+      // ── Bottom ──
+      if (!state.isFinished) ...[
+        // Nút hoàn thành khi ở trang cuối
+        if (showDone) ...[
+          Padding(
+            padding: EdgeInsets.fromLTRB(16, compactBar ? 6 : 12, 16, 0),
+            child: KidBtn3D(
+              label: 'Em đọc xong rồi',
+              icon: Icons.check_circle_rounded,
+              color: tt.primary,
+              expand: true,
+              onPressed: state.isCompleting ? null : _complete,
             ),
-            const SizedBox(height: 12),
-          ],
-
-          // Thanh điều khiển
-          KidReaderBottomBar(
-            canGoPrev: _onPractice || currentPage > 0,
-            canGoNext:
-                !_onPractice && (currentPage < totalPages - 1 || hasPractice),
-            isAudioPlaying: _isAudioPlaying,
-            isAudioAvailable: !_onPractice && audioAvailable,
-            isRecording: aloud.recording,
-            isSending: aloud.sending,
-            onPrev: () => _goTo(_onPractice ? totalPages - 1 : currentPage - 1),
-            onNext: () => _goTo(currentPage + 1),
-            onToggleAudio: () => _onToggleAudio(currentPage, content),
-            onMicTap: () {
-              if (_onPractice) {
-                togglePractice();
-                return;
-              }
-              final scene = (currentPage >= 0 && currentPage < scenes.length)
-                  ? scenes[currentPage]
-                  : null;
-              final target = scene == null ? null : _aloudTarget(scene);
-              if (target == null) {
-                _toast('Trang này chưa có chữ để đọc', type: TtToastType.info);
-                return;
-              }
-              ref
-                  .read(kidReadAloudControllerProvider(widget.storyId).notifier)
-                  .toggle(
-                    target.segmentId,
-                    onStart: () {
-                      _audio.stop();
-                      setState(() => _activeSegmentId = null);
-                    },
-                  );
-            },
           ),
+          SizedBox(height: compactBar ? 6 : 12),
         ],
+
+        // Thanh điều khiển
+        KidReaderBottomBar(
+          compact: compactBar,
+          canGoPrev: _onPractice || currentPage > 0,
+          canGoNext:
+              !_onPractice && (currentPage < totalPages - 1 || hasPractice),
+          isAudioPlaying: _isAudioPlaying,
+          isAudioAvailable: !_onPractice && audioAvailable,
+          isRecording: aloud.recording,
+          isSending: aloud.sending,
+          onPrev: () => _goTo(_onPractice ? totalPages - 1 : currentPage - 1),
+          onNext: () => _goTo(currentPage + 1),
+          onToggleAudio: () => _onToggleAudio(currentPage, content),
+          onMicTap: () {
+            if (_onPractice) {
+              togglePractice();
+              return;
+            }
+            final scene = (currentPage >= 0 && currentPage < scenes.length)
+                ? scenes[currentPage]
+                : null;
+            final target = scene == null ? null : _aloudTarget(scene);
+            if (target == null) {
+              _toast('Trang này chưa có chữ để đọc', type: TtToastType.info);
+              return;
+            }
+            ref
+                .read(kidReadAloudControllerProvider(widget.storyId).notifier)
+                .toggle(
+                  target.segmentId,
+                  onStart: () {
+                    _audio.stop();
+                    setState(() => _activeSegmentId = null);
+                  },
+                );
+          },
+        ),
+      ],
     ];
 
     if (!caption) {
       return Column(
-        children: [header, Expanded(child: pageView), ...bottomWidgets],
+        children: [
+          header,
+          Expanded(child: pageView),
+          ...bottomWidgets,
+        ],
       );
     }
 
     // "Cả trang": tranh phủ kín, hai thanh nổi trên tranh, chạm tranh thì hiện lại thanh.
     final fade = noMotion ? Duration.zero : const Duration(milliseconds: 300);
-    Widget floating(Widget child, BorderRadius radius) => AnimatedOpacity(
+    Widget floating(Key key, Widget child) => AnimatedOpacity(
+      key: key,
       duration: fade,
       opacity: chromeShown ? 1 : 0,
       child: IgnorePointer(
         ignoring: !chromeShown,
-        child: Listener(
-          onPointerDown: (_) => _showChrome(),
-          child: ClipRRect(
-            borderRadius: radius,
-            child: ColoredBox(
-              color: tt.surface.withValues(alpha: 0.85),
-              child: child,
-            ),
-          ),
-        ),
+        child: Listener(onPointerDown: (_) => _showChrome(), child: child),
       ),
     );
+    Widget translucent(Widget child, BorderRadius radius) => ClipRRect(
+      borderRadius: radius,
+      child: ColoredBox(
+        color: tt.surface.withValues(alpha: 0.85),
+        child: child,
+      ),
+    );
+    // Thanh lật trang giữ nguyên như bố cục thường (nền đặc, cùng kích thước); chỉ phần nút
+    // "Em đọc xong rồi" phía trên nó mới làm nền mờ.
+    final bar = bottomWidgets.isEmpty ? null : bottomWidgets.last;
+    final aboveBar = bottomWidgets.length > 1
+        ? bottomWidgets.sublist(0, bottomWidgets.length - 1)
+        : const <Widget>[];
     return Stack(
       children: [
         Positioned.fill(
           child: GestureDetector(
             behavior: HitTestBehavior.translucent,
-            onTap: _showChrome,
+            onTap: _toggleChrome,
             child: pageView,
           ),
         ),
@@ -1075,8 +1148,11 @@ class _KidReaderScreenState extends ConsumerState<KidReaderScreen>
           left: 0,
           right: 0,
           child: floating(
-            header,
-            const BorderRadius.vertical(bottom: Radius.circular(20)),
+            const ValueKey('captionTopBar'),
+            translucent(
+              header,
+              const BorderRadius.vertical(bottom: Radius.circular(20)),
+            ),
           ),
         ),
         Positioned(
@@ -1084,8 +1160,23 @@ class _KidReaderScreenState extends ConsumerState<KidReaderScreen>
           left: 0,
           right: 0,
           child: floating(
-            Column(mainAxisSize: MainAxisSize.min, children: bottomWidgets),
-            const BorderRadius.vertical(top: Radius.circular(20)),
+            const ValueKey('captionBottomBar'),
+            Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                if (aboveBar.isNotEmpty)
+                  translucent(
+                    Column(
+                      mainAxisSize: MainAxisSize.min,
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: aboveBar,
+                    ),
+                    const BorderRadius.vertical(top: Radius.circular(20)),
+                  ),
+                ?bar,
+              ],
+            ),
           ),
         ),
       ],
@@ -1099,3 +1190,7 @@ const double _kToastBottomOffset = 96;
 // Chiều cao ước lượng thanh điều khiển đáy và nút "Em đọc xong rồi", để phụ đề không bị che.
 const double _kBottomBarHeight = 96;
 const double _kDoneButtonHeight = 72;
+
+// Biến thể gọn: thanh 6+56+6 và nút "Em đọc xong rồi" 6+~50+6.
+const double _kCompactBottomBarHeight = 70;
+const double _kCompactDoneButtonHeight = 62;

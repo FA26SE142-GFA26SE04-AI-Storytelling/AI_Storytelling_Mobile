@@ -23,6 +23,9 @@ class KidReaderAudio {
   Stream<Duration> get positionStream =>
       _isDisposed ? const Stream<Duration>.empty() : _player.positionStream;
 
+  /// Độ dài của URL đang phát (null khi chưa biết), để phụ đề ước lượng khúc khi không có mốc từng chữ.
+  Duration? get duration => _isDisposed ? null : _player.duration;
+
   /// Trạng thái đang phát hay không tại thời điểm hiện tại.
   bool get isPlaying => !_isDisposed && _player.playing;
 
