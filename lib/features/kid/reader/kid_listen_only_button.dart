@@ -10,22 +10,32 @@ class KidListenOnlyButton extends StatelessWidget {
     required this.on,
     required this.onPressed,
     this.showLabel = true,
+    this.icon = Icons.headset_rounded,
+    this.label = 'Chỉ nghe',
+    this.tooltipOn,
+    this.tooltipOff,
   });
 
   final bool on;
   final VoidCallback onPressed;
   final bool showLabel;
+  final IconData icon;
+  final String label;
+  final String? tooltipOn;
+  final String? tooltipOff;
 
   @override
   Widget build(BuildContext context) {
     final tt = context.tt;
     final ink = on ? tt.goldDeep : tt.muted;
     return Tooltip(
-      message: on ? 'Tắt chỉ nghe' : 'Chỉ nghe truyện, không dừng lại chơi',
+      message: on
+          ? (tooltipOn ?? 'Tắt chỉ nghe')
+          : (tooltipOff ?? 'Chỉ nghe truyện, không dừng lại chơi'),
       child: Semantics(
         button: true,
         toggled: on,
-        label: 'Chỉ nghe',
+        label: label,
         child: InkWell(
           onTap: onPressed,
           borderRadius: BorderRadius.circular(20),
@@ -42,11 +52,11 @@ class KidListenOnlyButton extends StatelessWidget {
               mainAxisSize: MainAxisSize.min,
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
-                Icon(Icons.headset_rounded, size: 20, color: ink),
+                Icon(icon, size: 20, color: ink),
                 if (showLabel) ...[
                   const SizedBox(width: 4),
                   Text(
-                    'Chỉ nghe',
+                    label,
                     maxLines: 1,
                     style: TextStyle(
                       fontFamily: 'Nunito',

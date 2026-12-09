@@ -25,8 +25,9 @@ class _VocabCandidate {
   final bool isWholeWord;
 }
 
-/// Bố cục màn đọc: dọc, ngang điện thoại (tranh trái chữ phải), sách mở (máy tính bảng ngang).
-enum KidReaderLayout { stacked, sideBySide, book }
+/// Bố cục màn đọc: dọc, ngang điện thoại (tranh trái chữ phải), sách mở (máy tính bảng ngang),
+/// cả trang (tranh phủ kín màn, phụ đề ở đáy; chỉ bật tay, không do kích thước màn quyết định).
+enum KidReaderLayout { stacked, sideBySide, book, caption }
 
 KidReaderLayout kidReaderLayoutFor(Size size) {
   final landscape = size.width > size.height;
@@ -50,6 +51,8 @@ class KidReaderPage extends StatefulWidget {
     required this.layout,
     this.isNarrating = false,
     this.isAloudBusy = false,
+    this.showCaption = true,
+    this.captionBottomInset = 16,
     required this.onVocabTap,
   });
 
@@ -82,6 +85,12 @@ class KidReaderPage extends StatefulWidget {
 
   /// Đang ghi âm hoặc chấm đọc to
   final bool isAloudBusy;
+
+  /// Hiện phụ đề trên tranh (chỉ dùng ở bố cục caption)
+  final bool showCaption;
+
+  /// Khoảng cách phụ đề tới đáy (chừa chỗ cho thanh điều khiển đang hiện)
+  final double captionBottomInset;
 
   /// Callback khi bé chạm vào một từ vựng
   final void Function(ReadingVocabulary item) onVocabTap;
@@ -675,12 +684,103 @@ class _KidReaderPageState extends State<KidReaderPage> {
     );
   }
 
+  /// Đoạn đang đọc (không có thì đoạn đầu, không có đoạn thì cả chữ của cảnh) làm phụ đề.
+  ({int id, String text}) _captionSource() {
+    final segments = widget.scene.segments;
+    final seg =
+        segments
+            .where((s) => s.segmentId == widget.activeSegmentId)
+            .firstOrNull ??
+        segments.firstOrNull;
+    if (seg == null) return (id: -1, text: widget.scene.text.trim());
+    return (id: seg.segmentId, text: seg.text.trim());
+  }
+
+  Widget _buildCaption(BuildContext context, String? imageUrl) {
+    final source = _captionSource();
+    final noMotion = MediaQuery.disableAnimationsOf(context);
+    final show = widget.showCaption && source.text.isNotEmpty;
+
+    return Stack(
+      fit: StackFit.expand,
+      children: [
+        AnimatedSwitcher(
+          duration: noMotion ? Duration.zero : const Duration(milliseconds: 300),
+          transitionBuilder: (child, animation) =>
+              FadeTransition(opacity: animation, child: child),
+          child: TtWholeImage(key: ValueKey(imageUrl ?? ''), url: imageUrl),
+        ),
+        if (show)
+          AnimatedPadding(
+            duration: noMotion
+                ? Duration.zero
+                : const Duration(milliseconds: 300),
+            padding: EdgeInsets.only(bottom: widget.captionBottomInset),
+            child: Align(
+              alignment: Alignment.bottomCenter,
+              child: FractionallySizedBox(
+                widthFactor: 0.8,
+                child: AnimatedSwitcher(
+                  duration: noMotion
+                      ? Duration.zero
+                      : const Duration(milliseconds: 200),
+                  transitionBuilder: (child, animation) => FadeTransition(
+                    opacity: animation,
+                    child: SlideTransition(
+                      position: Tween(
+                        begin: const Offset(0, 8 / 60),
+                        end: Offset.zero,
+                      ).animate(animation),
+                      child: child,
+                    ),
+                  ),
+                  child: Container(
+                    key: ValueKey(source.id),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 18,
+                      vertical: 12,
+                    ),
+                    decoration: BoxDecoration(
+                      color: Colors.black.withValues(alpha: 0.55),
+                      borderRadius: BorderRadius.circular(16),
+                    ),
+                    child: Text(
+                      source.text,
+                      textAlign: TextAlign.center,
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        fontFamily: 'Baloo2',
+                        fontWeight: FontWeight.w600,
+                        fontSize: 22,
+                        height: 1.4,
+                        color: Colors.white,
+                        shadows: [
+                          Shadow(
+                            color: Colors.black.withValues(alpha: 0.5),
+                            blurRadius: 4,
+                            offset: const Offset(0, 1),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ),
+      ],
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final imageUrl = _resolveImageUrl();
     final spans = _buildTextSpans(context, widget.scene.text);
 
     switch (widget.layout) {
+      case KidReaderLayout.caption:
+        return _buildCaption(context, imageUrl);
       case KidReaderLayout.stacked:
         return _buildStacked(context, imageUrl, spans);
       case KidReaderLayout.sideBySide:
