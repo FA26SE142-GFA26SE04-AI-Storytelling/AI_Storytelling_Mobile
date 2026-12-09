@@ -232,17 +232,15 @@ String notificationText(NotificationDto n) {
 }
 
 /// Màn mở khi chạm thông báo; null = chỉ đánh dấu đã đọc.
-/// Việc của bé (lộ trình, điều ước, tóm tắt đọc) → tab Học tập; giám sát, hồ sơ bé → màn Quản lý bé;
-/// sự kiện → null (đang ẩn); gói, thanh toán → Tài khoản; truyện → Trang chủ (app chưa có màn chi tiết truyện).
+/// Việc của bé (lộ trình, tóm tắt đọc) → tab Học tập; giám sát, hồ sơ bé → màn Quản lý bé;
+/// sự kiện, điều ước → null (đang ẩn); gói, thanh toán → Tài khoản; truyện → Trang chủ (app chưa có màn chi tiết truyện).
 String? notificationTarget(NotificationDto n) {
   final key = notificationKey(n.type);
-  if (key.startsWith('roadmap_') ||
-      key.startsWith('story_wish_') ||
-      key == 'story_summary_sent') {
+  if (key.startsWith('roadmap_') || key == 'story_summary_sent') {
     return '/learning';
   }
-  // Sự kiện đang ẩn: thông báo sự kiện chỉ đánh dấu đã đọc.
-  if (key.startsWith('event_')) return null;
+  // Sự kiện, Điều ước đang ẩn: thông báo chỉ đánh dấu đã đọc.
+  if (key.startsWith('event_') || key.startsWith('story_wish_')) return null;
   if (n.group == 'supervisors' ||
       n.group == 'children' ||
       key.startsWith('child_')) {

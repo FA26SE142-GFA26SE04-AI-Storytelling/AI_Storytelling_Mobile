@@ -15,11 +15,10 @@ import 'learning_providers.dart';
 import 'learning_results_tab.dart';
 import 'learning_roadmap_tab.dart';
 import 'learning_widgets.dart';
-import 'learning_wishes_tab.dart';
 import 'summary_audio.dart';
 
 /// Tab "Học tập" của phụ huynh (Luồng 4 như web): chọn bé rồi xem
-/// Tổng quan · Lộ trình · Kết quả đọc · Điều ước. Chỉ xem, sửa làm trên web.
+/// Tổng quan · Lộ trình · Kết quả đọc (Điều ước tạm ẩn). Chỉ xem, sửa làm trên web.
 class LearningScreen extends ConsumerStatefulWidget {
   const LearningScreen({super.key, this.audio, this.handover});
 
@@ -36,7 +35,7 @@ class LearningScreen extends ConsumerStatefulWidget {
 
 class _LearningScreenState extends ConsumerState<LearningScreen>
     with SingleTickerProviderStateMixin {
-  late final TabController _tabs = TabController(length: 4, vsync: this)
+  late final TabController _tabs = TabController(length: 3, vsync: this)
     ..addListener(_onTabChanged);
   late final SummaryAudio _audio = widget.audio ?? SummaryAudio();
   bool _handoverLoading = false;
@@ -162,13 +161,6 @@ class _LearningScreenState extends ConsumerState<LearningScreen>
     ref.listen(readingFeedbackProvider(id), (_, _) {});
     ref.listen(storySummariesProvider(id), (_, _) {});
     ref.listen(learningRoadmapProvider(id), (_, _) {});
-    final pending =
-        ref
-            .watch(learningWishesProvider(id))
-            .value
-            ?.where((w) => w.status == 'Pending')
-            .length ??
-        0;
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -217,26 +209,11 @@ class _LearningScreenState extends ConsumerState<LearningScreen>
           indicatorColor: tt.goldDeep,
           indicatorWeight: 3,
           dividerColor: tt.line,
-          tabs: [
-            const Tab(text: 'Tổng quan'),
-            const Tab(text: 'Lộ trình'),
-            const Tab(text: 'Kết quả đọc'),
-            Tab(
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  const Text('Điều ước'),
-                  if (pending > 0) ...[
-                    const SizedBox(width: 6),
-                    LearningChip(
-                      label: '$pending',
-                      color: tt.goldDeep,
-                      fill: tt.gold,
-                    ),
-                  ],
-                ],
-              ),
-            ),
+          // Tab 'Điều ước' tạm ẩn (LearningWishesTab vẫn còn, bật lại khi cần).
+          tabs: const [
+            Tab(text: 'Tổng quan'),
+            Tab(text: 'Lộ trình'),
+            Tab(text: 'Kết quả đọc'),
           ],
         ),
         Expanded(
@@ -247,7 +224,6 @@ class _LearningScreenState extends ConsumerState<LearningScreen>
               LearningOverviewTab(child: child, onTab: _goTab),
               LearningRoadmapTab(child: child),
               LearningResultsTab(child: child, audio: _audio),
-              LearningWishesTab(child: child),
             ],
           ),
         ),

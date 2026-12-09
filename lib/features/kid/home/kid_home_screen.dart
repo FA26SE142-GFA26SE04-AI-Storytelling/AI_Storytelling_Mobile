@@ -243,7 +243,6 @@ class KidHomeScreen extends ConsumerWidget {
           onLibrary: () => _open(context, ref, '/kid/library'),
           onJourney: () => _open(context, ref, '/kid/journey'),
           onNotebook: () => _open(context, ref, '/kid/notebook'),
-          onWish: () => _open(context, ref, '/kid/wish'),
           onRewards: () => _open(context, ref, '/kid/rewards'),
           disabledFeatures: ref.watch(kidStatusProvider).disabledFeatures,
         ),

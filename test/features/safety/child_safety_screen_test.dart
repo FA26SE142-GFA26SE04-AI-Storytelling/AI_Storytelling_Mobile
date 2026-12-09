@@ -121,15 +121,16 @@ Future<void> _pumpChildSafetyScreen(
 
 void main() {
   group('ChildSafetyScreen', () {
-    testWidgets('Test A: Bật công tắc giữ giá trị cũ', (tester) async {
+    testWidgets('Test A: Bật công tắc giữ giá trị cũ; ô Điều ước ẩn nhưng vẫn giữ giá trị', (tester) async {
       final repo = _FakeChildProfileRepository();
 
       await _pumpChildSafetyScreen(tester, repo: repo);
       await tester.pumpAndSettle();
 
       final switchFinder =
-          find.widgetWithText(SwitchListTile, 'Bé gửi điều ước');
+          find.widgetWithText(SwitchListTile, 'Tương tác khi nghe');
       expect(switchFinder, findsOneWidget);
+      expect(find.text('Bé gửi điều ước'), findsNothing); // tạm ẩn
 
       await tester.ensureVisible(switchFinder);
       await tester.tap(switchFinder);
@@ -139,7 +140,8 @@ void main() {
 
       expect(repo.recordedBodies.length, 1);
       final body = repo.recordedBodies.first;
-      expect(body['storyWishesEnabled'], isTrue);
+      expect(body['allowInteractiveStories'], isTrue);
+      expect(body['storyWishesEnabled'], isFalse); // ô ẩn, giá trị giữ nguyên
       expect(body['maxStoryLength'], 1200);
       expect(body['requiredApprovalMode'], 'AlwaysManual');
     });

@@ -143,7 +143,7 @@ void main() {
   });
 
   test('đích điều hướng', () {
-    expect(notificationTarget(_n('StoryWishSubmitted')), '/learning');
+    expect(notificationTarget(_n('StoryWishSubmitted')), isNull); // điều ước tạm ẩn
     expect(notificationTarget(_n('StorySummarySent')), '/learning');
     expect(notificationTarget(_n('RoadmapCompleted')), '/learning');
     expect(

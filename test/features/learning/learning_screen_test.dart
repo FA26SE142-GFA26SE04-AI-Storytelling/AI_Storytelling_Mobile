@@ -10,6 +10,7 @@ import 'package:ai_storytelling_mobile/features/home/data/home_repository.dart';
 import 'package:ai_storytelling_mobile/features/learning/data/learning_repository.dart';
 import 'package:ai_storytelling_mobile/features/learning/presentation/learning_emotion_pie.dart';
 import 'package:ai_storytelling_mobile/features/learning/presentation/learning_screen.dart';
+import 'package:ai_storytelling_mobile/features/learning/presentation/learning_wishes_tab.dart';
 import 'package:ai_storytelling_mobile/models/child_profile_dto.dart';
 import 'package:ai_storytelling_mobile/models/child_roadmap_dto.dart';
 import 'package:ai_storytelling_mobile/models/learning_insights_dto.dart';
@@ -478,12 +479,12 @@ Future<void> _openTab(WidgetTester tester, String label) async {
 
 void main() {
   navigationTests();
-  testWidgets('4 tab hiện; Tổng quan đúng số liệu; bé Nháp không hiện', (
+  testWidgets('3 tab hiện; Tổng quan đúng số liệu; bé Nháp không hiện', (
     tester,
   ) async {
     await _pump(tester);
 
-    for (final t in ['Tổng quan', 'Lộ trình', 'Kết quả đọc', 'Điều ước']) {
+    for (final t in ['Tổng quan', 'Lộ trình', 'Kết quả đọc']) {
       expect(
         find.descendant(of: find.byType(TabBar), matching: find.text(t)),
         findsOneWidget,
@@ -494,7 +495,8 @@ void main() {
     expect(find.text('2/5'), findsWidgets); // ô Lộ trình + thanh tiến độ
     expect(find.text('7'), findsOneWidget); // Đã đọc xong
     expect(find.text('3'), findsOneWidget); // Bé kể lại
-    expect(find.text('Điều ước chờ'), findsOneWidget);
+    expect(find.text('Điều ước chờ'), findsNothing);
+    expect(find.text('Điều ước'), findsNothing);
     expect(find.text('Đang đọc của bé 1'), findsOneWidget);
     // Truyện tiếp theo theo position.
     final a = tester.getTopLeft(find.text('Chờ A')).dy;
@@ -833,11 +835,22 @@ void main() {
     expect(find.text('Đọc xong 25'), findsOneWidget);
   });
 
-  testWidgets('Điều ước hiện danh sách, chỉ điều ước chờ có nút mở web', (
+  // Tab Điều ước tạm ẩn khỏi màn Học tập: dựng thẳng widget để giữ test cho lúc bật lại.
+  testWidgets('LearningWishesTab hiện danh sách, chỉ điều ước chờ có nút mở web', (
     tester,
   ) async {
-    await _pump(tester);
-    await _openTab(tester, 'Điều ước');
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          learningRepositoryProvider.overrideWithValue(_FakeLearning()),
+        ],
+        child: MaterialApp(
+          theme: AppTheme.light(),
+          home: const Scaffold(body: LearningWishesTab(child: _an)),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
 
     expect(find.text('Nhân vật: Thỏ con'), findsOneWidget);
     expect(find.text('Nơi chốn: Khu rừng'), findsOneWidget);
@@ -857,8 +870,6 @@ void main() {
     expect(find.text('Chưa có truyện nào chờ Bé Trống đọc.'), findsOneWidget);
     await _openTab(tester, 'Kết quả đọc');
     expect(find.text('Bé Trống chưa đọc xong truyện nào'), findsOneWidget);
-    await _openTab(tester, 'Điều ước');
-    expect(find.text('Bé Trống chưa gửi điều ước nào'), findsOneWidget);
   });
 
   testWidgets('Không có bé đang hoạt động', (tester) async {
@@ -893,7 +904,7 @@ void main() {
       isNotEmpty,
     );
 
-    for (final t in ['Lộ trình', 'Kết quả đọc', 'Điều ước', 'Tổng quan']) {
+    for (final t in ['Lộ trình', 'Kết quả đọc', 'Tổng quan']) {
       await _openTab(tester, t);
     }
     expect([...home.calls, ...learning.calls], before);
@@ -903,7 +914,7 @@ void main() {
     expect(find.text('Đang đọc của bé 2'), findsOneWidget);
     expect(find.text('Đang đọc của bé 1'), findsNothing);
     expect(home.calls, containsAll(['roadmap:2', 'feedback:2:1']));
-    expect(learning.calls, containsAll(['summaries:2', 'wishes:2']));
+    expect(learning.calls, contains('summaries:2'));
   });
 
   testWidgets(
@@ -950,7 +961,7 @@ void main() {
       final home = _FakeHome()..items = _richItems();
       await _pump(tester, size: size, home: home);
       expect(tester.takeException(), isNull);
-      for (final t in ['Lộ trình', 'Kết quả đọc', 'Điều ước', 'Tổng quan']) {
+      for (final t in ['Lộ trình', 'Kết quả đọc', 'Tổng quan']) {
         await _openTab(tester, t);
         expect(tester.takeException(), isNull, reason: 'tab $t');
       }

@@ -29,7 +29,6 @@ class KidLobby extends StatefulWidget {
     required this.onLibrary,
     required this.onJourney,
     required this.onNotebook,
-    required this.onWish,
     required this.onRewards,
     this.disabledFeatures = const <String>[],
   });
@@ -45,7 +44,6 @@ class KidLobby extends StatefulWidget {
   final VoidCallback onLibrary;
   final VoidCallback onJourney;
   final VoidCallback onNotebook;
-  final VoidCallback onWish;
   final VoidCallback onRewards;
 
   @override
@@ -195,17 +193,7 @@ class _KidLobbyState extends State<KidLobby> {
         periodMs: 3800,
         feature: kKidFeatureNotebook,
       ),
-      wish: _btn(
-        'Điều ước',
-        Icons.auto_awesome_rounded,
-        tt.lotus,
-        w.onWish,
-        KidFrogAction.wave,
-        order: 1,
-        phase: 0.5,
-        iconColor: kKidInkOnBright,
-        feature: kKidFeatureWishes,
-      ),
+      // Điều ước tạm ẩn (bật lại: thêm nút 'Điều ước' + route /kid/wish).
       // Cúp chỉ để xem (không bấm): số huy hiệu bé đã đạt.
       badges: _pop(
         KidBob(

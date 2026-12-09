@@ -28,13 +28,12 @@ class KidLobbyParts {
     required this.frog,
     required this.journey,
     required this.notebook,
-    required this.wish,
     required this.badges,
     required this.bottom,
   });
 
   final Widget Function(double size) frog;
-  final Widget journey, notebook, wish, badges, bottom;
+  final Widget journey, notebook, badges, bottom;
 }
 
 /// Xếp sảnh theo khung [c]: dọc, ngang đủ cao (tablet) hoặc ngang thấp (điện thoại xoay ngang).
@@ -45,7 +44,7 @@ Widget kidLobbyLayout(BoxConstraints c, KidLobbyParts p) {
       : _landscapeShort(c, p);
 }
 
-/// Màn dọc: bốn góc quanh ếch, hàng nút dưới.
+/// Màn dọc: hai nút bên trái, cúp giữa bên phải (Điều ước tạm ẩn), hàng nút dưới.
 Widget _portrait(BoxConstraints c, KidLobbyParts p) {
   final width = math.min(c.maxWidth, _maxWidth) - 32;
   // ~170: hàng nút dưới + khoảng cách; sân khấu ếch cao ~1.22 lần bề rộng.
@@ -71,8 +70,7 @@ Widget _portrait(BoxConstraints c, KidLobbyParts p) {
                     p.frog(size),
                     Align(alignment: Alignment.topLeft, child: p.journey),
                     Align(alignment: Alignment.bottomLeft, child: p.notebook),
-                    Align(alignment: Alignment.topRight, child: p.wish),
-                    Align(alignment: Alignment.bottomRight, child: p.badges),
+                    Align(alignment: Alignment.centerRight, child: p.badges),
                   ],
                 ),
               ),
@@ -101,7 +99,7 @@ Widget _stage(double size, KidLobbyParts p) {
       SizedBox(width: gap),
       p.frog(size),
       SizedBox(width: gap),
-      rail(p.wish, p.badges),
+      p.badges,
     ],
   );
 }

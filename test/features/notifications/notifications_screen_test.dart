@@ -7,7 +7,6 @@ import 'package:ai_storytelling_mobile/core/network/api_exception.dart';
 import 'package:ai_storytelling_mobile/core/theme/app_theme.dart';
 import 'package:ai_storytelling_mobile/core/widgets/tt_button.dart';
 import 'package:ai_storytelling_mobile/features/children/data/child_profile_repository.dart';
-import 'package:ai_storytelling_mobile/features/children/presentation/children_providers.dart';
 import 'package:ai_storytelling_mobile/features/notifications/data/notification_repository.dart';
 import 'package:ai_storytelling_mobile/features/notifications/presentation/notifications_screen.dart';
 import 'package:ai_storytelling_mobile/models/child_profile_dto.dart';
@@ -184,17 +183,17 @@ void main() {
     expect(find.byKey(const ValueKey('unread-dot')), findsNWidgets(2));
   });
 
-  testWidgets('chạm thông báo điều ước: đánh dấu đọc, chọn bé, mở Học tập', (
+  testWidgets('chạm thông báo điều ước (tạm ẩn): chỉ đánh dấu đọc, ở lại danh sách', (
     tester,
   ) async {
-    final (container, repo) = await _pump(tester);
+    final (_, repo) = await _pump(tester);
 
     await tester.tap(find.text('Bé vừa gửi một điều ước'));
     await tester.pumpAndSettle();
 
     expect(repo.read, [1]);
-    expect(container.read(selectedChildIdProvider), 1);
-    expect(find.text('LEARNING_TAB'), findsOneWidget);
+    expect(find.text('LEARNING_TAB'), findsNothing);
+    expect(find.text('Bé vừa gửi một điều ước'), findsOneWidget);
   });
 
   testWidgets('chạm thông báo thanh toán: đánh dấu đọc, mở Tài khoản', (

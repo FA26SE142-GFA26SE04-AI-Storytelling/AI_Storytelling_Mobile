@@ -30,25 +30,21 @@ class LearningOverviewTab extends ConsumerWidget {
     final roadmap = ref.watch(learningRoadmapProvider(id));
     final feedback = ref.watch(readingFeedbackProvider(id));
     final summaries = ref.watch(storySummariesProvider(id));
-    final wishes = ref.watch(learningWishesProvider(id));
 
     String value<T>(AsyncValue<T> a, String Function(T v) f) =>
         a.hasValue ? f(a.value as T) : (a.hasError ? '–' : '…');
 
-    final pending = wishes.value?.where((w) => w.status == 'Pending').length;
     final g = roadmap.hasValue ? RoadmapGroups(roadmap.value) : null;
 
     Future<void> refresh() async {
       ref.invalidate(learningRoadmapProvider(id));
       ref.invalidate(readingFeedbackProvider(id));
       ref.invalidate(storySummariesProvider(id));
-      ref.invalidate(learningWishesProvider(id));
       try {
         await Future.wait([
           ref.read(learningRoadmapProvider(id).future),
           ref.read(readingFeedbackProvider(id).future),
           ref.read(storySummariesProvider(id).future),
-          ref.read(learningWishesProvider(id).future),
         ]);
       } catch (_) {}
     }
@@ -75,13 +71,7 @@ class LearningOverviewTab extends ConsumerWidget {
         value: value(summaries, (p) => '${p.totalCount}'),
         onTap: () => onTab(2),
       ),
-      LearningStatTile(
-        icon: Icons.auto_awesome_rounded,
-        label: 'Điều ước chờ',
-        value: value(wishes, (_) => '$pending'),
-        alert: (pending ?? 0) > 0,
-        onTap: () => onTab(3),
-      ),
+      // Ô 'Điều ước chờ' tạm ẩn (bật lại cùng tab Điều ước).
     ];
 
     final Widget nowBody;
@@ -215,7 +205,7 @@ class LearningOverviewTab extends ConsumerWidget {
     return LearningTabList(
       onRefresh: refresh,
       children: [
-        LearningSummaryStrip(tiles: tiles),
+        LearningSummaryStrip(tiles: tiles, columns: 3),
         LearningSection(
           title: 'Đang đọc',
           icon: Icons.menu_book_rounded,

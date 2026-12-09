@@ -679,16 +679,18 @@ class LearningStatTile extends StatelessWidget {
   }
 }
 
-/// Dải tóm tắt số liệu: lưới ô 2 hoặc 4 cột, có thể kèm nội dung bên dưới.
+/// Dải tóm tắt số liệu: lưới ô 2 hoặc 4 cột ([columns] ép số cột), có thể kèm nội dung bên dưới.
 class LearningSummaryStrip extends StatelessWidget {
   const LearningSummaryStrip({
     super.key,
     required this.tiles,
     this.below = const [],
+    this.columns,
   });
 
   final List<Widget> tiles;
   final List<Widget> below;
+  final int? columns;
 
   @override
   Widget build(BuildContext context) {
@@ -696,7 +698,7 @@ class LearningSummaryStrip extends StatelessWidget {
     final grid = LayoutBuilder(
       builder: (context, c) {
         const gap = 8.0;
-        final cols = c.maxWidth >= 560 ? 4 : 2;
+        final cols = columns ?? (c.maxWidth >= 560 ? 4 : 2);
         final w = (c.maxWidth - gap * (cols - 1)) / cols;
         return Wrap(
           spacing: gap,

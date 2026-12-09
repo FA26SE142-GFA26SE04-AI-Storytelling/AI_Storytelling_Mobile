@@ -176,10 +176,10 @@ void main() {
     expect(find.text('Kho truyện'), findsNothing);
     expect(find.text('Huy hiệu'), findsNothing);
     expect(find.byType(KidTrophyMedal), findsOneWidget);
+    expect(find.text('Điều ước'), findsNothing); // tạm ẩn
     for (final label in [
       'Hành trình',
       'Sổ tay',
-      'Điều ước',
       'Cây',
       'ĐỌC NGAY',
     ]) {
@@ -204,7 +204,6 @@ void main() {
       'ĐỌC NGAY': '/kid/read/10',
       'Hành trình': '/kid/journey',
       'Sổ tay': '/kid/notebook',
-      'Điều ước': '/kid/wish',
       'Cây': '/kid/rewards',
     };
     cases.forEach((label, route) {
@@ -273,7 +272,6 @@ void main() {
       'Cây': KidFrogAction.tongue,
       'Hành trình': KidFrogAction.wave,
       'Sổ tay': KidFrogAction.wink,
-      'Điều ước': KidFrogAction.wave,
     };
     actions.forEach((label, action) {
       testWidgets('$label → ${action.name}', (tester) async {
@@ -309,7 +307,7 @@ void main() {
     },
   );
 
-  const labels = ['Hành trình', 'Sổ tay', 'Điều ước', 'ĐỌC NGAY', 'Cây'];
+  const labels = ['Hành trình', 'Sổ tay', 'ĐỌC NGAY', 'Cây'];
   for (final size in const [
     Size(360, 740),
     Size(390, 844),
@@ -320,12 +318,13 @@ void main() {
     Size(1366, 1024),
   ]) {
     testWidgets(
-      'Vừa một màn, đủ 5 nút, cúp và ếch ở ${size.width.toInt()}×${size.height.toInt()}',
+      'Vừa một màn, đủ 4 nút, cúp và ếch ở ${size.width.toInt()}×${size.height.toInt()}',
       (tester) async {
         await pumpHome(tester, openRoadmap, size: size);
 
         expect(tester.takeException(), isNull);
         expect(find.byType(KidLobbyFrog), findsOneWidget);
+        expect(find.text('Điều ước'), findsNothing);
         final screen = Offset.zero & size;
         final cup = tester.getRect(find.byType(KidTrophyMedal));
         expect(
@@ -346,7 +345,7 @@ void main() {
           // Màn ngang: hai cột nút sát hai bên ếch, không dạt ra mép màn.
           final frog = tester.getRect(find.byType(KidLobbyFrog));
           final left = tester.getRect(find.text('Hành trình'));
-          final right = tester.getRect(find.text('Điều ước'));
+          final right = cup; // cột phải chỉ còn cúp (Điều ước tạm ẩn)
           expect(frog.left - left.right, lessThan(120));
           expect(right.left - frog.right, lessThan(120));
         }

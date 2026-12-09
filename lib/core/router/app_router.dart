@@ -25,7 +25,6 @@ import 'package:ai_storytelling_mobile/features/kid/reader/kid_reader_screen.dar
 import 'package:ai_storytelling_mobile/features/kid/library/kid_library_screen.dart';
 import 'package:ai_storytelling_mobile/features/kid/rewards/kid_notebook_screen.dart';
 import 'package:ai_storytelling_mobile/features/kid/rewards/kid_rewards_screen.dart';
-import 'package:ai_storytelling_mobile/features/kid/wish/kid_wish_screen.dart';
 import 'package:ai_storytelling_mobile/features/children/presentation/children_tab_screen.dart';
 import 'package:ai_storytelling_mobile/features/children/presentation/child_profile_screen.dart';
 import 'package:ai_storytelling_mobile/features/children/presentation/child_learning_screen.dart';
@@ -226,10 +225,7 @@ final appRouterProvider = Provider<GoRouter>((ref) {
         path: AppRoutes.kidNotebook,
         builder: (context, state) => const KidNotebookScreen(),
       ),
-      GoRoute(
-        path: AppRoutes.kidWish,
-        builder: (context, state) => const KidWishScreen(),
-      ),
+      // Điều ước tạm ẩn: bỏ route AppRoutes.kidWish (màn KidWishScreen vẫn còn, bật lại khi cần).
       GoRoute(
         path: AppRoutes.kidJourney,
         builder: (context, state) => const KidJourneyScreen(),

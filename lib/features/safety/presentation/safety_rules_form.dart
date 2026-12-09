@@ -746,14 +746,7 @@ class _SafetyRulesFormState extends State<SafetyRulesForm> {
                   ),
                 ),
                 const SizedBox(height: 8),
-                _switchTile(
-                  context,
-                  title: 'Bé gửi điều ước',
-                  subtitle: 'Bé chọn thẻ hình, bạn xem và quyết định',
-                  value: policy.storyWishesEnabled ?? false,
-                  onChanged: (v) =>
-                      onChanged(policy.copyWith(storyWishesEnabled: v)),
-                ),
+                // Ô 'Bé gửi điều ước' tạm ẩn (giá trị storyWishesEnabled giữ nguyên khi lưu).
                 _switchTile(
                   context,
                   title: 'Tương tác khi nghe',
