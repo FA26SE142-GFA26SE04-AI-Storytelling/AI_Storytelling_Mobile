@@ -150,8 +150,9 @@ void main() {
 
   group('KidReader Interaction Guard', () {
     testWidgets('chặn lật bằng nút ▶ khi chưa trả lời', (tester) async {
-      await tester.binding.setSurfaceSize(const Size(390, 844));
-      addTearDown(() => tester.binding.setSurfaceSize(null));
+      tester.view.devicePixelRatio = 1;
+      tester.view.physicalSize = const Size(390, 844);
+      addTearDown(tester.view.reset);
 
       final fakeRepo = _FakeRepo(
         storyId: 1,
@@ -197,8 +198,9 @@ void main() {
     });
 
     testWidgets('chặn vuốt', (tester) async {
-      await tester.binding.setSurfaceSize(const Size(390, 844));
-      addTearDown(() => tester.binding.setSurfaceSize(null));
+      tester.view.devicePixelRatio = 1;
+      tester.view.physicalSize = const Size(390, 844);
+      addTearDown(tester.view.reset);
 
       final fakeRepo = _FakeRepo(
         storyId: 1,
@@ -242,8 +244,9 @@ void main() {
     });
 
     testWidgets('trả lời rồi bấm Đọc tiếp thì lật', (tester) async {
-      await tester.binding.setSurfaceSize(const Size(390, 844));
-      addTearDown(() => tester.binding.setSurfaceSize(null));
+      tester.view.devicePixelRatio = 1;
+      tester.view.physicalSize = const Size(390, 844);
+      addTearDown(tester.view.reset);
 
       final fakeRepo = _FakeRepo(
         storyId: 1,
@@ -299,9 +302,10 @@ void main() {
       container.dispose();
     });
 
-    testWidgets('Để sau (✕) sau khi bấm ▶ thì lật sang cảnh 1', (tester) async {
-      await tester.binding.setSurfaceSize(const Size(390, 844));
-      addTearDown(() => tester.binding.setSurfaceSize(null));
+    testWidgets('Đóng (✕) sau khi bấm ▶ thì ở lại cảnh 0, không đọc tiếp', (tester) async {
+      tester.view.devicePixelRatio = 1;
+      tester.view.physicalSize = const Size(390, 844);
+      addTearDown(tester.view.reset);
 
       final fakeRepo = _FakeRepo(
         storyId: 1,
@@ -337,15 +341,80 @@ void main() {
       // Expect: Có KidInteractionScreen trên màn hình
       expect(find.byType(KidInteractionScreen), findsOneWidget);
 
-      // Bấm Icons.close_rounded (tooltip 'Để sau')
-      await tester.tap(find.byTooltip('Để sau'));
+      // Bấm Icons.close_rounded (tooltip 'Đóng'): như web, đóng thì không tự đọc tiếp
+      await tester.tap(find.byTooltip('Đóng'));
       await tester.pump(const Duration(milliseconds: 500));
       await _pumpFrames(tester);
       await tester.pump(const Duration(milliseconds: 500));
 
-      // Expect: Màn tương tác đóng và chữ cảnh 1 hiện
+      // Expect: Màn tương tác đóng, vẫn ở cảnh 0
       expect(find.byType(KidInteractionScreen), findsNothing);
-      expect(container.read(kidReaderControllerProvider('1')).currentPage, 1);
+      expect(container.read(kidReaderControllerProvider('1')).currentPage, 0);
+
+      await tester.pumpWidget(const SizedBox());
+      await tester.pump(const Duration(seconds: 6));
+      await tester.pump(const Duration(minutes: 1));
+      container.dispose();
+    });
+  });
+
+  group('KidReader chế độ Cả trang', () {
+    testWidgets('bật, xoay dọc rồi xoay ngang vẫn giữ chế độ, dispose khi timer chạy', (
+      tester,
+    ) async {
+      addTearDown(tester.view.reset);
+      final container = ProviderContainer(
+        overrides: [
+          kidReadingRepositoryProvider.overrideWithValue(
+            _FakeRepo(storyId: 1, scene0Text: 'Cảnh 0: Bé đi học', scene1Text: 'Cảnh 1'),
+          ),
+        ],
+      );
+      tester.view.devicePixelRatio = 1;
+      tester.view.physicalSize = const Size(844, 390);
+      await tester.pumpWidget(
+        UncontrolledProviderScope(
+          container: container,
+          child: MaterialApp(
+            theme: AppTheme.light(),
+            home: const KidReaderScreen(storyId: '1'),
+          ),
+        ),
+      );
+      await _pumpFrames(tester);
+
+      // Ngang: có nút Cả trang, chưa có nút phụ đề.
+      expect(find.byIcon(Icons.fit_screen_rounded), findsOneWidget);
+      expect(find.byIcon(Icons.subtitles_rounded), findsNothing);
+
+      await tester.tap(find.byIcon(Icons.fit_screen_rounded));
+      await tester.pump(const Duration(milliseconds: 400));
+      expect(find.byIcon(Icons.subtitles_rounded), findsOneWidget);
+      expect(find.text('Cảnh 0: Bé đi học'), findsOneWidget);
+
+      // Sau 3 giây thanh tự ẩn, chạm tranh thì hiện lại (không lỗi, không setState sau dispose).
+      await tester.pump(const Duration(seconds: 4));
+      await tester.tapAt(const Offset(400, 200));
+      await tester.pump(const Duration(milliseconds: 400));
+
+      // Xoay dọc: về bố cục thường, mất nút Cả trang/phụ đề.
+      tester.view.physicalSize = const Size(390, 844);
+      await tester.pump(const Duration(milliseconds: 400));
+      expect(find.byIcon(Icons.fit_screen_rounded), findsNothing);
+      expect(find.byIcon(Icons.subtitles_rounded), findsNothing);
+
+      // Xoay ngang lại: vẫn đang bật Cả trang.
+      tester.view.physicalSize = const Size(844, 390);
+      await tester.pump(const Duration(milliseconds: 400));
+      expect(find.byIcon(Icons.subtitles_rounded), findsOneWidget);
+
+      // Tắt rồi bật lại, rồi huỷ widget khi timer đang chạy.
+      await tester.tap(find.byIcon(Icons.fit_screen_rounded));
+      await tester.pump(const Duration(milliseconds: 400));
+      expect(find.byIcon(Icons.subtitles_rounded), findsNothing);
+      await tester.tap(find.byIcon(Icons.fit_screen_rounded));
+      await tester.pump(const Duration(milliseconds: 400));
+      expect(find.byIcon(Icons.subtitles_rounded), findsOneWidget);
 
       await tester.pumpWidget(const SizedBox());
       await tester.pump(const Duration(seconds: 6));

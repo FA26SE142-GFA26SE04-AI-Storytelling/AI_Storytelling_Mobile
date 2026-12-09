@@ -234,7 +234,7 @@ class KidStagePicture extends StatelessWidget {
   final Widget? overlay;
 
   static double heightOf(BuildContext context) =>
-      (MediaQuery.sizeOf(context).height * 0.34).clamp(160.0, 460.0);
+      (MediaQuery.sizeOf(context).height * (kidIsShort(context) ? 0.5 : 0.34)).clamp(kidIsShort(context) ? 120.0 : 160.0, 460.0);
 
   @override
   Widget build(BuildContext context) {
@@ -291,6 +291,7 @@ class KidKaraokeText extends StatelessWidget {
     this.timings,
     this.style,
     this.textAlign = TextAlign.center,
+    this.maxLines,
   });
 
   final String text;
@@ -299,20 +300,22 @@ class KidKaraokeText extends StatelessWidget {
   final String? timings;
   final TextStyle? style;
   final TextAlign textAlign;
+  /// Quá số dòng thì cắt "…" (màn thấp).
+  final int? maxLines;
 
   @override
   Widget build(BuildContext context) {
     final tt = context.tt;
     final base = style ?? KidStageText.big(tt);
     final lit = base.copyWith(color: tt.goldDeep, backgroundColor: tt.gold.withValues(alpha: 0.22));
-    if (!active) return Text(text, style: base, textAlign: textAlign);
+    if (!active) return Text(text, style: base, textAlign: textAlign, maxLines: maxLines, overflow: maxLines == null ? null : TextOverflow.ellipsis);
     final parsed = parseWordTimings(timings);
-    if (parsed.isEmpty) return Text(text, style: lit, textAlign: textAlign);
+    if (parsed.isEmpty) return Text(text, style: lit, textAlign: textAlign, maxLines: maxLines, overflow: maxLines == null ? null : TextOverflow.ellipsis);
     return StreamBuilder<Duration>(
       stream: position,
       builder: (context, snap) {
         final end = litEndAt(text, parsed, (snap.data ?? Duration.zero).inMilliseconds / 1000);
-        if (end <= 0) return Text(text, style: base, textAlign: textAlign);
+        if (end <= 0) return Text(text, style: base, textAlign: textAlign, maxLines: maxLines, overflow: maxLines == null ? null : TextOverflow.ellipsis);
         return Text.rich(
           TextSpan(children: [
             TextSpan(text: text.substring(0, end), style: lit),
@@ -320,6 +323,8 @@ class KidKaraokeText extends StatelessWidget {
           ]),
           style: base,
           textAlign: textAlign,
+          maxLines: maxLines,
+          overflow: maxLines == null ? null : TextOverflow.ellipsis,
         );
       },
     );
@@ -523,3 +528,9 @@ String kidEmotionEmoji(String? emotion) => switch ((emotion ?? '').trim().toLowe
   'háo hức' => '🤩',
   _ => '💭',
 };
+
+/// Điện thoại xoay ngang (màn thấp): sân khấu chuyển sang bố cục gọn, phản hồi ở cột phải.
+bool kidIsShort(BuildContext context) {
+  final s = MediaQuery.sizeOf(context);
+  return s.width > s.height && s.height < 500;
+}

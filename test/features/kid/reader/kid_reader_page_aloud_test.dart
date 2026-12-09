@@ -305,4 +305,42 @@ void main() {
       },
     );
   });
+
+  group('Bố cục Cả trang (caption)', () {
+    Widget captionWidget({int? activeSegmentId, bool showCaption = true}) =>
+        ProviderScope(
+          child: MaterialApp(
+            theme: AppTheme.light(),
+            home: Scaffold(
+              body: KidReaderPage(
+                scene: testScene,
+                vocabulary: const <ReadingVocabulary>[],
+                layout: KidReaderLayout.caption,
+                activeSegmentId: activeSegmentId,
+                showCaption: showCaption,
+                onVocabTap: (_) {},
+              ),
+            ),
+          ),
+        );
+
+    testWidgets('hiện chữ của đoạn đang đọc, ẩn khi showCaption=false', (
+      tester,
+    ) async {
+      await tester.pumpWidget(captionWidget(activeSegmentId: 2));
+      expect(find.text(seg2Text), findsOneWidget);
+      expect(find.text(seg1Text), findsNothing);
+
+      await tester.pumpWidget(
+        captionWidget(activeSegmentId: 2, showCaption: false),
+      );
+      await tester.pumpAndSettle();
+      expect(find.text(seg2Text), findsNothing);
+    });
+
+    testWidgets('không có đoạn đang đọc thì hiện đoạn đầu', (tester) async {
+      await tester.pumpWidget(captionWidget());
+      expect(find.text(seg1Text), findsOneWidget);
+    });
+  });
 }

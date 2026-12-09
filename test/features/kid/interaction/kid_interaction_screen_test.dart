@@ -10,7 +10,7 @@ const _r = ListeningAttemptResult.new;
 
 void main() {
   group('khung sân khấu', () {
-    testWidgets('mở: tự đọc hướng dẫn + câu hỏi; Bỏ qua dừng tiếng và đóng (resume)', (tester) async {
+    testWidgets('mở: tự đọc câu hỏi + đáp án; Để sau dừng tiếng và đóng (resume)', (tester) async {
       final audio = FakeAudio();
       final opened = await openStage(tester, const ReadingInteraction(
         id: 1, type: 'Checkpoint', prompt: 'Ai đang khóc?',
@@ -19,26 +19,74 @@ void main() {
       ), fake: FakeActions(), audio: audio);
       expect(audio.played, ['p.mp3', 'o1.mp3']);
       expect(find.text('Ai đang khóc?'), findsOneWidget);
-      await tapText(tester, 'BỎ QUA');
+      await tapText(tester, 'ĐỂ SAU');
       expect(audio.stops, greaterThan(0));
       expect(opened.popped?.resume, isTrue);
     });
 
-    testWidgets('nút đóng và nút Back đều dừng tiếng + resume', (tester) async {
+    testWidgets('nút đóng (X) và nút Back dừng tiếng và đóng KHÔNG tự đọc tiếp (resume: false, như web)', (tester) async {
       final audio = FakeAudio();
       var opened = await openStage(tester, const ReadingInteraction(id: 1, type: 'Checkpoint'),
           fake: FakeActions(), audio: audio);
-      await tester.tap(find.byTooltip('Để sau'));
+      await tester.tap(find.byTooltip('Đóng'));
       await settle(tester);
-      expect(opened.popped?.resume, isTrue);
+      expect(opened.popped?.resume, isFalse);
       expect(audio.stops, 1);
 
       opened = await openStage(tester, const ReadingInteraction(id: 1, type: 'Checkpoint'),
           fake: FakeActions(), audio: audio);
       await tester.binding.handlePopRoute();
       await settle(tester);
-      expect(opened.popped?.resume, isTrue);
+      expect(opened.popped?.resume, isFalse);
       expect(audio.stops, 2);
+    });
+
+    testWidgets('đóng bằng X giữa lúc đang đọc câu hỏi thì tiếng dừng', (tester) async {
+      final audio = FakeAudio(completeAll: false);
+      final opened = await openStage(tester, const ReadingInteraction(
+        id: 1, type: 'Checkpoint', prompt: 'Ai đang khóc?', audioUrls: {'prompt': 'p.mp3'},
+        options: [InteractionOption(id: 1, text: 'Thỏ', audioUrl: 'o1.mp3')],
+      ), fake: FakeActions(), audio: audio);
+      expect(audio.played, ['p.mp3', 'o1.mp3']);
+      await tester.tap(find.byTooltip('Đóng'));
+      await settle(tester);
+      expect(audio.stops, 1);
+      expect(opened.closed, isTrue);
+      expect(opened.popped?.resume, isFalse);
+    });
+
+    testWidgets('đóng bằng X khi đã xong và hẹn giờ tự đọc tiếp đang chạy: chỉ pop một lần', (tester) async {
+      final fake = FakeActions(results: [_r(interactionId: 1, matched: true, feedback: 'Giỏi!')]);
+      final opened = await openStage(tester, const ReadingInteraction(
+        id: 1, type: 'Checkpoint', options: [InteractionOption(id: 7, text: 'Mèo')],
+      ), fake: fake);
+      await tapText(tester, 'Mèo');
+      expect(find.text('ĐỌC TIẾP'), findsOneWidget);
+      await tester.tap(find.byTooltip('Đóng'));
+      await settle(tester);
+      await tester.pump(const Duration(seconds: 6)); // quá hạn hẹn giờ
+      expect(tester.takeException(), isNull);
+      expect(opened.popped?.resume, isFalse);
+    });
+
+    testWidgets('mở lại cùng câu: thứ tự đáp án (xáo theo id như web) giữ nguyên, tiếng đọc khớp màn hình', (tester) async {
+      const it = ReadingInteraction(
+        id: 1, type: 'Checkpoint', prompt: 'Ai?', audioUrls: {'prompt': 'p.mp3'},
+        options: [
+          InteractionOption(id: 10, text: 'A0', audioUrl: 'a0.mp3'),
+          InteractionOption(id: 11, text: 'A1', audioUrl: 'a1.mp3'),
+          InteractionOption(id: 12, text: 'A2', audioUrl: 'a2.mp3'),
+        ],
+      );
+      Future<List<double>> open() async {
+        final audio = FakeAudio();
+        await openStage(tester, it, fake: FakeActions(), audio: audio);
+        expect(audio.played, ['p.mp3', 'a2.mp3', 'a0.mp3', 'a1.mp3']); // web: seed 1 -> [2,0,1]
+        return [for (final t in ['A2', 'A0', 'A1']) tester.getTopLeft(find.text(t)).dy];
+      }
+      final first = await open();
+      expect(first[0] < first[1] && first[1] < first[2], isTrue);
+      expect(await open(), first);
     });
 
     testWidgets('lỗi mạng: không crash, hiện toast, chọn lại được', (tester) async {
@@ -327,7 +375,7 @@ void main() {
       'RolePlay': const ReadingInteraction(id: 3, type: 'RolePlay', maxVoiceRetries: 2, characterName: 'Thỏ',
           modelSentence: 'Chào các bạn, hôm nay tớ đi chơi nhé!'),
     };
-    for (final size in const [Size(360, 640), Size(390, 844), Size(1024, 1366)]) {
+    for (final size in const [Size(360, 640), Size(390, 844), Size(1024, 1366), Size(844, 390)]) {
       for (final e in samples.entries) {
         testWidgets('${e.key} @ ${size.width.toInt()}x${size.height.toInt()}', (tester) async {
           await openStage(tester, e.value, fake: FakeActions(), size: size);

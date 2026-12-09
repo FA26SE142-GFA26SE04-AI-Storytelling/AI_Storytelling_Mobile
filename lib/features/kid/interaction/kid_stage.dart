@@ -26,6 +26,40 @@ class KidInteractionResult {
   final int? replaySceneIndex;
 }
 
+/// Bộ số giả ngẫu nhiên cố định theo seed (mulberry32), port y hệt web: cùng id câu hỏi → cùng thứ tự như web.
+/// Mọi phép toán cắt về 32 bit không dấu (mô phỏng Math.imul, >>>).
+double Function() kidSeeded(int seed) {
+  const m = 0xFFFFFFFF;
+  var a = seed & m;
+  return () {
+    a = (a + 0x6d2b79f5) & m;
+    var t = a;
+    t = ((t ^ (t >>> 15)) * (t | 1)) & m;
+    t = (t ^ ((t + (((t ^ (t >>> 7)) * (t | 61)) & m)) & m)) & m;
+    return ((t ^ (t >>> 14)) & m) / 4294967296;
+  };
+}
+
+/// Xáo kiểu Fisher–Yates (port `shuffle` của web): có từ 2 phần tử khác nhau thì luôn ra thứ tự khác thứ tự gốc.
+List<T> kidShuffle<T>(List<T> items, double Function() random) {
+  final out = List<T>.of(items);
+  if (out.length < 2) return out;
+  final allSame = out.every((x) => identical(x, out[0]));
+  for (var attempt = 0; attempt < 8; attempt++) {
+    for (var i = out.length - 1; i > 0; i--) {
+      final j = (random() * (i + 1)).floor();
+      final tmp = out[i];
+      out[i] = out[j];
+      out[j] = tmp;
+    }
+    if (allSame || out.indexed.any((e) => !identical(e.$2, items[e.$1]))) return out;
+  }
+  return [...items.skip(1), items.first];
+}
+
+/// Thứ tự đáp án hiện cho bé (web `shownOptions`): cố định theo id câu hỏi, dùng cho cả hiển thị lẫn tiếng đọc.
+List<InteractionOption> kidShownOptions(ReadingInteraction it) => kidShuffle(it.options, kidSeeded(it.id));
+
 /// Tông của dải phản hồi: xanh khi đúng, vàng nhẹ khi gợi ý, sao khi không chấm.
 enum KidNoteTone { ok, hint, star }
 

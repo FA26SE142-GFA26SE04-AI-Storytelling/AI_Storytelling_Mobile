@@ -298,7 +298,7 @@ void main() {
       testWidgets(it.type, (tester) async {
         final audio = FakeAudio();
         final opened = await openStage(tester, it, fake: FakeActions(), audio: audio);
-        await tapText(tester, 'BỎ QUA');
+        await tapText(tester, 'ĐỂ SAU');
         expect(audio.stops, greaterThan(0));
         expect(opened.popped?.resume, isTrue);
       });
@@ -331,7 +331,7 @@ void main() {
           ],
           cards: [for (var i = 51; i <= 55; i++) InteractionOption(id: i, text: long)]),
     };
-    for (final size in const [Size(360, 640), Size(390, 844), Size(1024, 1366)]) {
+    for (final size in const [Size(360, 640), Size(390, 844), Size(1024, 1366), Size(844, 390)]) {
       for (final e in samples.entries) {
         testWidgets('${e.key} @ ${size.width.toInt()}x${size.height.toInt()}', (tester) async {
           await openStage(tester, e.value, fake: FakeActions(), size: size);

@@ -59,7 +59,7 @@ class _KidInteractionPictureSearchBodyState extends State<KidInteractionPictureS
         ),
       KidTapPicture(
         url: _s.interaction.searchImageUrl,
-        maxHeight: (MediaQuery.sizeOf(context).height * 0.55).clamp(220.0, 620.0),
+        maxHeight: (MediaQuery.sizeOf(context).height * (kidIsShort(context) ? 0.5 : 0.55)).clamp(kidIsShort(context) ? 120.0 : 220.0, 620.0),
         onTap: _s.busy || _s.done ? null : _onTap,
         onBroken: _onBroken,
         marks: [

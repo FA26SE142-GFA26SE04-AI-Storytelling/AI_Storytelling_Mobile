@@ -68,6 +68,19 @@ class _KidReaderScreenState extends ConsumerState<KidReaderScreen>
   /// Đang ở trang "Luyện đọc to" (sau trang cuối, không phải trang của controller).
   bool _onPractice = false;
 
+  /// Chế độ "Cả trang": tranh phủ kín màn, phụ đề ở đáy (bật tay, giữ khi xoay dọc).
+  bool _captionOn = false;
+
+  /// Hiện phụ đề trên tranh khi ở chế độ "Cả trang".
+  bool _subOn = true;
+
+  /// Thanh trên/dưới có đang hiện không (chỉ tự ẩn ở chế độ "Cả trang").
+  bool _chromeVisible = true;
+  Timer? _chromeTimer;
+
+  /// Giữ PageView khi đổi giữa Column và Stack để không mất trang đang đọc.
+  final GlobalKey _pageViewKey = GlobalKey();
+
   late final KidSessionController _kidSession;
 
   @override
@@ -94,6 +107,7 @@ class _KidReaderScreenState extends ConsumerState<KidReaderScreen>
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
     _playingSub?.cancel();
+    _chromeTimer?.cancel();
     _kidSession.narrating = false;
     _audio.dispose();
     _pageController?.dispose();
@@ -116,6 +130,15 @@ class _KidReaderScreenState extends ConsumerState<KidReaderScreen>
   }
 
   // ─── Helpers ──────────────────────────────────────────────────────────────
+
+  /// Hiện thanh và hẹn 3 giây sau tự ẩn (chế độ "Cả trang").
+  void _showChrome() {
+    _chromeTimer?.cancel();
+    if (!_chromeVisible) setState(() => _chromeVisible = true);
+    _chromeTimer = Timer(const Duration(seconds: 3), () {
+      if (mounted) setState(() => _chromeVisible = false);
+    });
+  }
 
   void _toast(String message, {TtToastType type = TtToastType.info}) {
     showTtToast(
@@ -704,10 +727,22 @@ class _KidReaderScreenState extends ConsumerState<KidReaderScreen>
       );
     }
 
-    return Column(
-      children: [
-        // ── Header ──
-        Padding(
+    final canCaption = layout != KidReaderLayout.stacked && !_onPractice;
+    final caption = _captionOn && canCaption;
+    if (!caption) {
+      // Rời "Cả trang" (tắt, xoay dọc, sang trang luyện đọc): lần sau vào lại thanh phải hiện.
+      _chromeTimer?.cancel();
+      _chromeVisible = true;
+    } else if (_chromeVisible && !(_chromeTimer?.isActive ?? false)) {
+      // Vào lại "Cả trang" khi xoay ngang/quay lại từ luyện đọc: hẹn ẩn thanh.
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) _showChrome();
+      });
+    }
+    final chromeShown = !caption || _chromeVisible;
+    final noMotion = MediaQuery.disableAnimationsOf(context);
+
+    final Widget header = Padding(
           padding: const EdgeInsets.fromLTRB(12, 8, 12, 4),
           child: LayoutBuilder(builder: (context, box) => Row(
             children: [
@@ -759,6 +794,42 @@ class _KidReaderScreenState extends ConsumerState<KidReaderScreen>
                 ),
               ),
               const SizedBox(width: 4),
+
+              // Cả trang: tranh phủ kín màn, phụ đề ở đáy (chỉ màn ngang)
+              if (canCaption) ...[
+                KidListenOnlyButton(
+                  on: _captionOn,
+                  icon: Icons.fit_screen_rounded,
+                  label: 'Cả trang',
+                  tooltipOff: 'Xem tranh cả trang',
+                  tooltipOn: 'Về trang đọc thường',
+                  // Rộng hơn "Chỉ nghe": thanh ngang điện thoại nhỏ (~640) không đủ chỗ cho cả hai chữ.
+                  showLabel: box.maxWidth >= 720,
+                  onPressed: () {
+                    setState(() => _captionOn = !_captionOn);
+                    if (_captionOn) {
+                      _showChrome();
+                    } else {
+                      _chromeTimer?.cancel();
+                    }
+                  },
+                ),
+                const SizedBox(width: 4),
+                if (caption) ...[
+                  KidListenOnlyButton(
+                    on: _subOn,
+                    icon: _subOn
+                        ? Icons.subtitles_rounded
+                        : Icons.subtitles_off_rounded,
+                    label: 'Phụ đề',
+                    tooltipOn: 'Ẩn phụ đề',
+                    tooltipOff: 'Hiện phụ đề',
+                    showLabel: false,
+                    onPressed: () => setState(() => _subOn = !_subOn),
+                  ),
+                  const SizedBox(width: 4),
+                ],
+              ],
 
               // Chỉ nghe: bật thì không hỏi tương tác (PUT listen-only như web)
               KidListenOnlyButton(
@@ -833,11 +904,18 @@ class _KidReaderScreenState extends ConsumerState<KidReaderScreen>
               ),
             ],
           )),
-        ),
+        );
 
-        // ── PageView ──
-        Expanded(
-          child: PageView.builder(
+    final showDone =
+        !state.isFinished &&
+        (hasPractice ? _onPractice : currentPage == totalPages - 1);
+
+    final captionInset = chromeShown
+        ? 16 + _kBottomBarHeight + (showDone ? _kDoneButtonHeight : 0)
+        : 16.0;
+
+    final Widget pageView = PageView.builder(
+            key: _pageViewKey,
             controller: _pageController,
             // Dựng sẵn trang trước/sau để tranh tải trước, lật trang không phải chờ.
             allowImplicitScrolling: true,
@@ -888,7 +966,9 @@ class _KidReaderScreenState extends ConsumerState<KidReaderScreen>
                         )
                     ? aloud.result
                     : null,
-                layout: layout,
+                layout: caption ? KidReaderLayout.caption : layout,
+                showCaption: _subOn,
+                captionBottomInset: captionInset,
                 isNarrating: i == currentPage && _isAudioPlaying,
                 isAloudBusy:
                     i == currentPage && (aloud.recording || aloud.sending),
@@ -897,13 +977,13 @@ class _KidReaderScreenState extends ConsumerState<KidReaderScreen>
                     _toast(message, type: TtToastType.info),
               );
             },
-          ),
-        ),
+          );
 
+    final bottomWidgets = <Widget>[
         // ── Bottom ──
         if (!state.isFinished) ...[
           // Nút hoàn thành khi ở trang cuối
-          if (hasPractice ? _onPractice : currentPage == totalPages - 1) ...[
+          if (showDone) ...[
             Padding(
               padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
               child: KidBtn3D(
@@ -954,6 +1034,60 @@ class _KidReaderScreenState extends ConsumerState<KidReaderScreen>
             },
           ),
         ],
+    ];
+
+    if (!caption) {
+      return Column(
+        children: [header, Expanded(child: pageView), ...bottomWidgets],
+      );
+    }
+
+    // "Cả trang": tranh phủ kín, hai thanh nổi trên tranh, chạm tranh thì hiện lại thanh.
+    final fade = noMotion ? Duration.zero : const Duration(milliseconds: 300);
+    Widget floating(Widget child, BorderRadius radius) => AnimatedOpacity(
+      duration: fade,
+      opacity: chromeShown ? 1 : 0,
+      child: IgnorePointer(
+        ignoring: !chromeShown,
+        child: Listener(
+          onPointerDown: (_) => _showChrome(),
+          child: ClipRRect(
+            borderRadius: radius,
+            child: ColoredBox(
+              color: tt.surface.withValues(alpha: 0.85),
+              child: child,
+            ),
+          ),
+        ),
+      ),
+    );
+    return Stack(
+      children: [
+        Positioned.fill(
+          child: GestureDetector(
+            behavior: HitTestBehavior.translucent,
+            onTap: _showChrome,
+            child: pageView,
+          ),
+        ),
+        Positioned(
+          top: 0,
+          left: 0,
+          right: 0,
+          child: floating(
+            header,
+            const BorderRadius.vertical(bottom: Radius.circular(20)),
+          ),
+        ),
+        Positioned(
+          bottom: 0,
+          left: 0,
+          right: 0,
+          child: floating(
+            Column(mainAxisSize: MainAxisSize.min, children: bottomWidgets),
+            const BorderRadius.vertical(top: Radius.circular(20)),
+          ),
+        ),
       ],
     );
   }
@@ -961,3 +1095,7 @@ class _KidReaderScreenState extends ConsumerState<KidReaderScreen>
 
 // Khoảng cao thanh đáy màn đọc, để toast không đè lên.
 const double _kToastBottomOffset = 96;
+
+// Chiều cao ước lượng thanh điều khiển đáy và nút "Em đọc xong rồi", để phụ đề không bị che.
+const double _kBottomBarHeight = 96;
+const double _kDoneButtonHeight = 72;

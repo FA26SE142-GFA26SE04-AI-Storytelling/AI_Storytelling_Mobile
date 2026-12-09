@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_animate/flutter_animate.dart';
 
 import '../../../core/theme/tt_colors.dart';
+import '../../../core/widgets/kid_panel.dart';
 import '../../../models/child_interaction_dto.dart';
 import 'kid_free_answer.dart';
 import 'kid_stage.dart';
@@ -29,6 +30,23 @@ class _KidInteractionWhatIfBodyState extends State<KidInteractionWhatIfBody> {
     final outcomes = it.outcomes ?? const <InteractionOption>[];
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
       if (_s.pictureUrl != null) ...[KidStagePicture(url: _s.pictureUrl), const SizedBox(height: 14)],
+      // Như web: đầu khung là hướng dẫn, câu "Nếu… thì…?" nằm trong thân (đọc bằng tiếng "text").
+      if ((it.question ?? '').trim().isNotEmpty) ...[
+        KidPanel(
+          borderColor: tt.gold,
+          child: Row(children: [
+            Expanded(
+              child: KidKaraokeText(
+                text: it.question!.trim(), active: _s.playingKey == 'text', position: _s.position,
+                timings: it.audioWordTimings['text'], textAlign: TextAlign.start, style: KidStageText.card(tt),
+              ),
+            ),
+            if (_s.urls['text'] != null)
+              KidSpeakerButton(onPressed: () => _s.playUrl(_s.urls['text'], 'text'), tooltip: 'Nghe câu hỏi', size: 44),
+          ]),
+        ),
+        const SizedBox(height: 14),
+      ],
       for (var i = 0; i < outcomes.length; i++) ...[
         KidChoiceCard(
           label: outcomes[i].text,
