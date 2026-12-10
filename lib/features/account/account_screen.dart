@@ -8,7 +8,7 @@ import 'package:ai_storytelling_mobile/core/theme/tt_radius.dart';
 import 'package:ai_storytelling_mobile/core/widgets/tt_button.dart';
 import 'package:ai_storytelling_mobile/core/widgets/tt_card.dart';
 import 'package:ai_storytelling_mobile/core/widgets/tt_confirm_dialog.dart';
-import 'package:ai_storytelling_mobile/core/widgets/tt_network_image.dart';
+import 'package:ai_storytelling_mobile/features/account/presentation/account_avatar_editor.dart';
 import 'package:ai_storytelling_mobile/features/account/presentation/account_delete_dialog.dart';
 import 'package:ai_storytelling_mobile/features/account/presentation/account_email_dialog.dart';
 import 'package:ai_storytelling_mobile/features/account/presentation/account_name_dialog.dart';
@@ -127,21 +127,8 @@ class _ProfileCard extends ConsumerWidget {
     return TtCard(
       child: Row(
         children: [
-          Container(
-            decoration: BoxDecoration(
-              shape: BoxShape.circle,
-              border: Border.all(color: tt.gold, width: 2.5),
-            ),
-            child: ClipOval(
-              child: TtNetworkImage(
-                url: user.avatarUrl,
-                width: 56,
-                height: 56,
-                radius: BorderRadius.circular(28),
-              ),
-            ),
-          ),
-          const SizedBox(width: 16),
+          AccountAvatarEditor(user: user),
+          const SizedBox(width: 12),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,

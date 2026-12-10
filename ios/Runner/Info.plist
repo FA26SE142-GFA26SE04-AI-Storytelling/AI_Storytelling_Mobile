@@ -5,7 +5,9 @@
 	<key>NSMicrophoneUsageDescription</key>
 	<string>Ứng dụng cần micro để bé kể lại truyện cho bố mẹ nghe.</string>
 	<key>NSCameraUsageDescription</key>
-	<string>Ứng dụng cần camera để quét mã QR đăng nhập của bé.</string>
+	<string>Ứng dụng cần camera để quét mã QR đăng nhập của bé và chụp ảnh đại diện.</string>
+	<key>NSPhotoLibraryUsageDescription</key>
+	<string>Ứng dụng cần truy cập thư viện ảnh để bạn chọn ảnh đại diện.</string>
 	<key>CADisableMinimumFrameDurationOnPhone</key>
 	<true/>
 	<key>CFBundleDevelopmentRegion</key>

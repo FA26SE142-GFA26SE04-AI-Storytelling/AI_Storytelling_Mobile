@@ -1,9 +1,12 @@
+import 'dart:typed_data';
+
 import 'package:dio/dio.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/network/api_exception.dart';
 import '../../../core/network/dio_client.dart';
 import '../../../core/storage/token_storage.dart';
+import '../../auth/data/auth_models.dart';
 import '../../../models/audit_log_entry_dto.dart';
 import '../../../models/login_session_dto.dart';
 
@@ -22,6 +25,16 @@ abstract class AccountRepository {
     required String fullName,
     String? avatarUrl,
   });
+
+  /// Tải ảnh đại diện lên (POST /Auth/me/avatar); trả hồ sơ mới.
+  Future<UserProfile> uploadAvatar({
+    required Uint8List bytes,
+    required String filename,
+    required String mimeType, // image/jpeg | image/png | image/webp
+  });
+
+  /// Gỡ ảnh đại diện (DELETE /Auth/me/avatar); trả hồ sơ mới.
+  Future<UserProfile> removeAvatar();
 
   Future<void> changePassword({
     required String currentPassword,
@@ -96,6 +109,31 @@ class ApiAccountRepository implements AccountRepository {
           },
         );
         _unwrap(response);
+      });
+
+  @override
+  Future<UserProfile> uploadAvatar({
+    required Uint8List bytes,
+    required String filename,
+    required String mimeType,
+  }) =>
+      runApi(() async {
+        // Backend kiểm tra theo ContentType nên phải ghi rõ, dio mặc định octet-stream.
+        final form = FormData.fromMap({
+          'file': MultipartFile.fromBytes(
+            bytes,
+            filename: filename,
+            contentType: DioMediaType.parse(mimeType),
+          ),
+        });
+        final response = await dio.post<dynamic>('/Auth/me/avatar', data: form);
+        return UserProfile.fromJson(_unwrap(response) as Map<String, dynamic>);
+      });
+
+  @override
+  Future<UserProfile> removeAvatar() => runApi(() async {
+        final response = await dio.delete<dynamic>('/Auth/me/avatar');
+        return UserProfile.fromJson(_unwrap(response) as Map<String, dynamic>);
       });
 
   @override

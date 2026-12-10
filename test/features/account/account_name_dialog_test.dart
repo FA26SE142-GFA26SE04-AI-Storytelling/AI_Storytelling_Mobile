@@ -1,3 +1,5 @@
+import 'dart:typed_data';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -17,6 +19,17 @@ class FakeAccountRepository implements AccountRepository {
     required String fullName,
     String? avatarUrl,
   }) async {}
+
+  @override
+  Future<UserProfile> uploadAvatar({
+    required Uint8List bytes,
+    required String filename,
+    required String mimeType,
+  }) =>
+      throw UnimplementedError();
+
+  @override
+  Future<UserProfile> removeAvatar() => throw UnimplementedError();
 
   @override
   Future<void> changePassword({
