@@ -132,7 +132,7 @@ class _KidQrScreenState extends ConsumerState<KidQrScreen> {
             if (context.canPop()) {
               context.pop();
             } else {
-              context.go('/login');
+              context.go('/welcome');
             }
           },
         ),

@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 import 'package:ai_storytelling_mobile/features/auth/application/auth_controller.dart';
 import 'package:ai_storytelling_mobile/features/auth/presentation/splash_screen.dart';
 import 'package:ai_storytelling_mobile/features/auth/presentation/login_screen.dart';
+import 'package:ai_storytelling_mobile/features/auth/presentation/welcome_screen.dart';
 import 'package:ai_storytelling_mobile/features/auth/presentation/register_screen.dart';
 import 'package:ai_storytelling_mobile/features/auth/presentation/verify_email_screen.dart';
 import 'package:ai_storytelling_mobile/features/auth/presentation/forgot_password_screen.dart';
@@ -40,6 +41,7 @@ import 'package:ai_storytelling_mobile/features/library/presentation/search_scre
 // ---------------------------------------------------------------------------
 abstract final class AppRoutes {
   static const String splash = '/splash';
+  static const String welcome = '/welcome';
   static const String login = '/login';
   static const String register = '/register';
   static const String verifyEmail = '/verify-email';
@@ -71,6 +73,7 @@ abstract final class AppRoutes {
 // Các nhóm route dùng trong authRedirect
 // ---------------------------------------------------------------------------
 const _authRoutes = {
+  AppRoutes.welcome,
   AppRoutes.login,
   AppRoutes.register,
   AppRoutes.verifyEmail,
@@ -113,8 +116,9 @@ String? authRedirect(
     // Đang kiểm tra phiên: giữ splash, mọi nơi khác về splash
     AuthChecking() => location == AppRoutes.splash ? null : AppRoutes.splash,
 
-    // Chưa đăng nhập: cho ở lại nhóm auth, còn lại về login
-    AuthSignedOut() => _authRoutes.contains(location) ? null : AppRoutes.login,
+    // Chưa đăng nhập: cho ở lại nhóm auth, còn lại về màn chào
+    AuthSignedOut() =>
+      _authRoutes.contains(location) ? null : AppRoutes.welcome,
 
     // Bị khoá: chỉ ở lại blocked
     AuthBlocked() => location == AppRoutes.blocked ? null : AppRoutes.blocked,
@@ -159,6 +163,10 @@ final appRouterProvider = Provider<GoRouter>((ref) {
       GoRoute(
         path: AppRoutes.splash,
         builder: (context, state) => const SplashScreen(),
+      ),
+      GoRoute(
+        path: AppRoutes.welcome,
+        builder: (context, state) => const WelcomeScreen(),
       ),
       GoRoute(
         path: AppRoutes.login,

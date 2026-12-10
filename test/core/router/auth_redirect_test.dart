@@ -25,11 +25,20 @@ void main() {
 
     // --- AuthSignedOut ---
     group('AuthSignedOut', () {
-      test('/home -> /login (chưa đăng nhập, không được vào trang chính)', () {
+      test('/home -> /welcome (chưa đăng nhập, về màn chào)', () {
         expect(
           authRedirect(const AuthSignedOut(), '/home'),
-          equals('/login'),
+          equals('/welcome'),
         );
+      });
+
+      test('/welcome và /login -> null (trang công khai)', () {
+        expect(authRedirect(const AuthSignedOut(), '/welcome'), isNull);
+        expect(authRedirect(const AuthSignedOut(), '/login'), isNull);
+      });
+
+      test('đã đăng nhập ở /welcome -> /home', () {
+        expect(authRedirect(AuthSignedIn(fakeUser()), '/welcome'), '/home');
       });
 
       test('/register -> null (trang công khai, không cần redirect)', () {
