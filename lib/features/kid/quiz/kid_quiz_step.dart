@@ -771,9 +771,9 @@ class _KidQuizStepState extends ConsumerState<KidQuizStep> {
           ),
         ),
 
-        // Footer cố định dưới đáy
+        // Nút cố định dưới đáy: lề gọn để phần đáp án phía trên không bị nút che bớt.
         Padding(
-          padding: const EdgeInsets.all(24),
+          padding: const EdgeInsets.fromLTRB(24, 8, 24, 12),
           child: isAnswered
               ? _KidQuizButton(
                   label: _currentIndex < _questions.length - 1

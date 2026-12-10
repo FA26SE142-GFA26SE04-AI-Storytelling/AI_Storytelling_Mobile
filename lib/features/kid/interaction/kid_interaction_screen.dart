@@ -13,7 +13,6 @@ import 'kid_interaction_chain_body.dart';
 import 'kid_interaction_cause_effect_body.dart';
 import 'kid_interaction_choice_body.dart';
 import 'kid_interaction_compare_body.dart';
-import 'kid_interaction_feedback_bar.dart';
 import 'kid_interaction_fillblank_body.dart';
 import 'kid_interaction_follow_action_body.dart';
 import 'kid_interaction_letter_body.dart';
@@ -46,7 +45,8 @@ const kKidAutoContinueSilent = Duration(milliseconds: 4000);
 const kKidAutoContinueTick = Duration(milliseconds: 250);
 
 /// "Sân khấu tranh": màn tương tác gần toàn màn hình. Trên: ếch + câu hỏi + loa + đóng;
-/// giữa: thân theo loại (một file mỗi loại); dưới: dải phản hồi + Để sau / Đọc tiếp.
+/// dưới: thân theo loại (một file mỗi loại) dùng hết chiều cao. Phản hồi hiện trong bong bóng ếch; X ở đầu = bỏ qua
+/// và đọc tiếp, xong thì X thành "Đọc tiếp".
 /// Thêm loại mới: viết file thân nhận [KidStage] rồi thêm một dòng vào [_body].
 class KidInteractionScreen extends StatefulWidget {
   const KidInteractionScreen({
@@ -232,7 +232,6 @@ class _KidInteractionScreenState extends State<KidInteractionScreen> {
     final (question, key) = kidQuestionOf(widget.interaction);
     final intro = kidIntroAudio(widget.interaction).any((e) => (e.$2 ?? '').isNotEmpty);
     final world = kidWorldOf(widget.interaction.type);
-    final size = MediaQuery.sizeOf(context);
     final short = kidIsShort(context);
     // GlobalKey: xoay máy giữa chừng thì thân (trạng thái từng loại) được giữ nguyên khi đổi bố cục.
     final content = KeyedSubtree(
@@ -245,22 +244,18 @@ class _KidInteractionScreenState extends State<KidInteractionScreen> {
         ),
       ),
     );
-    // Xoay ngang (màn thấp): thu phần chơi vừa chiều cao còn lại để bé không phải cuộn; cần thu quá nhỏ thì cuộn.
-    final play = short
-        ? Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
-            child: LayoutBuilder(
-              builder: (context, c) => SingleChildScrollView(child: KidFitBox(maxHeight: c.maxHeight, child: content)),
-            ),
-          )
-        : SingleChildScrollView(padding: const EdgeInsets.fromLTRB(16, 4, 16, 16), child: content);
-    final bar = KidInteractionFeedbackBar(
-      note: _stage.note,
-      tone: _stage.noteTone,
-      done: _stage.done,
-      onSkip: _close,
-      onContinue: _close,
-      vertical: short,
+    // Thu phần chơi vừa chiều cao còn lại (vừa sẵn thì giữ nguyên) để nút trả lời / "Nghe lại cảnh" thấy ngay
+    // không cần cuộn; cần thu quá nhỏ thì cuộn.
+    final compact = kidIsCompact(context);
+    final play = Padding(
+      padding: short || compact
+          ? EdgeInsets.symmetric(horizontal: 12, vertical: compact ? 6 : 4)
+          : const EdgeInsets.fromLTRB(16, 4, 16, 8),
+      child: LayoutBuilder(
+        builder: (context, c) => SingleChildScrollView(
+          child: KidFitBox(maxHeight: c.maxHeight, minScale: short ? 0.75 : 0.8, child: content),
+        ),
+      ),
     );
     return KidWorldScope(
       world: world,
@@ -270,13 +265,13 @@ class _KidInteractionScreenState extends State<KidInteractionScreen> {
           if (!didPop) _close(const KidInteractionResult(resume: false));
         },
         child: Scaffold(
-          // Có thế giới thì nền gần đục để chữ trang truyện phía sau không lẫn vào thẻ.
-          backgroundColor: tt.bg.withValues(alpha: world != null ? 0.97 : 0.88),
+          // Nền đục: ảnh chụp thật cho thấy chữ/nút trang đọc phía sau lộ qua thẻ làm bé rối mắt.
+          backgroundColor: tt.bg,
           body: Stack(fit: StackFit.expand, children: [
             if (world != null) KidWorldBackdrop(world: world),
             SafeArea(
-              bottom: false,
               child: Column(children: [
+                // Không chia màn cho phản hồi: lời phản hồi hiện trong bong bóng của ếch, xong thì X thành "Đọc tiếp".
                 KidInteractionPromptArea(
                   mood: _mood,
                   prompt: question,
@@ -284,20 +279,13 @@ class _KidInteractionScreenState extends State<KidInteractionScreen> {
                   position: _stage.position,
                   timings: widget.interaction.audioWordTimings[key],
                   onReplay: intro ? () => _stage.play(kidIntroAudio(widget.interaction)) : null,
-                  onClose: () => _close(const KidInteractionResult(resume: false)),
+                  // X = "Để sau": bỏ qua câu này và đọc tiếp (Back của máy vẫn đóng không đọc tiếp).
+                  onClose: _close,
+                  note: _stage.note,
+                  noteTone: _stage.noteTone,
+                  done: _stage.done,
                 ),
-                if (short)
-                  // Xoay ngang: phần chơi bên trái, cột phản hồi bên phải.
-                  Expanded(
-                    child: Row(children: [
-                      Expanded(child: play),
-                      SizedBox(width: (size.width * 0.24).clamp(180.0, 240.0), child: bar),
-                    ]),
-                  )
-                else ...[
-                  Expanded(child: play),
-                  bar,
-                ],
+                Expanded(child: play),
               ]),
             ),
             if (world != null && _won) KidWorldReward(world: world),

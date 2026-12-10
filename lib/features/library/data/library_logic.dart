@@ -93,6 +93,7 @@ List<LibraryStoryDto> mergeLibrary(
               viewCount: byId[s.id]!.viewCount ?? 0,
               favoriteCount: byId[s.id]!.favoriteCount ?? 0,
               hasQuiz: byId[s.id]!.hasQuiz ?? s.hasQuiz,
+              hasWordHighlight: byId[s.id]!.hasWordHighlight ?? s.hasWordHighlight,
             ),
     for (final s in community)
       if (!ids.contains(s.id))

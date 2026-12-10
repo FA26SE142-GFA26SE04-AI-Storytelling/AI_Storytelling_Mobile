@@ -125,8 +125,9 @@ class KidChoiceCard extends StatelessWidget {
     final world = KidWorldScope.of(context);
     final deco = kidCardDecoration(tt, tone, world: world);
     final text = Text(label, textAlign: showImage || centered ? TextAlign.center : TextAlign.start, style: labelStyle ?? KidStageText.card(tt));
-    // Cá: chừa lề trái cho mắt, lề phải cho đuôi để không đè chữ.
-    final fish = world == KidWorld.pond;
+    // Cá: thẻ chữ chừa lề trái cho mắt, lề phải cho đuôi để không đè chữ. Thẻ có hình thì mắt/đuôi nằm cạnh hình
+    // nên chữ dùng hết bề ngang (thẻ hẹp trên điện thoại nhỏ không bị bẻ chữ).
+    final fish = world == KidWorld.pond && !showImage;
     final fishPad = fish ? const EdgeInsets.only(left: 16, right: 22) : EdgeInsets.zero;
     Widget body = showImage
         ? Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
@@ -140,9 +141,9 @@ class KidChoiceCard extends StatelessWidget {
               Expanded(child: text),
             ]),
           );
-    // Vị trí mắt/đuôi: giữa thẻ chữ, sát chân thẻ có hình.
+    // Vị trí mắt/đuôi: giữa thẻ chữ; thẻ có hình thì ngang giữa hình (padding trên 10 + nửa hình − nửa đuôi 11).
     Widget onSide(Widget w, {double? left, double? right}) => showImage
-        ? Positioned(left: left, right: right, bottom: 14, child: w)
+        ? Positioned(left: left, right: right, top: 10 + imageHeight / 2 - 11, child: w)
         : Positioned(left: left, right: right, top: 0, bottom: 0, child: Center(child: w));
     final ornament = switch (world) {
       KidWorld.pond => [
@@ -233,8 +234,13 @@ class KidStagePicture extends StatelessWidget {
   final String? url;
   final Widget? overlay;
 
-  static double heightOf(BuildContext context) =>
-      (MediaQuery.sizeOf(context).height * (kidIsShort(context) ? 0.45 : 0.34)).clamp(kidIsShort(context) ? 120.0 : 160.0, 460.0);
+  static double heightOf(BuildContext context) {
+    final h = MediaQuery.sizeOf(context).height;
+    if (kidIsShort(context)) return (h * 0.45).clamp(120.0, 460.0);
+    // Điện thoại nhỏ để dọc: tranh thấp lại để nút trả lời không bị đẩy khỏi màn.
+    if (kidIsCompact(context)) return (h * 0.24).clamp(120.0, 460.0);
+    return (h * 0.34).clamp(160.0, 460.0);
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -533,4 +539,10 @@ String kidEmotionEmoji(String? emotion) => switch ((emotion ?? '').trim().toLowe
 bool kidIsShort(BuildContext context) {
   final s = MediaQuery.sizeOf(context);
   return s.width > s.height && s.height < 500;
+}
+
+/// Điện thoại nhỏ để dọc (iPhone SE, Android 360x640…): thu gọn đầu/đáy sân khấu và cho phần chơi tự thu vừa màn.
+bool kidIsCompact(BuildContext context) {
+  final s = MediaQuery.sizeOf(context);
+  return s.height < 700 && !kidIsShort(context);
 }

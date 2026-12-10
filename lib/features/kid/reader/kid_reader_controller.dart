@@ -660,6 +660,14 @@ class KidReaderController extends Notifier<KidReaderState> {
     return sid.toString();
   }
 
+  /// Bé chưa xong mà đi nghe lại cảnh (Sắp xếp sai): bỏ đánh dấu đã thử để cuối cảnh hỏi lại, không thì bé kẹt.
+  void reaskInteraction(int interactionId) {
+    if (_disposed) return;
+    _safeSetState(state.copyWith(
+      answeredInteractionIds: {...state.answeredInteractionIds}..remove(interactionId),
+    ));
+  }
+
   bool isInteractionPending(ReadingScene scene) {
     final it = scene.interaction;
     if (it == null) return false;

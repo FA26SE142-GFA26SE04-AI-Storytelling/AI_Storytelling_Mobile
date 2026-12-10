@@ -10,7 +10,7 @@ const _r = ListeningAttemptResult.new;
 
 void main() {
   group('khung sân khấu', () {
-    testWidgets('mở: tự đọc câu hỏi + đáp án; Để sau dừng tiếng và đóng (resume)', (tester) async {
+    testWidgets('mở: tự đọc câu hỏi + đáp án; X (Để sau) dừng tiếng, đóng và đọc tiếp; chưa trả lời thì không có dải dưới', (tester) async {
       final audio = FakeAudio();
       final opened = await openStage(tester, const ReadingInteraction(
         id: 1, type: 'Checkpoint', prompt: 'Ai đang khóc?',
@@ -19,54 +19,46 @@ void main() {
       ), fake: FakeActions(), audio: audio);
       expect(audio.played, ['p.mp3', 'o1.mp3']);
       expect(find.text('Ai đang khóc?'), findsOneWidget);
-      await tapText(tester, 'ĐỂ SAU');
+      expect(find.text('Đọc tiếp'), findsNothing);
+      await tapSkip(tester);
       expect(audio.stops, greaterThan(0));
       expect(opened.popped?.resume, isTrue);
     });
 
-    testWidgets('nút đóng (X) và nút Back dừng tiếng và đóng KHÔNG tự đọc tiếp (resume: false, như web)', (tester) async {
+    testWidgets('nút Back của máy dừng tiếng và đóng KHÔNG tự đọc tiếp (resume: false)', (tester) async {
       final audio = FakeAudio();
-      var opened = await openStage(tester, const ReadingInteraction(id: 1, type: 'Checkpoint'),
-          fake: FakeActions(), audio: audio);
-      await tester.tap(find.byTooltip('Đóng'));
-      await settle(tester);
-      expect(opened.popped?.resume, isFalse);
-      expect(audio.stops, 1);
-
-      opened = await openStage(tester, const ReadingInteraction(id: 1, type: 'Checkpoint'),
+      final opened = await openStage(tester, const ReadingInteraction(id: 1, type: 'Checkpoint'),
           fake: FakeActions(), audio: audio);
       await tester.binding.handlePopRoute();
       await settle(tester);
       expect(opened.popped?.resume, isFalse);
-      expect(audio.stops, 2);
+      expect(audio.stops, 1);
     });
 
-    testWidgets('đóng bằng X giữa lúc đang đọc câu hỏi thì tiếng dừng', (tester) async {
+    testWidgets('bấm X giữa lúc đang đọc câu hỏi thì tiếng dừng, đóng và đọc tiếp', (tester) async {
       final audio = FakeAudio(completeAll: false);
       final opened = await openStage(tester, const ReadingInteraction(
         id: 1, type: 'Checkpoint', prompt: 'Ai đang khóc?', audioUrls: {'prompt': 'p.mp3'},
         options: [InteractionOption(id: 1, text: 'Thỏ', audioUrl: 'o1.mp3')],
       ), fake: FakeActions(), audio: audio);
       expect(audio.played, ['p.mp3', 'o1.mp3']);
-      await tester.tap(find.byTooltip('Đóng'));
-      await settle(tester);
+      await tapSkip(tester);
       expect(audio.stops, 1);
       expect(opened.closed, isTrue);
-      expect(opened.popped?.resume, isFalse);
+      expect(opened.popped?.resume, isTrue);
     });
 
-    testWidgets('đóng bằng X khi đã xong và hẹn giờ tự đọc tiếp đang chạy: chỉ pop một lần', (tester) async {
+    testWidgets('bấm Đọc tiếp (chỗ nút X) khi đã xong và hẹn giờ tự đọc tiếp đang chạy: chỉ pop một lần', (tester) async {
       final fake = FakeActions(results: [_r(interactionId: 1, matched: true, feedback: 'Giỏi!')]);
       final opened = await openStage(tester, const ReadingInteraction(
         id: 1, type: 'Checkpoint', options: [InteractionOption(id: 7, text: 'Mèo')],
       ), fake: fake);
       await tapText(tester, 'Mèo');
-      expect(find.text('ĐỌC TIẾP'), findsOneWidget);
-      await tester.tap(find.byTooltip('Đóng'));
-      await settle(tester);
+      expect(find.text('Đọc tiếp'), findsOneWidget);
+      await tapText(tester, 'Đọc tiếp');
       await tester.pump(const Duration(seconds: 6)); // quá hạn hẹn giờ
       expect(tester.takeException(), isNull);
-      expect(opened.popped?.resume, isFalse);
+      expect(opened.popped?.resume, isTrue);
     });
 
     testWidgets('mở lại cùng câu: thứ tự đáp án (xáo theo id như web) giữ nguyên, tiếng đọc khớp màn hình', (tester) async {
@@ -100,7 +92,7 @@ void main() {
       expect(find.textContaining('máy chưa gửi được'), findsOneWidget);
       await tapText(tester, 'Mèo');
       expect(fake.requests, [{'optionId': 7}, {'optionId': 7}]);
-      expect(find.text('ĐỌC TIẾP'), findsOneWidget);
+      expect(find.text('Đọc tiếp'), findsOneWidget);
     });
   });
 
@@ -121,13 +113,13 @@ void main() {
       await tapText(tester, 'Chó');
       expect(fake.requests.last, {'optionId': 2});
       expect(find.text('Bé nhìn lại tranh nhé.'), findsOneWidget);
-      expect(find.text('ĐỌC TIẾP'), findsNothing);
+      expect(find.text('Đọc tiếp'), findsNothing);
       // Thẻ đã chọn bị khoá: chạm lại không gửi.
       await tapText(tester, 'Chó');
       expect(fake.requests, hasLength(1));
       await tapText(tester, 'Mèo');
       expect(fake.requests.last, {'optionId': 1});
-      expect(find.text('ĐỌC TIẾP'), findsOneWidget);
+      expect(find.text('Đọc tiếp'), findsOneWidget);
       expect(find.textContaining('sai'), findsNothing);
       expect(find.byIcon(Icons.cancel_rounded), findsNothing);
     });
@@ -141,7 +133,7 @@ void main() {
       await tapText(tester, 'Chạy');
       expect(fake.requests.last, {'optionId': 20});
       expect(find.byIcon(Icons.star_rounded), findsWidgets);
-      expect(find.text('ĐỌC TIẾP'), findsOneWidget);
+      expect(find.text('Đọc tiếp'), findsOneWidget);
     });
 
     testWidgets('RolePlay tuổi 6: mic chấm mềm, đọc lại khi chưa rõ, rồi gửi attempt rỗng', (tester) async {
@@ -163,7 +155,7 @@ void main() {
       await tapText(tester, 'Dừng');
       expect(fake.reads, hasLength(2));
       expect(fake.requests, [<String, dynamic>{}]);
-      expect(find.text('ĐỌC TIẾP'), findsOneWidget);
+      expect(find.text('Đọc tiếp'), findsOneWidget);
     });
 
     testWidgets('RolePlay truyện cũ (không có maxVoiceRetries): "Em nói xong rồi"', (tester) async {
@@ -192,7 +184,7 @@ void main() {
       expect(find.text('Vẽ lại'), findsOneWidget);
       await tapText(tester, 'Bỏ qua', first: true);
       expect(fake.calls, ['attempt', 'steps:skipped:skipped']);
-      expect(find.text('ĐỌC TIẾP'), findsOneWidget);
+      expect(find.text('Đọc tiếp'), findsOneWidget);
     });
 
     testWidgets('CharacterLetter: vẽ theo nét → steps trace = tried', (tester) async {
@@ -227,10 +219,10 @@ void main() {
       ), fake: fake);
       expect(find.text('Tớ đói quá!'), findsOneWidget);
       await tapText(tester, 'Gấu');
-      expect(find.text('ĐỌC TIẾP'), findsNothing);
+      expect(find.text('Đọc tiếp'), findsNothing);
       await tapText(tester, 'Thỏ');
       expect(fake.requests, [{'optionId': 52}, {'optionId': 51}]);
-      expect(find.text('ĐỌC TIẾP'), findsOneWidget);
+      expect(find.text('Đọc tiếp'), findsOneWidget);
     });
   });
 
@@ -245,7 +237,7 @@ void main() {
       await settle(tester);
       expect(fake.requests, isEmpty);
       expect(find.text('Tranh chưa hiện được rồi. Mình đọc tiếp truyện nhé!'), findsOneWidget);
-      expect(find.text('ĐỌC TIẾP'), findsOneWidget);
+      expect(find.text('Đọc tiếp'), findsOneWidget);
     });
 
     testWidgets('TrueFalse: 2 câu lần lượt, xong khi completed', (tester) async {
@@ -260,13 +252,13 @@ void main() {
       await tester.tap(find.byIcon(Icons.check_rounded));
       await settle(tester);
       expect(fake.requests.last, {'optionId': 71, 'truth': true});
-      expect(find.text('ĐỌC TIẾP'), findsNothing);
+      expect(find.text('Đọc tiếp'), findsNothing);
       await tapText(tester, 'Câu tiếp');
       expect(find.text('Gấu ngủ trưa'), findsOneWidget);
       await tester.tap(find.byIcon(Icons.close_rounded).last);
       await settle(tester);
       expect(fake.requests.last, {'optionId': 72, 'truth': false});
-      expect(find.text('ĐỌC TIẾP'), findsOneWidget);
+      expect(find.text('Đọc tiếp'), findsOneWidget);
     });
 
     testWidgets('FollowAction: chạm vật rồi chạm đích; kéo thả cũng gửi', (tester) async {
@@ -290,7 +282,7 @@ void main() {
       await g.up();
       await settle(tester);
       expect(fake.requests.last, {'optionId': 81, 'targetOptionId': 89});
-      expect(find.text('ĐỌC TIẾP'), findsOneWidget);
+      expect(find.text('Đọc tiếp'), findsOneWidget);
     });
 
     testWidgets('EventOrdering: chạm thẻ 2 lần để vào ô trống, Xong gửi thứ tự; chưa đúng → Nghe lại cảnh', (tester) async {
@@ -314,7 +306,7 @@ void main() {
       await settle(tester);
       await tapText(tester, 'Xong');
       expect(fake.requests.last, {'orderedOptionIds': [3, 1, 2]});
-      expect(find.text('ĐỌC TIẾP'), findsNothing);
+      expect(find.text('Đọc tiếp'), findsNothing);
       await tapText(tester, 'Nghe lại cảnh 2');
       expect(opened.popped?.replaySceneIndex, 1);
     });
@@ -344,9 +336,9 @@ void main() {
       expect(fake.requests.last, {'orderedOptionIds': [102, 101]});
       expect(audio.played, contains('s.mp3'));
       expect(find.text('Nói'), findsOneWidget);
-      expect(find.text('ĐỌC TIẾP'), findsNothing);
+      expect(find.text('Đọc tiếp'), findsNothing);
       await tapText(tester, 'Bỏ qua', first: true);
-      expect(find.text('ĐỌC TIẾP'), findsOneWidget);
+      expect(find.text('Đọc tiếp'), findsOneWidget);
     });
   });
 

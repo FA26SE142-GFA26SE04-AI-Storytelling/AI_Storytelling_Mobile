@@ -16,6 +16,9 @@ import 'library_shelf.dart';
 import 'library_top_bar.dart';
 import 'search_screen.dart';
 
+/// Mỗi kệ ở trang chủ hiện tối đa chừng này truyện (bớt dựng thẻ/tải ảnh cho đỡ lag); còn lại xem ở "Xem thêm".
+const kHomeShelfMax = 10;
+
 const librarySourcePills = [
   ('all', 'Tất cả'),
   ('creator', 'Của creator'),
@@ -334,14 +337,14 @@ class _LibraryBodyState extends ConsumerState<LibraryBody> {
         if (s.inProgress.isNotEmpty)
           LibraryShelf(
             title: 'Đang chuẩn bị',
-            items: s.inProgress,
+            items: s.inProgress.take(kHomeShelfMax).toList(),
             side: side,
             showStatus: true,
             onAll: () => _expand('Đang chuẩn bị', s.inProgress),
           ),
         LibraryShelf(
           title: 'Tất cả truyện',
-          items: bySource,
+          items: bySource.take(kHomeShelfMax).toList(),
           side: side,
           onAll: bySource.isEmpty
               ? null

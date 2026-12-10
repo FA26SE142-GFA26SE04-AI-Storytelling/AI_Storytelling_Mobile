@@ -28,12 +28,12 @@ void main() {
       await tapText(tester, 'Gấu');
       expect(fake.requests.single, {'speaker': 'Gấu'});
       expect(audio.played, contains('l1.mp3'));
-      expect(find.text('ĐỌC TIẾP'), findsNothing);
+      expect(find.text('Đọc tiếp'), findsNothing);
       await tapText(tester, 'Nói');
       await tapText(tester, 'Dừng');
       expect(fake.lineIds, [2]);
       expect(audio.played, containsAllInOrder(['l1.mp3', 'l3.mp3', 'match.mp3']));
-      expect(find.text('ĐỌC TIẾP'), findsOneWidget);
+      expect(find.text('Đọc tiếp'), findsOneWidget);
     });
 
     testWidgets('AlternateReading mở lại giữa chừng: Backend giữ vai cũ → mic theo vai Backend trả', (tester) async {
@@ -44,7 +44,7 @@ void main() {
       await tapText(tester, 'Bỏ qua', first: true);
       await tapText(tester, 'Bỏ qua', first: true);
       expect(fake.reads, isEmpty);
-      expect(find.text('ĐỌC TIẾP'), findsOneWidget);
+      expect(find.text('Đọc tiếp'), findsOneWidget);
     });
 
     testWidgets('InferenceQuestion: chưa đúng thì hiện manh mối, chọn lại; đúng thì giải thích', (tester) async {
@@ -61,11 +61,11 @@ void main() {
       ), fake: fake);
       await tapText(tester, 'Vì buồn ngủ');
       expect(find.byType(KidMarkedText), findsOneWidget);
-      expect(find.text('ĐỌC TIẾP'), findsNothing);
+      expect(find.text('Đọc tiếp'), findsNothing);
       await tapText(tester, 'Vì sợ sói');
       expect(fake.requests, [{'optionId': 2}, {'optionId': 1}]);
       expect(find.text('Vì thỏ run và nghe tiếng sói.'), findsOneWidget);
-      expect(find.text('ĐỌC TIẾP'), findsOneWidget);
+      expect(find.text('Đọc tiếp'), findsOneWidget);
     });
 
     testWidgets('CauseEffect: chạm chuyện rồi chạm lí do, kéo thả; xong đọc "Vì… nên…"', (tester) async {
@@ -86,7 +86,7 @@ void main() {
       await tapText(tester, 'Thỏ ở nhà');
       await tapText(tester, 'Gấu đói');
       expect(fake.requests.last, {'optionId': 11, 'targetOptionId': 22});
-      expect(find.text('ĐỌC TIẾP'), findsNothing);
+      expect(find.text('Đọc tiếp'), findsNothing);
       final from = tester.getCenter(find.text('Trời mưa'));
       final g = await tester.startGesture(from);
       await g.moveBy(const Offset(0, -20));
@@ -99,7 +99,7 @@ void main() {
       expect(fake.requests.last, {'optionId': 12, 'targetOptionId': 22});
       expect(find.text('Vì trời mưa nên thỏ ở nhà.'), findsOneWidget);
       expect(audio.played, containsAllInOrder(['c1.mp3', 'c2.mp3']));
-      expect(find.text('ĐỌC TIẾP'), findsOneWidget);
+      expect(find.text('Đọc tiếp'), findsOneWidget);
     });
 
     testWidgets('SceneTitle hết lượt: hiện giải thích; ThoughtBubble: biểu lộ cảm xúc', (tester) async {
@@ -114,7 +114,7 @@ void main() {
       expect(find.text('Tiêu đề này chỉ nói một chi tiết.'), findsOneWidget);
       await tapText(tester, 'Cây');
       expect(find.text('Tiêu đề bao quát cả cảnh.'), findsOneWidget);
-      expect(find.text('ĐỌC TIẾP'), findsOneWidget);
+      expect(find.text('Đọc tiếp'), findsOneWidget);
 
       final fake2 = FakeActions(results: [_r(interactionId: 24, matched: true, revealEmotion: 'vui', feedback: 'Đúng rồi!')]);
       await openStage(tester, const ReadingInteraction(id: 24, type: 'ThoughtBubble', prompt: 'Thỏ nghĩ gì?',
@@ -142,7 +142,7 @@ void main() {
       expect(fake.requests.single, {'verdict': 'notYet', 'reasonOptionId': 31});
       expect(find.text('Thỏ dám khám phá.'), findsOneWidget);
       expect(find.text('Mẹ sẽ lo.'), findsOneWidget);
-      expect(find.text('ĐỌC TIẾP'), findsOneWidget);
+      expect(find.text('Đọc tiếp'), findsOneWidget);
     });
 
     testWidgets('CharacterTrial: gõ ý riêng; nói thì lưu ghi âm TRƯỚC rồi gửi freeVoice', (tester) async {
@@ -181,7 +181,7 @@ void main() {
       await tapText(tester, 'nón vàng');
       expect(fake.requests.last, {'sentenceIndex': 1, 'optionId': 42});
       expect(find.text('Trong truyện thỏ đội nón đỏ.'), findsOneWidget);
-      expect(find.text('ĐỌC TIẾP'), findsOneWidget);
+      expect(find.text('Đọc tiếp'), findsOneWidget);
     });
 
     testWidgets('RelationshipMap: thả thẻ vào ô nhãn; đường đúng khoá lại, đường chưa hợp thử lại', (tester) async {
@@ -219,7 +219,7 @@ void main() {
       expect(fake.requests.last, {'placements': [
         {'edgeIndex': 0, 'cardOptionId': 51}, {'edgeIndex': 1, 'cardOptionId': 52},
       ]});
-      expect(find.text('ĐỌC TIẾP'), findsOneWidget);
+      expect(find.text('Đọc tiếp'), findsOneWidget);
     });
 
     testWidgets('StoryEditor: chạm bỏ / giữ câu, gửi keptOptionIds; đúng thì đọc đoạn đã biên tập', (tester) async {
@@ -254,7 +254,7 @@ void main() {
       await tapText(tester, 'Thỏ bị lạc');
       expect(fake.requests.single, {'optionId': 71});
       expect(find.text('Vì thỏ không biết đường.'), findsOneWidget);
-      expect(find.text('ĐỌC TIẾP'), findsOneWidget);
+      expect(find.text('Đọc tiếp'), findsOneWidget);
 
       fake = FakeActions(results: [_r(interactionId: 34, completed: true, feedback: 'Cảm ơn con!')]);
       await openStage(tester, it, fake: fake);
@@ -278,7 +278,7 @@ void main() {
   testWidgets('Bỏ qua giữa chừng (Đọc luân phiên) dừng tiếng và đóng', (tester) async {
     final audio = FakeAudio();
     final opened = await openStage(tester, _alternate, fake: FakeActions(), audio: audio);
-    await tapText(tester, 'ĐỂ SAU');
+    await tapSkip(tester);
     expect(audio.stops, greaterThan(0));
     expect(opened.popped?.resume, isTrue);
   });

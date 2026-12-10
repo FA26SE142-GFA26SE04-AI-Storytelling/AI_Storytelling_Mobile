@@ -63,7 +63,8 @@ class _KidInteractionChoiceBodyState extends State<KidInteractionChoiceBody> {
           label: o.text,
           imageUrl: o.imageUrl,
           showImage: pictures,
-          imageHeight: short ? 90 : width >= 700 ? 190 : 130,
+          // Điện thoại: tranh lớn phía trên + 2 hàng thẻ hình phải vừa màn, nên hình trong thẻ thấp lại.
+          imageHeight: short || kidIsCompact(context) ? 90 : width >= 700 ? 190 : 110,
           tone: tone,
           onTap: _locked || _tried.contains(o.id) ? null : () => _pick(o),
             );

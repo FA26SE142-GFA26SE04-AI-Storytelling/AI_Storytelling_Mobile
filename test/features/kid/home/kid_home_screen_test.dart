@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -171,9 +173,9 @@ void main() {
     await pumpHome(tester, openRoadmap);
 
     expect(find.text('Bé Na'), findsOneWidget);
-    // Đã bỏ thẻ "Hôm nay" và nút Kho truyện; Huy hiệu thành cúp chỉ để xem.
+    // Đã bỏ thẻ "Hôm nay"; Huy hiệu thành cúp chỉ để xem.
     expect(find.text('Hôm nay'), findsNothing);
-    expect(find.text('Kho truyện'), findsNothing);
+    expect(find.text('Kho truyện'), findsOneWidget); // bé tự chọn truyện khác
     expect(find.text('Huy hiệu'), findsNothing);
     expect(find.byType(KidTrophyMedal), findsOneWidget);
     expect(find.text('Điều ước'), findsNothing); // tạm ẩn
@@ -204,6 +206,7 @@ void main() {
       'ĐỌC NGAY': '/kid/read/10',
       'Hành trình': '/kid/journey',
       'Sổ tay': '/kid/notebook',
+      'Kho truyện': '/kid/library',
       'Cây': '/kid/rewards',
     };
     cases.forEach((label, route) {
@@ -272,6 +275,7 @@ void main() {
       'Cây': KidFrogAction.tongue,
       'Hành trình': KidFrogAction.wave,
       'Sổ tay': KidFrogAction.wink,
+      'Kho truyện': KidFrogAction.wink,
     };
     actions.forEach((label, action) {
       testWidgets('$label → ${action.name}', (tester) async {
@@ -307,7 +311,7 @@ void main() {
     },
   );
 
-  const labels = ['Hành trình', 'Sổ tay', 'ĐỌC NGAY', 'Cây'];
+  const labels = ['Hành trình', 'Kho truyện', 'Sổ tay', 'ĐỌC NGAY', 'Cây'];
   for (final size in const [
     Size(360, 740),
     Size(390, 844),
@@ -341,14 +345,20 @@ void main() {
             reason: '$label $r',
           );
         }
-        if (size.width > size.height) {
-          // Màn ngang: hai cột nút sát hai bên ếch, không dạt ra mép màn.
-          final frog = tester.getRect(find.byType(KidLobbyFrog));
-          final left = tester.getRect(find.text('Hành trình'));
-          final right = cup; // cột phải chỉ còn cúp (Điều ước tạm ẩn)
-          expect(frog.left - left.right, lessThan(120));
-          expect(right.left - frog.right, lessThan(120));
-        }
+        // Ba nút chính thẳng một hàng, không chồng lên nhau; ĐỌC NGAY không đè nút nào.
+        final row = [for (final l in ['Hành trình', 'Kho truyện', 'Sổ tay']) tester.getRect(find.text(l))];
+        // Lệch nhau chỉ vài px do nút nhấp nhô lệch nhịp.
+        final ys = row.map((r) => r.center.dy);
+        expect(ys.reduce(math.max) - ys.reduce(math.min), lessThan(12), reason: '$row');
+        expect(row[0].right, lessThan(row[1].left));
+        expect(row[1].right, lessThan(row[2].left));
+        final go = tester.getRect(find.text('ĐỌC NGAY'));
+        expect(row.every((r) => !r.overlaps(go)), isTrue);
+        // Cúp và Cây ở hai góc trên, không đè ếch.
+        final frog = tester.getRect(find.byType(KidLobbyFrog));
+        final tree = tester.getRect(find.text('Cây'));
+        expect(cup.center.dx, lessThan(frog.center.dx));
+        expect(tree.center.dx, greaterThan(frog.center.dx));
       },
     );
   }

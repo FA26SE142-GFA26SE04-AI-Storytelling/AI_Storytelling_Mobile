@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_animate/flutter_animate.dart';
 
 import '../../../core/theme/tt_colors.dart';
 import '../../../core/widgets/kid_panel.dart';
@@ -46,7 +47,8 @@ class _KidInteractionOrderingBodyState extends State<KidInteractionOrderingBody>
     final r = _s.result;
     final ok = r != null && (r.matched == true || r.revealed);
     final replay = r != null && !ok ? r.replaySceneIndexes.firstOrNull : null;
-    final short = kidIsShort(context);
+    // Điện thoại nhỏ để dọc gọn như màn ngang: ô thấp để thấy cả ô lẫn thẻ cùng lúc.
+    final short = kidIsShort(context) || kidIsCompact(context);
     final phone = short || MediaQuery.sizeOf(context).width < 700;
 
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
@@ -68,19 +70,22 @@ class _KidInteractionOrderingBodyState extends State<KidInteractionOrderingBody>
           tone: tone,
         ),
       ),
-      const SizedBox(height: 16),
-      if (!_s.done)
+      // "Xong" chỉ hiện khi đã xếp đủ: lúc đầu thẻ chờ chiếm chỗ, nút mờ bị đẩy sát/khuất dưới dải "Để sau" ở máy nhỏ.
+      if (!_s.done && (replay != null || _slots.full)) ...[
+        const SizedBox(height: 16),
         Wrap(spacing: 12, runSpacing: 12, alignment: WrapAlignment.center, children: [
           if (replay != null)
             KidBtn3D(
               label: 'Nghe lại cảnh ${replay + 1}', icon: Icons.replay_rounded, color: tt.sky,
               onPressed: () => widget.onReplayScene(replay),
             ),
-          KidBtn3D(
-            label: 'Xong', icon: Icons.check_rounded, color: tt.primary,
-            onPressed: _slots.full && !_s.busy ? _send : null,
-          ),
+          if (_slots.full)
+            KidBtn3D(
+              label: 'Xong', icon: Icons.check_rounded, color: tt.primary,
+              onPressed: _s.busy ? null : _send,
+            ).animate().fadeIn(duration: 250.ms).scale(begin: const Offset(0.9, 0.9), end: const Offset(1, 1)),
         ]),
+      ],
     ]);
   }
 }

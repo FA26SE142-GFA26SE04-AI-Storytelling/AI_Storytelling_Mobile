@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:wakelock_plus/wakelock_plus.dart';
 
 import '../../../core/theme/tt_colors.dart';
 import '../../../core/widgets/kid_panel.dart';
@@ -93,6 +94,8 @@ class _KidReaderScreenState extends ConsumerState<KidReaderScreen>
     super.initState();
     // Tắt thông báo khi bé đang đọc.
     SystemChrome.setEnabledSystemUIMode(SystemUiMode.immersiveSticky);
+    // Bé nghe lâu không chạm: giữ màn hình sáng (máy không hỗ trợ thì bỏ qua).
+    WakelockPlus.enable().catchError((_) {});
     _audio = widget.audio ?? KidReaderAudio();
     _kidSession = ref.read(kidSessionProvider.notifier);
     _playingSub = _audio.playingStream.listen((playing) {
@@ -116,6 +119,7 @@ class _KidReaderScreenState extends ConsumerState<KidReaderScreen>
     _playingSub?.cancel();
     _chromeTimer?.cancel();
     _kidSession.narrating = false;
+    WakelockPlus.disable().catchError((_) {});
     // Trả lại cho phép xoay mọi hướng (đã khoá ngang/dọc khi dùng "Cả trang").
     SystemChrome.setPreferredOrientations(DeviceOrientation.values);
     _audio.dispose();
@@ -378,6 +382,7 @@ class _KidReaderScreenState extends ConsumerState<KidReaderScreen>
       if (r == null) return;
 
       if (r.replaySceneIndex != null) {
+        _notifier.reaskInteraction(it.id);
         _replayScene(r.replaySceneIndex!);
       } else if (r.resume) {
         if (nextPage != null) {
@@ -417,21 +422,7 @@ class _KidReaderScreenState extends ConsumerState<KidReaderScreen>
         _askInteraction(pageIndex);
         return;
       }
-
-      // Không có audio: vẫn auto-lật trong listenFirst
-      Future.delayed(const Duration(milliseconds: 600), () {
-        if (!mounted) return;
-        final cur = ref
-            .read(kidReaderControllerProvider(widget.storyId))
-            .currentPage;
-        if (cur != pageIndex) return;
-        final total = ref
-            .read(kidReaderControllerProvider(widget.storyId))
-            .totalPages;
-        if (pageIndex < total - 1) {
-          _goTo(pageIndex + 1);
-        }
-      });
+      // Không có audio thì không tự lật: bé tự đọc và tự chuyển trang (tự lật làm bé không lùi trang được).
       return;
     }
 
@@ -509,6 +500,37 @@ class _KidReaderScreenState extends ConsumerState<KidReaderScreen>
     }
   }
 
+  /// Nút "⋯" của thanh trên ở màn hẹp: Chỉ nghe, chế độ đọc, dấu trang, yêu thích — mỗi mục có icon + chữ.
+  Widget _moreMenu(KidReaderState state, VoidCallback toggleMode) {
+    final tt = context.tt;
+    final listenFirst = state.readingMode == KidReadingMode.listenFirst;
+    PopupMenuItem<VoidCallback> item(VoidCallback run, IconData icon, Color color, String label) => PopupMenuItem(
+      value: run,
+      height: 52,
+      child: Row(children: [
+        Icon(icon, color: color),
+        const SizedBox(width: 12),
+        Text(label, style: TextStyle(fontFamily: 'Baloo2', fontSize: 18, fontWeight: FontWeight.w700, color: tt.text)),
+      ]),
+    );
+    return PopupMenuButton<VoidCallback>(
+      tooltip: 'Thêm',
+      icon: Icon(Icons.more_horiz_rounded, color: tt.text, size: 28),
+      style: IconButton.styleFrom(minimumSize: const Size(48, 48)),
+      onSelected: (run) => run(),
+      itemBuilder: (_) => [
+        item(_notifier.toggleListenOnly, Icons.headset_rounded, state.listenOnly ? tt.goldDeep : tt.muted,
+            state.listenOnly ? 'Tắt chỉ nghe' : 'Chỉ nghe'),
+        item(toggleMode, listenFirst ? Icons.menu_book_rounded : Icons.record_voice_over_rounded, tt.sky,
+            listenFirst ? 'Tự đọc truyện' : 'Nghe truyện'),
+        item(_notifier.toggleBookmark, state.isBookmarked ? Icons.bookmark_rounded : Icons.bookmark_border_rounded,
+            tt.goldDeep, state.isBookmarked ? 'Bỏ dấu trang' : 'Đánh dấu trang'),
+        item(_notifier.toggleFavorite, state.isFavorite ? Icons.favorite_rounded : Icons.favorite_border_rounded,
+            tt.danger, state.isFavorite ? 'Bỏ yêu thích' : 'Yêu thích'),
+      ],
+    );
+  }
+
   Future<void> _confirmExit() async {
     final state = ref.read(kidReaderControllerProvider(widget.storyId));
     if (state.isFinished) {
@@ -565,7 +587,13 @@ class _KidReaderScreenState extends ConsumerState<KidReaderScreen>
     // Lắng nghe chuyển sang ready → auto play + jump page
     ref.listen(kidReaderControllerProvider(widget.storyId), (prev, next) {
       // Đọc xong thì tắt giọng đọc trước khi sang màn sau khi đọc.
-      if (next.isFinished && !(prev?.isFinished ?? false)) _audio.stop();
+      if (next.isFinished && !(prev?.isFinished ?? false)) {
+        _audio.stop();
+        // Màn sau khi đọc thiết kế cho màn dọc: xoay về dọc (rời màn đọc thì dispose mở lại mọi hướng).
+        SystemChrome.setPreferredOrientations([DeviceOrientation.portraitUp]);
+        _chromeTimer?.cancel();
+        _captionOn = false;
+      }
       if (next.status == KidReaderStatus.ready) {
         // Jump PageController nếu đã tạo
         final pc = _pageController;
@@ -802,6 +830,18 @@ class _KidReaderScreenState extends ConsumerState<KidReaderScreen>
     // Thanh lật trang gọn khi Cả trang hoặc màn ngang thấp; dọc thường giữ nguyên.
     final compactBar = caption || MediaQuery.sizeOf(context).height < 500;
 
+    void toggleMode() {
+      final newMode = state.readingMode == KidReadingMode.listenFirst
+          ? KidReadingMode.readFirst
+          : KidReadingMode.listenFirst;
+      _notifier.setReadingMode(newMode);
+      if (newMode == KidReadingMode.listenFirst && !_onPractice) {
+        _playPage(currentPage);
+      } else {
+        _audio.stop();
+      }
+    }
+
     final Widget header = Padding(
       padding: const EdgeInsets.fromLTRB(12, 8, 12, 4),
       child: LayoutBuilder(
@@ -883,26 +923,20 @@ class _KidReaderScreenState extends ConsumerState<KidReaderScreen>
               ],
             ],
 
+            // Màn hẹp: 4 nút phụ gom vào "⋯" (có chữ) để tên truyện không bị cắt và bé hiểu từng nút.
+            if (box.maxWidth < 480)
+              _moreMenu(state, toggleMode)
+            else ...[
             // Chỉ nghe: bật thì không hỏi tương tác (PUT listen-only như web)
             KidListenOnlyButton(
               on: state.listenOnly,
-              showLabel: box.maxWidth >= 480,
+              showLabel: true,
               onPressed: _notifier.toggleListenOnly,
             ),
 
             // Chế độ đọc
             IconButton(
-              onPressed: () {
-                final newMode = state.readingMode == KidReadingMode.listenFirst
-                    ? KidReadingMode.readFirst
-                    : KidReadingMode.listenFirst;
-                _notifier.setReadingMode(newMode);
-                if (newMode == KidReadingMode.listenFirst && !_onPractice) {
-                  _playPage(currentPage);
-                } else {
-                  _audio.stop();
-                }
-              },
+              onPressed: toggleMode,
               icon: Icon(
                 state.readingMode == KidReadingMode.listenFirst
                     ? Icons.record_voice_over_rounded
@@ -912,8 +946,6 @@ class _KidReaderScreenState extends ConsumerState<KidReaderScreen>
                   ? 'Nghe truyện'
                   : 'Đọc cùng truyện',
               iconSize: 22,
-              // Màn dọc hẹp (360dp): thu nhỏ để đủ chỗ thêm nút "Cả trang".
-              visualDensity: box.maxWidth < 420 ? VisualDensity.compact : null,
             ),
 
             // Dấu trang
@@ -932,9 +964,6 @@ class _KidReaderScreenState extends ConsumerState<KidReaderScreen>
                 ),
                 tooltip: state.isBookmarked ? 'Bỏ dấu trang' : 'Đánh dấu trang',
                 iconSize: 22,
-                visualDensity: box.maxWidth < 420
-                    ? VisualDensity.compact
-                    : null,
               ),
             ),
 
@@ -954,11 +983,9 @@ class _KidReaderScreenState extends ConsumerState<KidReaderScreen>
                 ),
                 tooltip: state.isFavorite ? 'Bỏ yêu thích' : 'Thêm yêu thích',
                 iconSize: 22,
-                visualDensity: box.maxWidth < 420
-                    ? VisualDensity.compact
-                    : null,
               ),
             ),
+            ],
           ],
         ),
       ),

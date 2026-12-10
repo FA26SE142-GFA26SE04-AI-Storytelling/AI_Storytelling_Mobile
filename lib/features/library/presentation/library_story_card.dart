@@ -63,6 +63,23 @@ class _LibraryStoryCardState extends State<LibraryStoryCard> {
     final metaHeight = MediaQuery.textScalerOf(context).scale(11.5) * 1.3;
     final age = storyAgeLabel(story.targetAge);
     final quiz = story.hasQuiz == true;
+    final highlight = story.hasWordHighlight == true;
+    // Dấu tròn vàng sau tuổi (câu đố, tô sáng chữ) như web.
+    Widget mark(String key, String tip, IconData icon) => Tooltip(
+      message: tip,
+      child: Container(
+        key: ValueKey(key),
+        width: metaHeight,
+        height: metaHeight,
+        decoration: BoxDecoration(
+          color: tt.gold,
+          shape: BoxShape.circle,
+          border: Border.all(color: tt.goldDeep),
+        ),
+        // Nền vàng giống nhau ở hai theme nên icon luôn tối.
+        child: Icon(icon, size: metaHeight * 0.65, color: TtColors.light.inkWarm),
+      ),
+    );
     final hasStats = !widget.showStatus &&
         (story.viewCount != null || story.favoriteCount != null);
     void open() => openStoryPreview(context, story);
@@ -105,6 +122,7 @@ class _LibraryStoryCardState extends State<LibraryStoryCard> {
         story.topic,
         if (age.isNotEmpty) age,
         if (quiz) 'có câu đố sau khi đọc',
+        if (highlight) 'có tô sáng chữ khi nghe',
         if (story.viewCount != null) '${story.viewCount} lượt đọc',
         if (story.favoriteCount != null) '${story.favoriteCount} lượt yêu thích',
       ].join(', '),
@@ -199,25 +217,11 @@ class _LibraryStoryCardState extends State<LibraryStoryCard> {
                 if (age.isNotEmpty) Text(age, maxLines: 1, style: meta),
                 if (quiz) ...[
                   const SizedBox(width: 4),
-                  Tooltip(
-                    message: 'Có câu đố sau khi đọc',
-                    child: Container(
-                      key: const ValueKey('lib-card-quiz'),
-                      width: metaHeight,
-                      height: metaHeight,
-                      decoration: BoxDecoration(
-                        color: tt.gold,
-                        shape: BoxShape.circle,
-                        border: Border.all(color: tt.goldDeep),
-                      ),
-                      child: Icon(
-                        Icons.checklist_rounded,
-                        size: metaHeight * 0.65,
-                        // Nền vàng giống nhau ở hai theme nên icon luôn tối.
-                        color: TtColors.light.inkWarm,
-                      ),
-                    ),
-                  ),
+                  mark('lib-card-quiz', 'Có câu đố sau khi đọc', Icons.checklist_rounded),
+                ],
+                if (highlight) ...[
+                  const SizedBox(width: 4),
+                  mark('lib-card-highlight', 'Tô sáng từng chữ khi nghe đọc', Icons.border_color_rounded),
                 ],
               ]),
             ],

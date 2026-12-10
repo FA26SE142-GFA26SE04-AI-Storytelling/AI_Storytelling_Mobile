@@ -815,6 +815,16 @@ void main() {
         expect(n.canReplayInteraction(0), isFalse); // chỉ nghe: không hỏi nên không làm lại
         expect(n.canReplayInteraction(1), isFalse); // cảnh không có tương tác
       });
+
+      test('reaskInteraction: Sắp xếp sai rồi nghe lại cảnh thì cuối cảnh hỏi lại (không gọi replay)', () async {
+        final (n, container, repo) = await open(content());
+        KidReaderState s() => container.read(kidReaderControllerProvider('1'));
+        await n.attemptInteraction(interactionId: 5);
+        expect(n.isInteractionPending(s().pages[0].scene), isFalse);
+        n.reaskInteraction(5);
+        expect(n.isInteractionPending(s().pages[0].scene), isTrue);
+        expect(repo.replayCalls, isEmpty);
+      });
     });
   });
 }

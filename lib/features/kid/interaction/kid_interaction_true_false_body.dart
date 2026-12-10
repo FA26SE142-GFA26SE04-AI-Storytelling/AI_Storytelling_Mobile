@@ -74,11 +74,11 @@ class _KidInteractionTrueFalseBodyState extends State<KidInteractionTrueFalseBod
             onTap: _s.busy || _settled ? null : () => _answer(truth),
             child: AnimatedContainer(
               duration: 200.ms,
-              height: kidIsShort(context) ? 72 : 110,
+              height: kidIsShort(context) ? 72 : kidIsCompact(context) ? 84 : 110,
               decoration: kidCardDecoration(tt, revealedTruth ? KidCardTone.ok : tone, radius: 28, world: KidWorldScope.of(context)),
               child: Icon(
                 truth ? Icons.check_rounded : Icons.close_rounded,
-                size: kidIsShort(context) ? 48 : 72,
+                size: kidIsShort(context) ? 48 : kidIsCompact(context) ? 60 : 72,
                 color: truth ? tt.okInk : tt.goldDeep,
               ),
             ),

@@ -4,10 +4,14 @@ import 'package:go_router/go_router.dart';
 
 import '../../../core/network/api_exception.dart';
 import '../../../core/theme/tt_colors.dart';
-import '../../../core/widgets/tt_button.dart';
 import '../../../core/widgets/tt_state_views.dart';
 import 'kid_home_providers.dart';
 import 'kid_roadmap_strip.dart';
+import 'kid_stage_button.dart';
+import '../time/kid_status_provider.dart';
+import '../../../core/widgets/kid_panel.dart';
+import '../../../core/widgets/tt_toast.dart';
+import '../kid_back_button.dart';
 
 /// Hành trình đọc của bé (route /kid/journey), mở từ nút "Hành trình" trên sảnh.
 class KidJourneyScreen extends ConsumerWidget {
@@ -28,13 +32,7 @@ class KidJourneyScreen extends ConsumerWidget {
               padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
               child: Align(
                 alignment: Alignment.centerLeft,
-                child: TtButton(
-                  label: 'Quay lại',
-                  icon: Icons.arrow_back_rounded,
-                  variant: TtButtonVariant.secondary,
-                  onPressed: () =>
-                      context.canPop() ? context.pop() : context.go('/kid'),
-                ),
+                child: const KidBackButton(),
               ),
             ),
             Expanded(
@@ -56,9 +54,29 @@ class KidJourneyScreen extends ConsumerWidget {
                     child: Center(
                       child: ConstrainedBox(
                         constraints: const BoxConstraints(maxWidth: 720),
-                        child: KidRoadmapStrip(
-                          roadmap: r,
-                          onRead: (id) => context.push('/kid/read/$id'),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [
+                            KidRoadmapStrip(
+                              roadmap: r,
+                              onRead: (id) => context.push('/kid/read/$id'),
+                            ),
+                            // Không còn truyện đang mở (đã xong hết / chưa có): mời bé chọn truyện khác thay vì để trống.
+                            if (r.openStories.isEmpty) ...[
+                              const SizedBox(height: 20),
+                              KidBtn3D(
+                                label: 'Chọn truyện khác',
+                                icon: Icons.local_library_rounded,
+                                color: tt.gold,
+                                foregroundColor: kKidInkOnBright,
+                                expand: true,
+                                big: true,
+                                onPressed: () => ref.read(kidStatusProvider).disabledFeatures.contains(kKidFeatureLibrary)
+                                    ? showTtToast(context, kKidFeatureOffMessage)
+                                    : context.push('/kid/library'),
+                              ),
+                            ],
+                          ],
                         ),
                       ),
                     ),

@@ -56,7 +56,7 @@ void main() {
       ), fake: fake, audio: audio);
       await tapText(tester, 'Thỏ');
       expect(audio.played, ['l2.mp3', 'match.mp3']);
-      expect(find.text('ĐỌC TIẾP'), findsOneWidget);
+      expect(find.text('Đọc tiếp'), findsOneWidget);
     });
   });
 
@@ -71,7 +71,7 @@ void main() {
       expect(fake.requests, [<String, dynamic>{}]);
       expect(find.text('Em cố gắng lắm!'), findsOneWidget);
       expect(audio.played, contains('match.mp3'));
-      expect(find.text('ĐỌC TIẾP'), findsOneWidget);
+      expect(find.text('Đọc tiếp'), findsOneWidget);
     });
 
     testWidgets('403 bố mẹ tắt đọc to: toast, kết thúc bước, không khen', (tester) async {
@@ -146,7 +146,7 @@ void main() {
     testWidgets('nút "Đọc tiếp" vẫn dùng được và đóng màn thì không còn timer', (tester) async {
       final opened = await done(tester, _PlayingAudio());
       await tapText(tester, 'Em nói xong rồi');
-      await tapText(tester, 'ĐỌC TIẾP');
+      await tapText(tester, 'Đọc tiếp');
       expect(opened.popped?.resume, isTrue);
       await tester.pump(const Duration(seconds: 6));
       expect(tester.takeException(), isNull);

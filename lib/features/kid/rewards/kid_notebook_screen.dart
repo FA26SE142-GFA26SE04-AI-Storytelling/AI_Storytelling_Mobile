@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_animate/flutter_animate.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:go_router/go_router.dart';
 import 'package:ai_storytelling_mobile/core/theme/kid_metrics.dart';
 
 import '../../../core/network/api_exception.dart';
@@ -13,6 +12,7 @@ import '../../../core/widgets/tt_state_views.dart';
 import '../../../core/widgets/tt_toast.dart';
 import '../../../models/child_reading_dto.dart';
 import '../data/kid_rewards_repository.dart';
+import '../kid_back_button.dart';
 
 /// Màn hình Sổ tay từ vựng lưu trữ các từ mới bé đã thu thập khi đọc truyện.
 class KidNotebookScreen extends ConsumerStatefulWidget {
@@ -126,39 +126,7 @@ class _KidNotebookScreenState extends ConsumerState<KidNotebookScreen> {
       padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
       child: Row(
         children: [
-          Material(
-            color: tt.panel,
-            shape: const CircleBorder(),
-            child: ConstrainedBox(
-              constraints: const BoxConstraints(minHeight: kKidMinTap),
-              child: InkWell(
-                onTap: () {
-                  if (context.canPop()) {
-                    context.pop();
-                  } else {
-                    context.go('/kid');
-                  }
-                },
-                customBorder: const CircleBorder(),
-                child: Container(
-                  width: 44,
-                  height: 44,
-                  decoration: BoxDecoration(
-                    shape: BoxShape.circle,
-                    border: Border.all(color: tt.line2, width: 1.5),
-                    boxShadow: [
-                      BoxShadow(
-                        color: tt.shadow.withValues(alpha: 0.06),
-                        blurRadius: 8,
-                        offset: const Offset(0, 2),
-                      ),
-                    ],
-                  ),
-                  child: Icon(Icons.arrow_back_rounded, color: tt.text, size: 24),
-                ),
-              ),
-            ),
-          ),
+          const KidBackButton(),
           const SizedBox(width: 14),
           Expanded(
             child: Text(

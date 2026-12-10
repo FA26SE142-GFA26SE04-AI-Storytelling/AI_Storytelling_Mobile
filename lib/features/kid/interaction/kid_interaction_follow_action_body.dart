@@ -44,10 +44,21 @@ class _KidInteractionFollowActionBodyState extends State<KidInteractionFollowAct
     final r = _s.result;
     final inTargetId = r == null || _s.busy ? null : r.matched == true ? _last : r.revealed ? r.correctOptionId : null;
     final inTarget = items.where((i) => i.id == inTargetId).firstOrNull;
-    final phone = MediaQuery.sizeOf(context).width < 700;
+    final width = MediaQuery.sizeOf(context).width;
+    final phone = width < 700;
+    // Điện thoại hẹp: 3 thẻ dọc chỉ còn ~100px, chữ bị bẻ từng mảnh → xếp hàng ngang, hình nhỏ bên trái.
+    final rows = width < 480 && items.length > 2;
 
     Widget itemCard(InteractionActionItem i, KidCardTone tone) => KidChoiceCard(
       label: i.name, imageUrl: i.imageUrl, showImage: true, imageHeight: phone ? 90 : 140, tone: tone,
+    );
+    Widget rowCard(InteractionActionItem i, KidCardTone tone) => KidChoiceCard(
+      label: i.name,
+      tone: tone,
+      leading: SizedBox.square(
+        dimension: 56,
+        child: TtNetworkImage(url: i.imageUrl, fit: BoxFit.cover, radius: BorderRadius.circular(12)),
+      ),
     );
 
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
@@ -77,9 +88,10 @@ class _KidInteractionFollowActionBodyState extends State<KidInteractionFollowAct
             ]),
           ),
         ),
-      const SizedBox(height: 16),
+      SizedBox(height: rows ? 12 : 16),
       KidGrid(
-        columns: items.length.clamp(1, 3),
+        columns: rows ? 1 : items.length.clamp(1, 3),
+        spacing: rows ? 10 : 14,
         children: [
           for (final i in items)
             if (i.id == inTargetId)
@@ -93,7 +105,7 @@ class _KidInteractionFollowActionBodyState extends State<KidInteractionFollowAct
                     _s.playUrl(i.audioUrl);
                     setState(() => _selected = _selected == i.id ? null : i.id);
                   },
-                  child: itemCard(i, _selected == i.id ? KidCardTone.selected : _s.toneFor(i.id, tried: _tried, last: _last)),
+                  child: (rows ? rowCard : itemCard)(i, _selected == i.id ? KidCardTone.selected : _s.toneFor(i.id, tried: _tried, last: _last)),
                 ),
                 happy: i.id == _last && r?.matched == false && !_s.busy ? false : null,
                 nonce: _s.tries,

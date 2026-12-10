@@ -257,14 +257,14 @@ void main() {
       await leave(tester);
     });
 
-    testWidgets('tương tác: Đọc tiếp thì sang trang và đọc; đóng (✕) thì đứng yên', (
+    testWidgets('tương tác: Đọc tiếp thì sang trang và đọc; Back của máy thì đứng yên', (
       tester,
     ) async {
       await open(tester, withInteraction: true);
       await tester.tap(find.byIcon(Icons.arrow_forward_ios_rounded));
       await _pump(tester);
       expect(find.byType(KidInteractionScreen), findsOneWidget);
-      await tester.tap(find.byTooltip('Đóng'));
+      await tester.binding.handlePopRoute();
       await _pump(tester);
       expect(page(), 0);
       expect(audio.played('a1.mp3'), isFalse);
@@ -275,7 +275,7 @@ void main() {
       await tester.pump(const Duration(milliseconds: 100));
       await tester.tap(find.text('Xong'));
       await _pump(tester);
-      await tester.tap(find.text('ĐỌC TIẾP'));
+      await tester.tap(find.text('Đọc tiếp'));
       await _pump(tester, 3000);
       expect(page(), 1);
       expect(audio.played('a1.mp3'), isTrue);
@@ -292,7 +292,7 @@ void main() {
       await tester.pump(const Duration(milliseconds: 100));
       await tester.tap(find.text('Xong'));
       await _pump(tester);
-      await tester.tap(find.text('ĐỌC TIẾP'));
+      await tester.tap(find.text('Đọc tiếp'));
       await _pump(tester, 3000);
       expect(page(), 1);
 
@@ -338,7 +338,7 @@ void main() {
       await tester.pump(const Duration(milliseconds: 100));
       await tester.tap(find.text('Xong'));
       await _pump(tester);
-      await tester.tap(find.text('ĐỌC TIẾP'));
+      await tester.tap(find.text('Đọc tiếp'));
       await _pump(tester, 3000);
       expect(page(), 1);
       expect(audio.played('a1.mp3'), isTrue);

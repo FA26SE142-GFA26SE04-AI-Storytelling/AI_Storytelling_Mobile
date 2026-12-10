@@ -115,7 +115,6 @@ _ListeningPreviewOptionDto _$ListeningPreviewOptionDtoFromJson(
   sortOrder: (json['sortOrder'] as num).toInt(),
   text: json['text'] as String,
   isMatch: json['isMatch'] as bool? ?? false,
-  role: json['role'] as String?,
 );
 
 Map<String, dynamic> _$ListeningPreviewOptionDtoToJson(
@@ -125,7 +124,6 @@ Map<String, dynamic> _$ListeningPreviewOptionDtoToJson(
   'sortOrder': instance.sortOrder,
   'text': instance.text,
   'isMatch': instance.isMatch,
-  'role': instance.role,
 };
 
 _QuizPreviewDto _$QuizPreviewDtoFromJson(Map<String, dynamic> json) =>

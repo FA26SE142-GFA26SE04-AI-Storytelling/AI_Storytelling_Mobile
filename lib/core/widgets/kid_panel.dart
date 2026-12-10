@@ -135,43 +135,34 @@ class _KidBtn3DState extends State<KidBtn3D> {
     final fg = disabled
         ? widget.foregroundColor.withValues(alpha: 0.6)
         : widget.foregroundColor;
-    final labelStyle = big
-        ? TextStyle(
-            fontFamily: 'Baloo2',
-            fontSize: 24,
-            fontWeight: FontWeight.w800,
-            height: 1.1,
-            letterSpacing: 0.5,
-            color: fg,
-          )
-        : Theme.of(context).textTheme.labelLarge
-              ?.copyWith(fontWeight: FontWeight.w800, color: fg);
+    // Chữ nút cho bé luôn là Baloo2 đậm, đủ to để đọc (nút thường 19, nút to 24 in hoa).
+    final labelStyle = TextStyle(
+      fontFamily: 'Baloo2',
+      fontSize: big ? 24 : 19,
+      fontWeight: FontWeight.w800,
+      height: 1.1,
+      letterSpacing: big ? 0.5 : 0,
+      color: fg,
+    );
 
     Widget content = Row(
       mainAxisSize: widget.expand ? MainAxisSize.max : MainAxisSize.min,
       mainAxisAlignment: MainAxisAlignment.center,
       children: [
         if (widget.icon != null) ...[
-          Icon(widget.icon, size: big ? 30 : 20, color: fg),
+          Icon(widget.icon, size: big ? 30 : 22, color: fg),
           SizedBox(width: big ? 8 : 6),
         ],
         Flexible(
-          // Nút to: thu nhỏ chữ cho vừa nút hẹp thay vì cắt "…".
-          child: big
-              ? FittedBox(
-                  fit: BoxFit.scaleDown,
-                  child: Text(
-                    widget.label.toUpperCase(),
-                    style: labelStyle,
-                    maxLines: 1,
-                  ),
-                )
-              : Text(
-                  widget.label,
-                  style: labelStyle,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                ),
+          // Nút hẹp: thu nhỏ chữ cho vừa thay vì cắt "…".
+          child: FittedBox(
+            fit: BoxFit.scaleDown,
+            child: Text(
+              big ? widget.label.toUpperCase() : widget.label,
+              style: labelStyle,
+              maxLines: 1,
+            ),
+          ),
         ),
       ],
     );

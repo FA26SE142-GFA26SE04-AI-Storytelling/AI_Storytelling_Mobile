@@ -171,6 +171,12 @@ Future<Opened> openStage(
   return opened;
 }
 
+/// Nút X ở đầu sân khấu (thay nút "Để sau" cũ): bỏ qua câu và đọc tiếp.
+Future<void> tapSkip(WidgetTester tester) async {
+  await tester.tap(find.byTooltip('Để sau'));
+  await settle(tester);
+}
+
 /// [first]: khi có hai nút cùng chữ (vd. "Bỏ qua" của mic và của dải cuối), chạm nút trong thân.
 Future<void> tapText(WidgetTester tester, String text, {bool first = false}) async {
   final f = first ? find.text(text).first : find.text(text).last;

@@ -132,6 +132,14 @@ class _FakeRepo extends Fake implements KidReadingRepository {
   Future<ReadingCompleted> complete(String sessionId) async {
     return const ReadingCompleted(sessionId: 100, storyId: 1);
   }
+
+  // Như API thật: lỗi về sau, không ném ngay trong initState của màn sau khi đọc.
+  @override
+  Future<ChildStoryReflection> reflection(int sessionId) async =>
+      throw UnimplementedError();
+
+  @override
+  Future<ChildQuiz> quiz(String sessionId) async => throw UnimplementedError();
 }
 
 Future<void> _pumpFrames(WidgetTester tester, {int count = 5}) async {
@@ -297,8 +305,8 @@ void main() {
       await _pumpFrames(tester);
 
       // Bấm 'Đọc tiếp' trong feedback bar
-      expect(find.text('ĐỌC TIẾP'), findsOneWidget);
-      await tester.tap(find.text('ĐỌC TIẾP'));
+      expect(find.text('Đọc tiếp'), findsOneWidget);
+      await tester.tap(find.text('Đọc tiếp'));
       await tester.pump(const Duration(milliseconds: 500));
       await _pumpFrames(tester);
       await tester.pump(const Duration(milliseconds: 500));
@@ -352,8 +360,8 @@ void main() {
       // Expect: Có KidInteractionScreen trên màn hình
       expect(find.byType(KidInteractionScreen), findsOneWidget);
 
-      // Bấm Icons.close_rounded (tooltip 'Đóng'): như web, đóng thì không tự đọc tiếp
-      await tester.tap(find.byTooltip('Đóng'));
+      // Back của máy: đóng mà không tự đọc tiếp (nút X giờ là "Để sau": bỏ qua và đọc tiếp)
+      await tester.binding.handlePopRoute();
       await tester.pump(const Duration(milliseconds: 500));
       await _pumpFrames(tester);
       await tester.pump(const Duration(milliseconds: 500));
@@ -461,6 +469,23 @@ void main() {
 
       await leave(tester);
       expect(orientationCalls.last, hasLength(4)); // DeviceOrientation.values
+    });
+
+    testWidgets('đang Cả trang (ngang) mà đọc xong truyện thì xoay về dọc', (
+      tester,
+    ) async {
+      await pumpReader(tester, const Size(390, 844));
+      await tester.tap(find.byIcon(Icons.fit_screen_rounded));
+      await tester.pump(const Duration(milliseconds: 400));
+      expect(orientationCalls.last, landscape);
+
+      await container
+          .read(kidReaderControllerProvider('1').notifier)
+          .complete();
+      await tester.pump(const Duration(milliseconds: 400));
+      expect(orientationCalls.last, ['DeviceOrientation.portraitUp']);
+
+      await leave(tester);
     });
 
     testWidgets('thanh lật trang giữ nguyên kích thước khi vào Cả trang', (

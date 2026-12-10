@@ -86,11 +86,11 @@ void main() {
       await tapText(tester, 'Gấu');
       await tapText(tester, 'Gấu');
       expect(fake.requests, [{'optionId': 12}]);
-      expect(find.text('ĐỌC TIẾP'), findsNothing);
+      expect(find.text('Đọc tiếp'), findsNothing);
       await tapText(tester, 'Thỏ');
       expect(fake.requests.last, {'optionId': 11});
       expect(find.text('Vì thỏ không ở nhà đỏ.'), findsOneWidget);
-      expect(find.text('ĐỌC TIẾP'), findsOneWidget);
+      expect(find.text('Đọc tiếp'), findsOneWidget);
     });
 
     testWidgets('CompareTable: gửi đủ thẻ theo cột; lần 2 giữ thẻ đúng, thẻ chưa đúng về khay', (tester) async {
@@ -111,7 +111,7 @@ void main() {
       expect(fake.requests.last, {'placements': [
         _p(21, 'column:1'), _p(22, 'column:3'), _p(23, 'column:2'), _p(24, 'column:1'),
       ]});
-      expect(find.text('ĐỌC TIẾP'), findsNothing);
+      expect(find.text('Đọc tiếp'), findsNothing);
       await tapText(tester, 'Có tai dài'); // đã khoá: chạm không làm thẻ rời ô
       await tapText(tester, 'Biết bơi');
       await tapText(tester, 'Chỉ có ở Gấu');
@@ -119,7 +119,7 @@ void main() {
       expect(fake.requests.last, {'placements': [
         _p(21, 'column:1'), _p(22, 'column:3'), _p(23, 'column:2'), _p(24, 'column:3'),
       ]});
-      expect(find.text('ĐỌC TIẾP'), findsOneWidget);
+      expect(find.text('Đọc tiếp'), findsOneWidget);
     });
 
     testWidgets('CompareTable hết lượt: xếp theo modelPlacements', (tester) async {
@@ -140,7 +140,7 @@ void main() {
       expect(_y(tester, 'Ăn cỏ'), inInclusiveRange(both, two));
       expect(_y(tester, 'Thích mật ong'), greaterThan(two));
       expect(_y(tester, 'Biết bơi'), greaterThan(two));
-      expect(find.text('ĐỌC TIẾP'), findsOneWidget);
+      expect(find.text('Đọc tiếp'), findsOneWidget);
     });
 
     testWidgets('ProblemPlan: xếp liền từ Bước 1; chưa hợp lý thì đánh dấu (không chữ "sai"), đổi thì mất dấu; xong hiện ưu điểm / hạn chế', (tester) async {
@@ -175,7 +175,7 @@ void main() {
       expect(find.text('Đồ chơi được sửa.'), findsOneWidget);
       expect(find.text('Cô đang bận.'), findsOneWidget);
       expect(audio.played, containsAllInOrder(['p1.mp3', 'l1.mp3', 'p2.mp3', 'l2.mp3', 'p3.mp3', 'l3.mp3']));
-      expect(find.text('ĐỌC TIẾP'), findsOneWidget);
+      expect(find.text('Đọc tiếp'), findsOneWidget);
     });
 
     testWidgets('ProblemPlan hết lượt: xếp theo modelPlanOptionIds', (tester) async {
@@ -188,7 +188,7 @@ void main() {
         await tapText(tester, c);
       }
       await tapText(tester, 'Xong');
-      expect(find.text('ĐỌC TIẾP'), findsOneWidget);
+      expect(find.text('Đọc tiếp'), findsOneWidget);
       final ys = [for (final c in ['Tự sửa ngay', 'Xin lỗi bạn', 'Nhờ cô giúp', 'Chờ phép màu', 'Bỏ chạy']) _y(tester, c)];
       expect([...ys]..sort(), ys);
     });
@@ -224,7 +224,7 @@ void main() {
       expect(find.text('Vì sao các thẻ còn lại không thuộc chuỗi'), findsOneWidget);
       expect(find.text('Trời nắng không làm thỏ ngã.'), findsOneWidget);
       expect(audio.played, containsAllInOrder(['c1.mp3', 'c2.mp3', 'd.mp3']));
-      expect(find.text('ĐỌC TIẾP'), findsOneWidget);
+      expect(find.text('Đọc tiếp'), findsOneWidget);
     });
 
     testWidgets('ConsequenceChain hết lượt: xếp theo modelPlacements', (tester) async {
@@ -241,7 +241,7 @@ void main() {
       await tapText(tester, 'Xong');
       expect(_y(tester, 'Thỏ vấp ngã'), lessThan(_y(tester, 'Thỏ khóc')));
       expect(_y(tester, 'Thỏ khóc'), lessThan(_y(tester, 'Mẹ đến dỗ')));
-      expect(find.text('ĐỌC TIẾP'), findsOneWidget);
+      expect(find.text('Đọc tiếp'), findsOneWidget);
     });
 
     testWidgets('ParallelTracks: gửi mọi ô trống + meet; lần 2 giữ ô đúng; xong hiện giải thích và mũi tên giữa hai hàng', (tester) async {
@@ -270,7 +270,7 @@ void main() {
       expect(find.text('Hàng 1'), findsOneWidget);
       expect(find.text('Hàng 2'), findsOneWidget);
       expect(audio.played, contains('x.mp3'));
-      expect(find.text('ĐỌC TIẾP'), findsOneWidget);
+      expect(find.text('Đọc tiếp'), findsOneWidget);
     });
 
     testWidgets('ParallelTracks hết lượt: điền theo modelPlacements', (tester) async {
@@ -289,7 +289,7 @@ void main() {
       // Hàng 1: ô điền "Hai bạn gặp nhau", rồi ô gặp nhau "Gấu hái mật", rồi hàng 2: ô điền "Thỏ qua đồi".
       expect(_y(tester, 'Hai bạn gặp nhau'), lessThan(_y(tester, 'Gấu hái mật')));
       expect(_y(tester, 'Gấu hái mật'), lessThan(_y(tester, 'Thỏ qua đồi')));
-      expect(find.text('ĐỌC TIẾP'), findsOneWidget);
+      expect(find.text('Đọc tiếp'), findsOneWidget);
     });
   });
 
@@ -298,7 +298,7 @@ void main() {
       testWidgets(it.type, (tester) async {
         final audio = FakeAudio();
         final opened = await openStage(tester, it, fake: FakeActions(), audio: audio);
-        await tapText(tester, 'ĐỂ SAU');
+        await tapSkip(tester);
         expect(audio.stops, greaterThan(0));
         expect(opened.popped?.resume, isTrue);
       });

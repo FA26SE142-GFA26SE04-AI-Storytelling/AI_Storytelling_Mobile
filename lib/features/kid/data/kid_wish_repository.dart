@@ -69,13 +69,13 @@ class ApiKidWishRepository implements KidWishRepository {
     return body['data'];
   }
 
-  /// Bọc mọi child call: tự động kích hoạt callback kết thúc phiên khi gặp 401 hoặc 403.
+  /// Bọc mọi child call: 401 = phiên bé hết hạn/bị thu hồi; 403 chỉ là lỗi nghiệp vụ (truyện chưa mở, đang nghỉ...) nên không kết thúc phiên.
   Future<T> _childCall<T>(Future<T> Function() request) => runApi(() async {
     try {
       return await request();
     } on DioException catch (e) {
       final statusCode = e.response?.statusCode;
-      if (statusCode == 401 || (statusCode == 403 && !isChildGateBlock(e))) {
+      if (statusCode == 401) {
         onChildSessionEnded();
       }
       rethrow;

@@ -16,6 +16,7 @@ import '../../../core/widgets/tt_toast.dart';
 import '../../../models/child_rewards_dto.dart';
 import '../data/kid_rewards_repository.dart';
 import '../home/kid_home_providers.dart';
+import '../kid_back_button.dart';
 
 /// Màn hình Phần thưởng của bé (Cây tri thức và EXP).
 /// Mở ra mà còn EXP chưa tưới thì cây tự được tưới (không còn nút Tưới cây), thanh EXP chạy dài ra.
@@ -255,17 +256,8 @@ class _KidRewardsScreenState extends ConsumerState<KidRewardsScreen> {
           elevation: 0,
           scrolledUnderElevation: 0,
           toolbarHeight: kKidMinTap,
-          leading: IconButton(
-            constraints: const BoxConstraints.tightFor(
-              width: kKidMinTap,
-              height: kKidMinTap,
-            ),
-            icon: const Icon(Icons.arrow_back),
-            tooltip: 'Quay lại',
-            onPressed: () => Navigator.canPop(context)
-                ? Navigator.pop(context)
-                : context.go('/kid'),
-          ),
+          leadingWidth: kKidMinTap + 16,
+          leading: const Padding(padding: EdgeInsets.only(left: 12), child: KidBackButton()),
           title: const Text(
             'Phần thưởng',
             style: TextStyle(fontWeight: FontWeight.bold),

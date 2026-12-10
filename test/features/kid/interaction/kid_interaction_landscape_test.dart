@@ -2,10 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:ai_storytelling_mobile/core/theme/app_theme.dart';
-import 'package:ai_storytelling_mobile/core/widgets/kid_panel.dart';
 import 'package:ai_storytelling_mobile/features/kid/interaction/kid_fit_box.dart';
 import 'package:ai_storytelling_mobile/features/kid/interaction/kid_interaction_picture_search_body.dart';
-import 'package:ai_storytelling_mobile/features/kid/interaction/kid_interaction_feedback_bar.dart';
 import 'package:ai_storytelling_mobile/features/kid/interaction/kid_stage_widgets.dart';
 import 'package:ai_storytelling_mobile/models/child_interaction_dto.dart';
 
@@ -35,14 +33,15 @@ void main() {
           compareCards: [InteractionOption(id: 21, text: 'Biết nhảy'), InteractionOption(id: 22, text: 'Biết leo')]),
     };
     for (final e in samples.entries) {
-      testWidgets('${e.key}: không tràn, nút chính nằm cột phải', (tester) async {
+      testWidgets('${e.key}: không tràn, nút X (Để sau) ở góc trên phải trong khung', (tester) async {
         await openStage(tester, e.value, fake: FakeActions(), size: _landscape, pictureUrl: 'x');
         expect(tester.takeException(), isNull);
-        // Nút chính (Để sau, hoặc Đọc tiếp nếu loại này tự xong) nằm trong cột phải, không tràn khỏi khung.
-        final button = tester.getRect(find.descendant(of: find.byType(KidInteractionFeedbackBar), matching: find.byType(KidBtn3D)));
-        expect(button.left, greaterThan(_landscape.width - 250)); // cột phải rộng 180-240
-        expect(button.bottom, lessThanOrEqualTo(_landscape.height));
-        expect(button.width, greaterThan(100));
+        // Loại tự xong ngay (Tìm tranh khi không có tranh) thì X đã đổi thành Đọc tiếp, cùng chỗ.
+        final x = find.byTooltip('Để sau');
+        final skip = tester.getRect(x.evaluate().isNotEmpty ? x : find.text('Đọc tiếp'));
+        expect(skip.right, lessThanOrEqualTo(_landscape.width));
+        expect(skip.top, greaterThanOrEqualTo(0));
+        expect(skip.left, greaterThan(_landscape.width - 200));
       });
     }
 
@@ -57,26 +56,32 @@ void main() {
     });
   });
 
-  testWidgets('dọc (390x844): bố cục cũ, dải dưới ngang', (tester) async {
-    await openStage(tester, _checkpoint, fake: FakeActions(), size: _portrait);
-    final skip = tester.getRect(find.text('ĐỂ SAU'));
-    expect(skip.center.dy, greaterThan(_portrait.height - 120));
-    expect(skip.width, greaterThan(60));
-    expect(skip.center.dx, closeTo(_portrait.width / 2, 40));
+  testWidgets('dọc (390x844): không chia màn; trả lời xong thì lời khen ở bong bóng, X đổi thành Đọc tiếp ở góc trên', (tester) async {
+    final fake = FakeActions(results: [_r(interactionId: 1, matched: true, feedback: 'Giỏi quá!')]);
+    await openStage(tester, _checkpoint, fake: fake, size: _portrait);
+    expect(find.byTooltip('Để sau'), findsOneWidget);
+    await tapText(tester, 'Thỏ');
+    expect(find.byTooltip('Để sau'), findsNothing);
+    final next = tester.getRect(find.text('Đọc tiếp'));
+    expect(next.center.dy, lessThan(120));
+    expect(next.right, lessThanOrEqualTo(_portrait.width));
+    // Lời khen thay câu hỏi, nằm trên phần chơi.
+    expect(find.text('Giỏi quá!'), findsOneWidget);
+    expect(tester.getRect(find.text('Giỏi quá!')).bottom, lessThan(tester.getRect(find.text('Thỏ')).top));
   });
 
   testWidgets('xoay giữa chừng khi đã trả lời: ghi chú + Đọc tiếp còn, hẹn giờ không chạy lại, chỉ pop một lần', (tester) async {
     final fake = FakeActions(results: [_r(interactionId: 1, matched: true, feedback: 'Giỏi quá!')]);
     final opened = await openStage(tester, _checkpoint, fake: fake, size: _portrait);
     await tapText(tester, 'Thỏ');
-    expect(find.text('ĐỌC TIẾP'), findsOneWidget);
+    expect(find.text('Đọc tiếp'), findsOneWidget);
     await tester.pump(const Duration(milliseconds: 2000));
     tester.view.physicalSize = _landscape;
     await settle(tester);
     expect(tester.takeException(), isNull);
     expect(find.text('Giỏi quá!'), findsOneWidget);
-    expect(find.text('ĐỌC TIẾP'), findsOneWidget);
-    expect(tester.getRect(find.text('ĐỌC TIẾP')).left, greaterThan(_landscape.width - 250));
+    expect(find.text('Đọc tiếp'), findsOneWidget);
+    expect(tester.getRect(find.text('Đọc tiếp')).left, greaterThan(_landscape.width - 250));
     expect(opened.closed, isFalse);
     // Nhịp chờ 4 giây tính từ lúc xong (không tính lại khi xoay): còn ~1 giây nữa là tự đóng.
     await tester.pump(const Duration(milliseconds: 1500));

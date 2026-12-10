@@ -18,8 +18,8 @@ import 'kid_stage_button.dart';
 /// Thông báo khi bé bấm vào truyện bố mẹ chưa mở.
 const String kKidLockedStoryMessage = 'Truyện này chưa mở, em chờ bố mẹ nhé.';
 
-/// Sảnh của bé kiểu "hai cột kẹp ếch": ba nút + cúp huy hiệu ở bốn góc quanh bạn ếch,
-/// hàng dưới là ĐỌC (chưa có truyện thì mở Kho truyện) | Cây. Màn thấp thì cuộn.
+/// Sảnh của bé: cúp | Cây nhỏ ở hai góc trên, ếch giữa, hàng Hành trình | Kho truyện | Sổ tay dưới ếch,
+/// dưới cùng là ĐỌC NGAY (truyện lộ trình; chưa có thì CHỌN TRUYỆN mở Kho truyện). Màn thấp thì cuộn.
 class KidLobby extends StatefulWidget {
   const KidLobby({
     super.key,
@@ -112,6 +112,7 @@ class _KidLobbyState extends State<KidLobby> {
     int? badge,
     String? badgeLabel,
     String? feature,
+    double diameter = _button,
   }) {
     final off = feature != null && _off(feature);
     return _pop(
@@ -129,7 +130,7 @@ class _KidLobbyState extends State<KidLobby> {
             onDown: () => _cue.act(action),
             badge: off ? null : badge,
             badgeLabel: badgeLabel,
-            diameter: _button,
+            diameter: diameter,
           ),
         ),
       ),
@@ -175,53 +176,57 @@ class _KidLobbyState extends State<KidLobby> {
 
     final parts = KidLobbyParts(
       frog: (size) => _pop(KidLobbyFrog(size: size, cue: _cue), 2),
-      journey: _btn(
-        'Hành trình',
-        Icons.map_rounded,
-        tt.sky,
-        w.onJourney,
-        KidFrogAction.wave,
-        order: 1,
-      ),
-      notebook: _btn(
-        'Sổ tay',
-        Icons.edit_note_rounded,
-        tt.mint,
-        w.onNotebook,
-        KidFrogAction.wink,
-        order: 3,
-        periodMs: 3800,
-        feature: kKidFeatureNotebook,
-      ),
+      buttons: [
+        _btn(
+          'Hành trình',
+          Icons.map_rounded,
+          tt.sky,
+          w.onJourney,
+          KidFrogAction.wave,
+          order: 3,
+        ),
+        // Bé tự chọn truyện khác ngoài truyện lộ trình (ĐỌC NGAY chỉ mở truyện lộ trình).
+        _btn(
+          'Kho truyện',
+          Icons.local_library_rounded,
+          tt.gold,
+          w.onLibrary,
+          KidFrogAction.wink,
+          order: 4,
+          periodMs: 3500,
+          phase: 0.3,
+          iconColor: kKidInkOnBright,
+          feature: kKidFeatureLibrary,
+        ),
+        _btn(
+          'Sổ tay',
+          Icons.edit_note_rounded,
+          tt.mint,
+          w.onNotebook,
+          KidFrogAction.wink,
+          order: 5,
+          periodMs: 3800,
+          phase: 0.6,
+          feature: kKidFeatureNotebook,
+        ),
+      ],
       // Điều ước tạm ẩn (bật lại: thêm nút 'Điều ước' + route /kid/wish).
       // Cúp chỉ để xem (không bấm): số huy hiệu bé đã đạt.
-      badges: _pop(
-        KidBob(
-          period: const Duration(milliseconds: 3800),
-          phase: 0.5,
-          child: KidTrophyMedal(count: earned, diameter: _button),
-        ),
-        3,
+      badges: _pop(KidTrophyMedal(count: earned, diameter: kKidLobbyChip), 1),
+      tree: _btn(
+        'Cây',
+        Icons.eco_rounded,
+        tt.primary,
+        w.onRewards,
+        KidFrogAction.tongue,
+        order: 1,
+        phase: 0.5,
+        badge: water,
+        badgeLabel: '$water giọt nước chờ tưới',
+        feature: kKidFeatureRewards,
+        diameter: kKidLobbyChip,
       ),
-      bottom: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Expanded(child: _pop(go, 5)),
-          const SizedBox(width: 6),
-          _btn(
-            'Cây',
-            Icons.eco_rounded,
-            tt.primary,
-            w.onRewards,
-            KidFrogAction.tongue,
-            order: 4,
-            phase: 0.5,
-            badge: water,
-            badgeLabel: '$water giọt nước chờ tưới',
-            feature: kKidFeatureRewards,
-          ),
-        ],
-      ),
+      go: _pop(go, 6),
     );
 
     // Theo dõi ngón tay trên cả sảnh (không chặn cử chỉ) để ếch nhìn theo và sân khấu lệch theo.

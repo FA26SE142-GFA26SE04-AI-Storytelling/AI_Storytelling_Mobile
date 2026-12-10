@@ -71,8 +71,8 @@ abstract class ListeningPreviewOptionDto with _$ListeningPreviewOptionDto {
     required int id,
     required int sortOrder,
     required String text,
+    // Không khai báo `role`: Backend trả số (0–6) ở review, tên ở chỗ khác; khai String làm hỏng cả danh sách tương tác.
     @Default(false) bool isMatch,
-    String? role,
   }) = _ListeningPreviewOptionDto;
 
   factory ListeningPreviewOptionDto.fromJson(Map<String, dynamic> json) =>

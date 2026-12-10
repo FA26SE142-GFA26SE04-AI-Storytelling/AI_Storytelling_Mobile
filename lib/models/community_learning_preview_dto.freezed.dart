@@ -1216,7 +1216,7 @@ as List<ListeningPreviewOptionDto>,
 /// @nodoc
 mixin _$ListeningPreviewOptionDto {
 
- int get id; int get sortOrder; String get text; bool get isMatch; String? get role;
+ int get id; int get sortOrder; String get text; bool get isMatch;
 /// Create a copy of ListeningPreviewOptionDto
 /// with the given fields replaced by the non-null parameter values.
 @JsonKey(includeFromJson: false, includeToJson: false)
@@ -1230,20 +1230,20 @@ $ListeningPreviewOptionDtoCopyWith<ListeningPreviewOptionDto> get copyWith => _$
 @override
 bool operator ==(Object other) {
   final _this = this as ListeningPreviewOptionDto;
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is ListeningPreviewOptionDto&&(identical(other.id, _this.id) || other.id == _this.id)&&(identical(other.sortOrder, _this.sortOrder) || other.sortOrder == _this.sortOrder)&&(identical(other.text, _this.text) || other.text == _this.text)&&(identical(other.isMatch, _this.isMatch) || other.isMatch == _this.isMatch)&&(identical(other.role, _this.role) || other.role == _this.role));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is ListeningPreviewOptionDto&&(identical(other.id, _this.id) || other.id == _this.id)&&(identical(other.sortOrder, _this.sortOrder) || other.sortOrder == _this.sortOrder)&&(identical(other.text, _this.text) || other.text == _this.text)&&(identical(other.isMatch, _this.isMatch) || other.isMatch == _this.isMatch));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
 int get hashCode {
   final _this = this as ListeningPreviewOptionDto;
-  return Object.hash(runtimeType,_this.id,_this.sortOrder,_this.text,_this.isMatch,_this.role);
+  return Object.hash(runtimeType,_this.id,_this.sortOrder,_this.text,_this.isMatch);
 }
 
 @override
 String toString() {
   final _this = this as ListeningPreviewOptionDto;
-  return 'ListeningPreviewOptionDto(id: ${_this.id}, sortOrder: ${_this.sortOrder}, text: ${_this.text}, isMatch: ${_this.isMatch}, role: ${_this.role})';
+  return 'ListeningPreviewOptionDto(id: ${_this.id}, sortOrder: ${_this.sortOrder}, text: ${_this.text}, isMatch: ${_this.isMatch})';
 }
 
 
@@ -1254,7 +1254,7 @@ abstract mixin class $ListeningPreviewOptionDtoCopyWith<$Res>  {
   factory $ListeningPreviewOptionDtoCopyWith(ListeningPreviewOptionDto value, $Res Function(ListeningPreviewOptionDto) _then) = _$ListeningPreviewOptionDtoCopyWithImpl;
 @useResult
 $Res call({
- int id, int sortOrder, String text, bool isMatch, String? role
+ int id, int sortOrder, String text, bool isMatch
 });
 
 
@@ -1271,14 +1271,13 @@ class _$ListeningPreviewOptionDtoCopyWithImpl<$Res>
 
 /// Create a copy of ListeningPreviewOptionDto
 /// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') @override $Res call({Object? id = null,Object? sortOrder = null,Object? text = null,Object? isMatch = null,Object? role = freezed,}) {
+@pragma('vm:prefer-inline') @override $Res call({Object? id = null,Object? sortOrder = null,Object? text = null,Object? isMatch = null,}) {
   return _then(ListeningPreviewOptionDto(
 id: null == id ? _self.id : id // ignore: cast_nullable_to_non_nullable
 as int,sortOrder: null == sortOrder ? _self.sortOrder : sortOrder // ignore: cast_nullable_to_non_nullable
 as int,text: null == text ? _self.text : text // ignore: cast_nullable_to_non_nullable
 as String,isMatch: null == isMatch ? _self.isMatch : isMatch // ignore: cast_nullable_to_non_nullable
-as bool,role: freezed == role ? _self.role : role // ignore: cast_nullable_to_non_nullable
-as String?,
+as bool,
   ));
 }
 
@@ -1363,10 +1362,10 @@ return $default(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( int id,  int sortOrder,  String text,  bool isMatch,  String? role)?  $default,{required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( int id,  int sortOrder,  String text,  bool isMatch)?  $default,{required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case _ListeningPreviewOptionDto() when $default != null:
-return $default(_that.id,_that.sortOrder,_that.text,_that.isMatch,_that.role);case _:
+return $default(_that.id,_that.sortOrder,_that.text,_that.isMatch);case _:
   return orElse();
 
 }
@@ -1384,10 +1383,10 @@ return $default(_that.id,_that.sortOrder,_that.text,_that.isMatch,_that.role);ca
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( int id,  int sortOrder,  String text,  bool isMatch,  String? role)  $default,) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( int id,  int sortOrder,  String text,  bool isMatch)  $default,) {final _that = this;
 switch (_that) {
 case _ListeningPreviewOptionDto():
-return $default(_that.id,_that.sortOrder,_that.text,_that.isMatch,_that.role);case _:
+return $default(_that.id,_that.sortOrder,_that.text,_that.isMatch);case _:
   throw StateError('Unexpected subclass');
 
 }
@@ -1404,10 +1403,10 @@ return $default(_that.id,_that.sortOrder,_that.text,_that.isMatch,_that.role);ca
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( int id,  int sortOrder,  String text,  bool isMatch,  String? role)?  $default,) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( int id,  int sortOrder,  String text,  bool isMatch)?  $default,) {final _that = this;
 switch (_that) {
 case _ListeningPreviewOptionDto() when $default != null:
-return $default(_that.id,_that.sortOrder,_that.text,_that.isMatch,_that.role);case _:
+return $default(_that.id,_that.sortOrder,_that.text,_that.isMatch);case _:
   return null;
 
 }
@@ -1419,14 +1418,13 @@ return $default(_that.id,_that.sortOrder,_that.text,_that.isMatch,_that.role);ca
 @JsonSerializable()
 
 class _ListeningPreviewOptionDto implements ListeningPreviewOptionDto {
-  const _ListeningPreviewOptionDto({required this.id, required this.sortOrder, required this.text, this.isMatch = false, this.role});
+  const _ListeningPreviewOptionDto({required this.id, required this.sortOrder, required this.text, this.isMatch = false});
   factory _ListeningPreviewOptionDto.fromJson(Map<String, dynamic> json) => _$ListeningPreviewOptionDtoFromJson(json);
 
 @override final  int id;
 @override final  int sortOrder;
 @override final  String text;
 @override@JsonKey() final  bool isMatch;
-@override final  String? role;
 
 /// Create a copy of ListeningPreviewOptionDto
 /// with the given fields replaced by the non-null parameter values.
@@ -1441,18 +1439,18 @@ Map<String, dynamic> toJson() {
 
 @override
 bool operator ==(Object other) {
-    return identical(this, other) || (other.runtimeType == runtimeType&&other is _ListeningPreviewOptionDto&&(identical(other.id, id) || other.id == id)&&(identical(other.sortOrder, sortOrder) || other.sortOrder == sortOrder)&&(identical(other.text, text) || other.text == text)&&(identical(other.isMatch, isMatch) || other.isMatch == isMatch)&&(identical(other.role, role) || other.role == role));
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is _ListeningPreviewOptionDto&&(identical(other.id, id) || other.id == id)&&(identical(other.sortOrder, sortOrder) || other.sortOrder == sortOrder)&&(identical(other.text, text) || other.text == text)&&(identical(other.isMatch, isMatch) || other.isMatch == isMatch));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
 int get hashCode {
-    return Object.hash(runtimeType,id,sortOrder,text,isMatch,role);
+    return Object.hash(runtimeType,id,sortOrder,text,isMatch);
 }
 
 @override
 String toString() {
-    return 'ListeningPreviewOptionDto(id: $id, sortOrder: $sortOrder, text: $text, isMatch: $isMatch, role: $role)';
+    return 'ListeningPreviewOptionDto(id: $id, sortOrder: $sortOrder, text: $text, isMatch: $isMatch)';
 }
 
 
@@ -1463,7 +1461,7 @@ abstract mixin class _$ListeningPreviewOptionDtoCopyWith<$Res> implements $Liste
   factory _$ListeningPreviewOptionDtoCopyWith(_ListeningPreviewOptionDto value, $Res Function(_ListeningPreviewOptionDto) _then) = __$ListeningPreviewOptionDtoCopyWithImpl;
 @override @useResult
 $Res call({
- int id, int sortOrder, String text, bool isMatch, String? role
+ int id, int sortOrder, String text, bool isMatch
 });
 
 
@@ -1480,14 +1478,13 @@ class __$ListeningPreviewOptionDtoCopyWithImpl<$Res>
 
 /// Create a copy of ListeningPreviewOptionDto
 /// with the given fields replaced by the non-null parameter values.
-@override @pragma('vm:prefer-inline') $Res call({Object? id = null,Object? sortOrder = null,Object? text = null,Object? isMatch = null,Object? role = freezed,}) {
+@override @pragma('vm:prefer-inline') $Res call({Object? id = null,Object? sortOrder = null,Object? text = null,Object? isMatch = null,}) {
   return _then(_ListeningPreviewOptionDto(
 id: null == id ? _self.id : id // ignore: cast_nullable_to_non_nullable
 as int,sortOrder: null == sortOrder ? _self.sortOrder : sortOrder // ignore: cast_nullable_to_non_nullable
 as int,text: null == text ? _self.text : text // ignore: cast_nullable_to_non_nullable
 as String,isMatch: null == isMatch ? _self.isMatch : isMatch // ignore: cast_nullable_to_non_nullable
-as bool,role: freezed == role ? _self.role : role // ignore: cast_nullable_to_non_nullable
-as String?,
+as bool,
   ));
 }
 

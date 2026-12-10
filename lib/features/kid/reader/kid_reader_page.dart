@@ -114,10 +114,14 @@ class KidReaderPage extends StatefulWidget {
 
 class _KidReaderPageState extends State<KidReaderPage> {
   final List<TapGestureRecognizer> _recognizers = [];
+  final ScrollController _scroll = ScrollController();
+  final ValueNotifier<bool> _more = ValueNotifier(false);
 
   @override
   void dispose() {
     _clearRecognizers();
+    _scroll.dispose();
+    _more.dispose();
     super.dispose();
   }
 
@@ -516,7 +520,9 @@ class _KidReaderPageState extends State<KidReaderPage> {
     String? imageUrl,
     List<InlineSpan> spans,
   ) {
-    return SingleChildScrollView(
+    // Thanh cuộn luôn hiện + mũi tên ↓ khi còn chữ phía dưới: bé biết phải kéo xuống đọc tiếp.
+    final scroll = SingleChildScrollView(
+      controller: _scroll,
       padding: const EdgeInsets.all(16),
       child: Center(
         child: ConstrainedBox(
@@ -531,6 +537,100 @@ class _KidReaderPageState extends State<KidReaderPage> {
           ),
         ),
       ),
+    );
+    return _withScrollHint(context, scroll);
+  }
+
+  /// Thanh cuộn luôn hiện + dải mờ và mũi tên ↓ (bấm được) khi còn chữ phía dưới.
+  /// Mũi tên nằm trên dải mờ nên không che dòng bé đang đọc.
+  Widget _withScrollHint(BuildContext context, Widget scroll) {
+    final bg = Theme.of(context).scaffoldBackgroundColor;
+    return Stack(
+      children: [
+        NotificationListener<Notification>(
+          // Đổi khi dựng xong / đổi cỡ / cuộn: còn chữ phía dưới thì hiện mũi tên.
+          onNotification: (n) {
+            final m = n is ScrollMetricsNotification
+                ? n.metrics
+                : n is ScrollNotification
+                ? n.metrics
+                : null;
+            if (m != null) _more.value = m.extentAfter > 24;
+            return false;
+          },
+          child: Scrollbar(
+            controller: _scroll,
+            thumbVisibility: true,
+            thickness: 6,
+            radius: const Radius.circular(3),
+            child: scroll,
+          ),
+        ),
+        Positioned(
+          left: 0,
+          right: 0,
+          bottom: 0,
+          child: ValueListenableBuilder<bool>(
+            valueListenable: _more,
+            builder: (context, more, _) {
+              return IgnorePointer(
+                ignoring: !more,
+                child: AnimatedOpacity(
+                  opacity: more ? 1 : 0,
+                  duration: const Duration(milliseconds: 200),
+                  child: Container(
+                    height: 64,
+                    alignment: Alignment.bottomCenter,
+                    decoration: BoxDecoration(
+                      gradient: LinearGradient(
+                        begin: Alignment.topCenter,
+                        end: Alignment.bottomCenter,
+                        colors: [bg.withValues(alpha: 0), bg],
+                      ),
+                    ),
+                    child: Semantics(
+                      button: true,
+                      label: 'Kéo xuống đọc tiếp',
+                      child: GestureDetector(
+                        onTap: () {
+                          final p = _scroll.position;
+                          _scroll.animateTo(
+                            (p.pixels + p.viewportDimension * 0.7).clamp(
+                              0.0,
+                              p.maxScrollExtent,
+                            ),
+                            duration: const Duration(milliseconds: 350),
+                            curve: Curves.easeOut,
+                          );
+                        },
+                        child: Padding(
+                          padding: const EdgeInsets.all(6),
+                          child: Container(
+                            padding: const EdgeInsets.all(4),
+                            decoration: BoxDecoration(
+                              color: context.tt.gold,
+                              shape: BoxShape.circle,
+                              border: Border.all(
+                                color: context.tt.goldDeep,
+                                width: 2,
+                              ),
+                            ),
+                            child: Icon(
+                              Icons.keyboard_double_arrow_down_rounded,
+                              color: context.tt.goldDeep,
+                              size: 28,
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+              );
+            },
+          ),
+        ),
+      ],
     );
   }
 
@@ -554,7 +654,13 @@ class _KidReaderPageState extends State<KidReaderPage> {
           const SizedBox(width: 16),
           Expanded(
             flex: 6,
-            child: SingleChildScrollView(child: _buildTextCard(context, spans)),
+            child: _withScrollHint(
+              context,
+              SingleChildScrollView(
+                controller: _scroll,
+                child: _buildTextCard(context, spans),
+              ),
+            ),
           ),
         ],
       ),
@@ -719,7 +825,9 @@ class _KidReaderPageState extends State<KidReaderPage> {
       fit: StackFit.expand,
       children: [
         AnimatedSwitcher(
-          duration: noMotion ? Duration.zero : const Duration(milliseconds: 300),
+          duration: noMotion
+              ? Duration.zero
+              : const Duration(milliseconds: 300),
           transitionBuilder: (child, animation) =>
               FadeTransition(opacity: animation, child: child),
           child: TtWholeImage(key: ValueKey(imageUrl ?? ''), url: imageUrl),

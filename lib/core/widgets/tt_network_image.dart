@@ -120,7 +120,8 @@ class TtNetworkImage extends StatelessWidget {
   Widget _buildPlaceholder(BuildContext context) {
     return Image.asset(
       'assets/images/placeholder.png',
-      fit: fit,
+      // fill chỉ hợp với ảnh thật đúng tỉ lệ khung; ảnh mặc định mà fill thì bị kéo méo.
+      fit: fit == BoxFit.fill ? BoxFit.cover : fit,
       width: width,
       height: height,
       errorBuilder: (context, error, stackTrace) => _buildFallback(context),

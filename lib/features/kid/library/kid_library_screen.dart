@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import 'package:ai_storytelling_mobile/core/theme/kid_metrics.dart';
+
 import '../../../core/network/api_exception.dart';
 import '../../../core/theme/tt_colors.dart';
 import '../../../core/theme/tt_radius.dart';
@@ -18,6 +19,7 @@ import '../../../core/widgets/tt_toast.dart';
 import '../../../models/child_reading_dto.dart';
 import '../data/kid_reading_repository.dart';
 import 'kid_story_popup.dart';
+import '../kid_back_button.dart';
 
 // ─── Controller State ────────────────────────────────────────────────────────
 
@@ -99,11 +101,9 @@ class KidLibraryController extends Notifier<KidLibraryState> {
     }
 
     try {
-      final page = await ref.read(kidReadingRepositoryProvider).storyPage(
-        source: 'reading',
-        pageIndex: 1,
-        pageSize: _pageSize,
-      );
+      final page = await ref
+          .read(kidReadingRepositoryProvider)
+          .storyPage(source: 'reading', pageIndex: 1, pageSize: _pageSize);
       if (reqId != _readingRequestId) return;
       state = state.copyWith(reading: page.items);
     } catch (_) {
@@ -301,7 +301,6 @@ class _KidLibraryScreenState extends ConsumerState<KidLibraryScreen> {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             _buildHeader(context),
-            _buildSearchBar(context),
             Expanded(child: _buildContent(context, state)),
           ],
         ),
@@ -309,53 +308,18 @@ class _KidLibraryScreenState extends ConsumerState<KidLibraryScreen> {
     );
   }
 
+  /// Một hàng gọn (để chỗ cho truyện, nhất là màn ngang): quay lại | ô tìm | xoá | tìm.
   Widget _buildHeader(BuildContext context) {
-    final tt = context.tt;
-
     return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+      padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
       child: Row(
         children: [
-          TtIconButton(
-            size: kKidMinTap,
-            icon: Icons.arrow_back_rounded,
-            tooltip: 'Quay lại',
-            onPressed: () {
-              if (context.canPop()) {
-                context.pop();
-              } else {
-                context.go('/kid');
-              }
-            },
-          ),
-          const SizedBox(width: 12),
-          Expanded(
-            child: Text(
-              'Thư viện truyện',
-              style: TextStyle(
-                fontFamily: 'Baloo2',
-                fontSize: 26,
-                fontWeight: FontWeight.bold,
-                color: tt.text,
-              ),
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildSearchBar(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.end,
-        children: [
+          const KidBackButton(),
+          const SizedBox(width: 10),
           Expanded(
             child: TtTextField(
-              label: 'Tìm kiếm',
+              label: 'Tìm truyện',
+              hideLabel: true,
               hint: 'Em muốn đọc truyện gì?',
               controller: _searchController,
               textInputAction: TextInputAction.search,
@@ -369,7 +333,7 @@ class _KidLibraryScreenState extends ConsumerState<KidLibraryScreen> {
             builder: (context, value, _) => value.text.isEmpty
                 ? const SizedBox.shrink()
                 : Padding(
-                    padding: const EdgeInsets.only(left: 8, bottom: 2),
+                    padding: const EdgeInsets.only(left: 8),
                     child: TtIconButton(
                       size: kKidMinTap,
                       icon: Icons.close_rounded,
@@ -379,14 +343,11 @@ class _KidLibraryScreenState extends ConsumerState<KidLibraryScreen> {
                   ),
           ),
           const SizedBox(width: 8),
-          Padding(
-            padding: const EdgeInsets.only(bottom: 2),
-            child: TtIconButton(
-              size: kKidMinTap,
-              icon: Icons.search_rounded,
-              tooltip: 'Tìm kiếm',
-              onPressed: () => _triggerSearch(_searchController.text),
-            ),
+          TtIconButton(
+            size: kKidMinTap,
+            icon: Icons.search_rounded,
+            tooltip: 'Tìm kiếm',
+            onPressed: () => _triggerSearch(_searchController.text),
           ),
         ],
       ),
@@ -394,42 +355,20 @@ class _KidLibraryScreenState extends ConsumerState<KidLibraryScreen> {
   }
 
   Widget _buildContent(BuildContext context, KidLibraryState state) {
-    final tt = context.tt;
-
     if (state.isLoadingInitial) {
       return Padding(
-        padding: const EdgeInsets.all(16),
-        child: KidPanel(
-          padding: EdgeInsets.zero,
-          borderColor: tt.gold,
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              KidPanelHeader(
-                title: 'Thư viện truyện',
-                color: tt.gold,
-                icon: Icons.menu_book_rounded,
-              ),
-              Expanded(
-                child: Padding(
-                  padding: const EdgeInsets.all(16),
-                  child: GridView.builder(
-                    physics: const NeverScrollableScrollPhysics(),
-                    itemCount: 6,
-                    gridDelegate:
-                        const SliverGridDelegateWithFixedCrossAxisCount(
-                      crossAxisCount: 2,
-                      crossAxisSpacing: 12,
-                      mainAxisSpacing: 12,
-                      childAspectRatio: 0.72,
-                    ),
-                    itemBuilder: (context, index) =>
-                        TtSkeleton(radius: BorderRadius.circular(TtRadius.lg)),
-                  ),
-                ),
-              ),
-            ],
+        padding: const EdgeInsets.all(20),
+        child: GridView.builder(
+          physics: const NeverScrollableScrollPhysics(),
+          itemCount: 6,
+          gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+            crossAxisCount: 2,
+            crossAxisSpacing: 12,
+            mainAxisSpacing: 12,
+            childAspectRatio: 0.72,
           ),
+          itemBuilder: (context, index) =>
+              TtSkeleton(radius: BorderRadius.circular(TtRadius.lg)),
         ),
       );
     }
@@ -488,78 +427,74 @@ class _KidLibraryScreenState extends ConsumerState<KidLibraryScreen> {
     }
 
     // Truyện đã ở dải "Đọc dở" thì không hiện lại trong lưới thư viện.
-    final readingIds = state.isLocked ? const <int>{} : {for (final s in state.reading) s.storyId};
-    final shown = state.stories.where((s) => !readingIds.contains(s.storyId)).toList();
+    final readingIds = state.isLocked
+        ? const <int>{}
+        : {for (final s in state.reading) s.storyId};
+    final shown = state.stories
+        .where((s) => !readingIds.contains(s.storyId))
+        .toList();
 
+    // Không bọc khung ngoài: khi mọi truyện đều ở "Đọc dở" khung sẽ trống một khoảng lớn.
     return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 16),
-      child: KidPanel(
-        padding: EdgeInsets.zero,
-        borderColor: tt.gold,
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            KidPanelHeader(
-              title: 'Thư viện truyện',
-              color: tt.gold,
-              icon: Icons.menu_book_rounded,
-            ),
-            Expanded(
-              child: RefreshIndicator(
-                onRefresh: () async {
-                  await ref
-                      .read(kidLibraryControllerProvider.notifier)
-                      .loadInitial(search: _searchController.text);
-                },
-                child: CustomScrollView(
-                  controller: _scrollController,
-                  physics: const AlwaysScrollableScrollPhysics(),
-                  slivers: [
-                    if (state.isLocked)
-                      SliverToBoxAdapter(
-                          child: _buildLockedCard(context, state)),
-                    if (!state.isLocked && state.reading.isNotEmpty)
-                      SliverToBoxAdapter(
-                        child: _buildReadingStrip(context, state.reading),
-                      ),
-                    SliverPadding(
-                      padding: const EdgeInsets.all(16),
-                      sliver: SliverGrid(
-                        gridDelegate:
-                            const SliverGridDelegateWithFixedCrossAxisCount(
-                          crossAxisCount: 2,
-                          crossAxisSpacing: 12,
-                          mainAxisSpacing: 12,
-                          childAspectRatio: 0.72,
-                        ),
-                        delegate:
-                            SliverChildBuilderDelegate((context, index) {
-                          final story = shown[index];
-                          return _buildStoryCard(context, story);
-                        }, childCount: shown.length),
-                      ),
+      padding: const EdgeInsets.symmetric(horizontal: 4),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Expanded(
+            child: RefreshIndicator(
+              onRefresh: () async {
+                await ref
+                    .read(kidLibraryControllerProvider.notifier)
+                    .loadInitial(search: _searchController.text);
+              },
+              child: CustomScrollView(
+                controller: _scrollController,
+                physics: const AlwaysScrollableScrollPhysics(),
+                slivers: [
+                  if (state.isLocked)
+                    SliverToBoxAdapter(child: _buildLockedCard(context, state)),
+                  if (!state.isLocked && state.reading.isNotEmpty)
+                    SliverToBoxAdapter(
+                      child: _buildReadingStrip(context, state.reading),
                     ),
-                    if (state.isLoadingMore)
-                      const SliverToBoxAdapter(
-                        child: Padding(
-                          padding: EdgeInsets.symmetric(vertical: 16),
-                          child: Center(
-                            child: TtSkeleton(
-                              width: 120,
-                              height: 10,
-                              radius: BorderRadius.all(Radius.circular(8)),
-                            ),
+                  SliverPadding(
+                    padding: const EdgeInsets.all(16),
+                    sliver: SliverGrid(
+                      // Màn rộng (ngang, máy tính bảng) thêm cột để thẻ không to quá khổ.
+                      gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+                        crossAxisCount: (MediaQuery.sizeOf(context).width / 200)
+                            .floor()
+                            .clamp(2, 6),
+                        crossAxisSpacing: 12,
+                        mainAxisSpacing: 12,
+                        childAspectRatio: 0.72,
+                      ),
+                      delegate: SliverChildBuilderDelegate((context, index) {
+                        final story = shown[index];
+                        return _buildStoryCard(context, story);
+                      }, childCount: shown.length),
+                    ),
+                  ),
+                  if (state.isLoadingMore)
+                    const SliverToBoxAdapter(
+                      child: Padding(
+                        padding: EdgeInsets.symmetric(vertical: 16),
+                        child: Center(
+                          child: TtSkeleton(
+                            width: 120,
+                            height: 10,
+                            radius: BorderRadius.all(Radius.circular(8)),
                           ),
                         ),
-                      )
-                    else
-                      const SliverToBoxAdapter(child: SizedBox(height: 16)),
-                  ],
-                ),
+                      ),
+                    )
+                  else
+                    const SliverToBoxAdapter(child: SizedBox(height: 16)),
+                ],
               ),
             ),
-          ],
-        ),
+          ),
+        ],
       ),
     );
   }
@@ -576,15 +511,19 @@ class _KidLibraryScreenState extends ConsumerState<KidLibraryScreen> {
       onTap: () async {
         final choice = await showKidStoryPopup(context, story);
         if (choice == null || !context.mounted) return;
-        context.push(
-          choice == KidStoryChoice.fromStart
-              ? '/kid/read/${story.storyId}?from=start'
-              : '/kid/read/${story.storyId}',
-        ).then((_) {
-          if (mounted) {
-            ref.read(kidLibraryControllerProvider.notifier).refreshReading();
-          }
-        });
+        context
+            .push(
+              choice == KidStoryChoice.fromStart
+                  ? '/kid/read/${story.storyId}?from=start'
+                  : '/kid/read/${story.storyId}',
+            )
+            .then((_) {
+              if (mounted) {
+                ref
+                    .read(kidLibraryControllerProvider.notifier)
+                    .refreshReading();
+              }
+            });
       },
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,

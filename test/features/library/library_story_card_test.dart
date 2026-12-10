@@ -9,6 +9,7 @@ LibraryStoryDto _story(
   int id, {
   String title = 'Mèo con',
   bool? hasQuiz,
+  bool? hasWordHighlight,
   String? author = 'Cô Lan',
   int? views,
   int? targetAge,
@@ -25,6 +26,7 @@ LibraryStoryDto _story(
   viewCount: views,
   favoriteCount: views == null ? null : 3,
   hasQuiz: hasQuiz,
+  hasWordHighlight: hasWordHighlight,
   targetAge: targetAge,
 );
 
@@ -75,6 +77,17 @@ void main() {
     expect(find.text('Cô Lan'), findsNothing);
     expect(find.text('1.234 chữ'), findsNothing);
     expect(find.textContaining('tuổi'), findsNothing);
+  });
+
+  testWidgets('icon tô sáng chữ chỉ hiện khi hasWordHighlight == true (như web)', (tester) async {
+    await _pump(tester, [
+      _story(1, title: 'Có tô sáng', hasWordHighlight: true, hasQuiz: true),
+      _story(2, title: 'Không rõ'),
+      _story(3, title: 'Không tô sáng', hasWordHighlight: false),
+    ]);
+    expect(find.byKey(const ValueKey('lib-card-highlight')), findsOneWidget);
+    expect(find.byTooltip('Tô sáng từng chữ khi nghe đọc'), findsOneWidget);
+    expect(find.byKey(const ValueKey('lib-card-quiz')), findsOneWidget);
   });
 
   testWidgets('có targetAge thì hiện tuổi cụ thể, không có thì không hiện tuổi', (

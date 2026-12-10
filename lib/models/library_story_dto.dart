@@ -27,6 +27,8 @@ abstract class LibraryStoryDto with _$LibraryStoryDto {
     int? favoriteCount,
     // Chỉ GET /Story/community trả; thiếu trường (null) thì không hiện icon câu đố.
     bool? hasQuiz,
+    // Bản hiện hành có mốc thời gian từng chữ: bé được tô sáng chữ khi nghe (chỉ GET /Story/community trả).
+    bool? hasWordHighlight,
   }) = _LibraryStoryDto;
 
   factory LibraryStoryDto.fromJson(Map<String, dynamic> json) =>

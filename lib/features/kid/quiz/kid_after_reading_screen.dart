@@ -486,8 +486,8 @@ class _KidAfterReadingScreenState extends ConsumerState<KidAfterReadingScreen> {
                   ),
           ),
 
-          // Khoảng cách trước nút thư viện — ẩn khi màn hẹp
-          if (!isNarrow) const SizedBox(width: 6),
+          // Tách nút Trở về khỏi nút › để bé không bấm nhầm.
+          SizedBox(width: isNarrow ? 10 : 12),
 
           // Nút "Trở về": về chỗ cây tri thức để cây tự tưới
           _buildLibraryButton(tt, isNarrow),
@@ -536,8 +536,8 @@ class _KidAfterReadingScreenState extends ConsumerState<KidAfterReadingScreen> {
 
 // ── Đầu màn sau khi đọc ───────────────────────────────────────────────────────
 
-/// Bìa truyện + ếch chúc mừng + vòng % đã đọc (đọc xong = 100%, backend cũng tính % theo trang) + chip EXP đếm lên
-/// (đọc lại không được EXP thì ẩn chip).
+/// Một hàng gọn (để chỗ cho câu hỏi, nút bên dưới): bìa | Giỏi quá! + phần thưởng | vòng % đã đọc | chip EXP đếm lên
+/// (đọc xong = 100%; đọc lại không được EXP thì ẩn chip). Màn thấp (ngang) thì ghi chú chỉ một dòng.
 class _AfterHeader extends StatelessWidget {
   const _AfterHeader({
     required this.cover,
@@ -553,13 +553,65 @@ class _AfterHeader extends StatelessWidget {
   Widget build(BuildContext context) {
     final tt = context.tt;
     final reduce = MediaQuery.of(context).disableAnimations;
+    final short = MediaQuery.sizeOf(context).height < 500;
+    // Điện thoại hẹp: bỏ vòng % (đọc xong luôn 100%) để chữ "Giỏi quá!" và phần thưởng không bị cắt.
+    final narrow = MediaQuery.sizeOf(context).width < 400;
     final style = TextStyle(
       fontFamily: 'Baloo2',
       fontWeight: FontWeight.w800,
       color: tt.warnInk,
     );
+    final ring = TweenAnimationBuilder<double>(
+      tween: Tween(begin: reduce ? 1 : 0, end: 1),
+      duration: reduce ? Duration.zero : 1200.ms,
+      curve: Curves.easeOutCubic,
+      builder: (context, v, _) => Semantics(
+        label: 'Đã đọc 100% truyện',
+        child: SizedBox.square(
+          dimension: 48,
+          child: Stack(
+            alignment: Alignment.center,
+            children: [
+              SizedBox.expand(
+                child: CircularProgressIndicator(
+                  value: v,
+                  strokeWidth: 6,
+                  strokeCap: StrokeCap.round,
+                  color: tt.goldDeep,
+                  backgroundColor: tt.gold.withValues(alpha: 0.3),
+                ),
+              ),
+              ExcludeSemantics(
+                child: Text('${(v * 100).round()}%', style: style.copyWith(fontSize: 14)),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+    final chip = TweenAnimationBuilder<double>(
+      // Đổi `exp` (làm câu đố được thêm EXP) thì đếm tiếp từ số đang hiện.
+      tween: Tween(begin: reduce ? exp.toDouble() : 0, end: exp.toDouble()),
+      duration: reduce ? Duration.zero : 1000.ms,
+      curve: Curves.easeOutCubic,
+      builder: (context, v, _) => Container(
+        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+        decoration: BoxDecoration(
+          color: tt.gold,
+          borderRadius: BorderRadius.circular(999),
+          boxShadow: [BoxShadow(color: tt.goldDeep, offset: const Offset(0, 3))],
+        ),
+        child: Semantics(
+          label: 'Em nhận được $exp EXP',
+          child: ExcludeSemantics(
+            child: Text('+${v.round()} EXP', style: style.copyWith(fontSize: 16)),
+          ),
+        ),
+      ),
+    ).animate(delay: 500.ms).scale(begin: const Offset(0.8, 0.8), duration: 300.ms, curve: Curves.easeOutBack);
+
     return Container(
-      padding: const EdgeInsets.all(10),
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
       decoration: BoxDecoration(
         color: tt.gold.withValues(alpha: 0.18),
         borderRadius: BorderRadius.circular(18),
@@ -568,128 +620,47 @@ class _AfterHeader extends StatelessWidget {
       child: Row(
         children: [
           Container(
-            width: 64,
-            height: 86,
+            width: 44,
+            height: 58,
             decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(12),
+              borderRadius: BorderRadius.circular(10),
               border: Border.all(color: tt.goldDeep, width: 2),
             ),
-            child: TtNetworkImage(
-              url: cover,
-              radius: BorderRadius.circular(10),
-            ),
+            child: TtNetworkImage(url: cover, radius: BorderRadius.circular(8)),
           ),
-          const SizedBox(width: 12),
-          // Giữa: ếch chúc mừng + ghi chú phần thưởng; vòng % + EXP dồn sang phải để bớt khoảng trắng (như web).
+          const SizedBox(width: 10),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               mainAxisSize: MainAxisSize.min,
               children: [
-                // Wrap: điện thoại rất nhỏ thì chữ xuống dưới ếch thay vì tràn.
-                Wrap(
-                  spacing: 6,
-                  crossAxisAlignment: WrapCrossAlignment.center,
+                Row(
                   children: [
-                    const TtFrog(mood: TtFrogMood.happy, size: 44),
-                    Text(
-                      'Giỏi quá!',
-                      style: style.copyWith(fontSize: 20, color: tt.goldDeep),
+                    const TtFrog(mood: TtFrogMood.happy, size: 28),
+                    const SizedBox(width: 4),
+                    Flexible(
+                      child: Text(
+                        'Giỏi quá!',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: style.copyWith(fontSize: 20, color: tt.goldDeep, height: 1.1),
+                      ),
                     ),
                   ],
                 ),
                 if (notes.isNotEmpty)
                   Text(
                     notes.join(' · '),
-                    maxLines: 3,
+                    maxLines: short ? 1 : 2,
                     overflow: TextOverflow.ellipsis,
-                    style: style.copyWith(fontSize: 15),
+                    style: style.copyWith(fontSize: 14, height: 1.2),
                   ),
               ],
             ),
           ),
-          const SizedBox(width: 12),
-          // Cột phải: vòng % trên, EXP dưới (xếp dọc để vừa cả điện thoại rất nhỏ).
-          Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              TweenAnimationBuilder<double>(
-                tween: Tween(begin: reduce ? 1 : 0, end: 1),
-                duration: reduce ? Duration.zero : 1200.ms,
-                curve: Curves.easeOutCubic,
-                builder: (context, v, _) => Semantics(
-                  label: 'Đã đọc 100% truyện',
-                  child: SizedBox(
-                    width: 56,
-                    height: 56,
-                    child: Stack(
-                      alignment: Alignment.center,
-                      children: [
-                        SizedBox.expand(
-                          child: CircularProgressIndicator(
-                            value: v,
-                            strokeWidth: 7,
-                            strokeCap: StrokeCap.round,
-                            color: tt.goldDeep,
-                            backgroundColor: tt.gold.withValues(alpha: 0.3),
-                          ),
-                        ),
-                        ExcludeSemantics(
-                          child: Text(
-                            '${(v * 100).round()}%',
-                            style: style.copyWith(fontSize: 17),
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                ),
-              ),
-              if (exp > 0) ...[
-                const SizedBox(height: 6),
-                TweenAnimationBuilder<double>(
-                      // Đổi `exp` (làm câu đố được thêm EXP) thì đếm tiếp từ số đang hiện.
-                      tween: Tween(
-                        begin: reduce ? exp.toDouble() : 0,
-                        end: exp.toDouble(),
-                      ),
-                      duration: reduce ? Duration.zero : 1000.ms,
-                      curve: Curves.easeOutCubic,
-                      builder: (context, v, _) => Container(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 12,
-                          vertical: 4,
-                        ),
-                        decoration: BoxDecoration(
-                          color: tt.gold,
-                          borderRadius: BorderRadius.circular(999),
-                          boxShadow: [
-                            BoxShadow(
-                              color: tt.goldDeep,
-                              offset: const Offset(0, 3),
-                            ),
-                          ],
-                        ),
-                        child: Semantics(
-                          label: 'Em nhận được $exp EXP',
-                          child: ExcludeSemantics(
-                            child: Text(
-                              '+${v.round()} EXP',
-                              style: style.copyWith(fontSize: 18),
-                            ),
-                          ),
-                        ),
-                      ),
-                    )
-                    .animate(delay: 500.ms)
-                    .scale(
-                      begin: const Offset(0.8, 0.8),
-                      duration: 300.ms,
-                      curve: Curves.easeOutBack,
-                    ),
-              ],
-            ],
-          ),
+          const SizedBox(width: 8),
+          if (!narrow) ring,
+          if (exp > 0) ...[if (!narrow) const SizedBox(width: 8), chip],
         ],
       ),
     );
