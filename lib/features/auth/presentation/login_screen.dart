@@ -65,9 +65,18 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
           );
       // Khi thành công, router sẽ tự động chuyển hướng theo trạng thái xác thực.
     } on ApiException catch (e) {
-      if (mounted) {
-        showTtToast(context, e.message, type: TtToastType.error);
+      if (!mounted) return;
+      // shortcut: BE chưa có mã lỗi riêng cho tài khoản chưa xác thực nên nhận theo câu báo; khi BE thêm errorCode thì đổi sang so mã.
+      if (e.statusCode == 403 && e.message.contains('xác thực email')) {
+        showTtToast(
+          context,
+          'Tài khoản chưa xác thực email. Bạn nhập mã đã gửi về email nhé.',
+          type: TtToastType.info,
+        );
+        _openVerify();
+        return;
       }
+      showTtToast(context, e.message, type: TtToastType.error);
     } catch (_) {
       if (mounted) {
         showTtToast(
@@ -81,6 +90,22 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
         setState(() => _submitting = false);
       }
     }
+  }
+
+  ButtonStyle _linkStyle(BuildContext context) => TextButton.styleFrom(
+        minimumSize: const Size(48, 48),
+        foregroundColor: context.tt.link,
+        textStyle: const TextStyle(
+          fontFamily: 'Nunito',
+          fontSize: 15,
+          fontWeight: FontWeight.w700,
+        ),
+      );
+
+  /// Mở màn nhập mã xác thực, điền sẵn email nếu ô tài khoản đang là email.
+  void _openVerify() {
+    final id = _identifierController.text.trim();
+    context.push('/verify-email', extra: id.contains('@') ? id : '');
   }
 
   @override
@@ -127,22 +152,21 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
             ),
             const SizedBox(height: 16),
 
-            // Nút quên mật khẩu
-            Align(
-              alignment: Alignment.centerRight,
-              child: TextButton(
-                style: TextButton.styleFrom(
-                  minimumSize: const Size(48, 48),
-                  foregroundColor: context.tt.link,
-                  textStyle: const TextStyle(
-                    fontFamily: 'Nunito',
-                    fontSize: 15,
-                    fontWeight: FontWeight.w700,
-                  ),
+            // Xác thực email (lỡ thoát lúc nhập mã) và quên mật khẩu
+            Wrap(
+              alignment: WrapAlignment.spaceBetween,
+              children: [
+                TextButton(
+                  style: _linkStyle(context),
+                  onPressed: _openVerify,
+                  child: const Text('Xác thực email'),
                 ),
-                onPressed: () => context.push('/forgot-password'),
-                child: const Text('Quên mật khẩu?'),
-              ),
+                TextButton(
+                  style: _linkStyle(context),
+                  onPressed: () => context.push('/forgot-password'),
+                  child: const Text('Quên mật khẩu?'),
+                ),
+              ],
             ),
             const SizedBox(height: 16),
 
