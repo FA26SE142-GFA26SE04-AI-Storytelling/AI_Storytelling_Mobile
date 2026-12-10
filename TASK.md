@@ -68,7 +68,9 @@ assets/
 - [x] Router: khu phụ huynh có thanh đáy; Chế độ của bé là route toàn màn hình, không có thanh đáy.
 - [x] Thanh đáy phụ huynh: **Trang chủ · Sự kiện · Học tập · Tài khoản** (26/11: tab Tìm kiếm đổi thành Sự kiện; màn Tìm kiếm thành màn đẩy `/search` có nút quay lại, mở bằng nút 🔍 ở Trang chủ. 19/11: tab Bé đổi thành Tìm kiếm, quản lý bé chuyển vào Học tập; trước đó đã bỏ tab "(+) Tạo" và "Thư viện"). Đã xoá thư mục rỗng `studio/`, `stories/`, `library/`, `payment/`, `roadmap/`.
 - [x] Đăng nhập, đăng ký, xác thực email, quên / đặt lại mật khẩu (nhập mã OTP gửi qua email, như web).
+- [x] Lỡ thoát lúc xác thực email (10/12): màn đăng nhập có link "Xác thực email" cạnh "Quên mật khẩu?" (như web); đăng nhập tài khoản chưa xác thực (BE 403 "Vui lòng xác thực email…") tự mở `/verify-email`, điền sẵn email. BE chưa có mã lỗi riêng nên nhận theo câu báo. Test `login_error_test.dart`.
 - [x] Màn chào `/welcome` (10/12, `welcome_screen.dart`): chưa đăng nhập thì vào đây thay cho Đăng nhập. Ếch + "Taletale" + câu chào của trang chủ web, 3 nút ở nửa dưới: Đăng nhập, Tạo tài khoản, Bé vào đọc (quét QR). Nút quay lại ở màn QR của bé (khi không còn màn trước) về `/welcome`.
+- [x] Splash động (10/12, `splash_screen.dart`): ếch cười nhảy tại chỗ, bóng dưới chân co/nhạt theo nhịp (flutter_animate, lặp; tắt khi giảm chuyển động), thay cho GIF. Splash gốc của Android/iOS (trước khi Flutter chạy) vẫn là ảnh tĩnh. Playwright 390 (bản web).
 - [x] Chặn tài khoản Moderator / Admin / Creator ở mobile: báo dùng web.
 - [x] Linh vật ếch (SVG chuyển từ `Frog.tsx` của web: idle / happy / think) trong `TtFrog`.
 - [x] Tên app **Taletale** (26/11, như web): nhãn Android/iOS, tiêu đề `MaterialApp`, bản web Flutter, màn chờ. Icon launcher = mặt ếch như logo góc trang chủ web (`Frog variant="face"`, khung cắt `68 20 270 162`) trên nền `#1d2b24`: Android 5 cỡ `mipmap-*` (bo góc), iOS 15 cỡ (nền đặc, không alpha). Chưa làm icon adaptive Android 8+ và favicon bản web.
