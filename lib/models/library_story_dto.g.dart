@@ -14,6 +14,11 @@ _LibraryStoryDto _$LibraryStoryDtoFromJson(Map<String, dynamic> json) =>
       content: json['content'] as String?,
       coverImageUrl: json['coverImageUrl'] as String?,
       genre: json['genre'] as String?,
+      categories:
+          (json['categories'] as List<dynamic>?)
+              ?.map((e) => e as String)
+              .toList() ??
+          const <String>[],
       moralLesson: json['moralLesson'] as String?,
       ageBand: json['ageBand'] as String? ?? '',
       targetAge: (json['targetAge'] as num?)?.toInt(),
@@ -42,6 +47,7 @@ Map<String, dynamic> _$LibraryStoryDtoToJson(_LibraryStoryDto instance) =>
       'content': instance.content,
       'coverImageUrl': instance.coverImageUrl,
       'genre': instance.genre,
+      'categories': instance.categories,
       'moralLesson': instance.moralLesson,
       'ageBand': instance.ageBand,
       'targetAge': instance.targetAge,

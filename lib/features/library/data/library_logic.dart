@@ -16,6 +16,14 @@ extension LibraryStoryX on LibraryStoryDto {
 
   String get topic => (genre ?? '').trim().isEmpty ? 'Khác' : genre!.trim();
 
+  /// Thể loại kèm mọi chủ đề đã gắn, không trùng (như topicsOf của web).
+  List<String> get topics {
+    final named = categories.map((c) => c.trim()).where((c) => c.isNotEmpty);
+    final g = (genre ?? '').trim();
+    final all = {if (g.isNotEmpty) g, ...named}.toList();
+    return all.isEmpty ? [topic] : all;
+  }
+
   // Thư viện không tải truyện tự soạn của gia đình nên không có nguồn 'family'.
   String get sourceKey => isCreator
       ? 'creator'

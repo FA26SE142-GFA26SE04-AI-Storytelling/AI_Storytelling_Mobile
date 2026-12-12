@@ -16,7 +16,7 @@ T _$identity<T>(T value) => value;
 /// @nodoc
 mixin _$LibraryStoryDto {
 
- int get id; String get title; String? get description; String? get content; String? get coverImageUrl; String? get genre; String? get moralLesson; String get ageBand; int? get targetAge; String get source; String get status; bool get isPublished; int? get authorUserId; String? get authorName; DateTime? get createdAt; DateTime? get publishedAt; int? get viewCount; int? get favoriteCount; bool? get hasQuiz; bool? get hasWordHighlight;
+ int get id; String get title; String? get description; String? get content; String? get coverImageUrl; String? get genre; List<String> get categories; String? get moralLesson; String get ageBand; int? get targetAge; String get source; String get status; bool get isPublished; int? get authorUserId; String? get authorName; DateTime? get createdAt; DateTime? get publishedAt; int? get viewCount; int? get favoriteCount; bool? get hasQuiz; bool? get hasWordHighlight;
 /// Create a copy of LibraryStoryDto
 /// with the given fields replaced by the non-null parameter values.
 @JsonKey(includeFromJson: false, includeToJson: false)
@@ -30,20 +30,20 @@ $LibraryStoryDtoCopyWith<LibraryStoryDto> get copyWith => _$LibraryStoryDtoCopyW
 @override
 bool operator ==(Object other) {
   final _this = this as LibraryStoryDto;
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is LibraryStoryDto&&(identical(other.id, _this.id) || other.id == _this.id)&&(identical(other.title, _this.title) || other.title == _this.title)&&(identical(other.description, _this.description) || other.description == _this.description)&&(identical(other.content, _this.content) || other.content == _this.content)&&(identical(other.coverImageUrl, _this.coverImageUrl) || other.coverImageUrl == _this.coverImageUrl)&&(identical(other.genre, _this.genre) || other.genre == _this.genre)&&(identical(other.moralLesson, _this.moralLesson) || other.moralLesson == _this.moralLesson)&&(identical(other.ageBand, _this.ageBand) || other.ageBand == _this.ageBand)&&(identical(other.targetAge, _this.targetAge) || other.targetAge == _this.targetAge)&&(identical(other.source, _this.source) || other.source == _this.source)&&(identical(other.status, _this.status) || other.status == _this.status)&&(identical(other.isPublished, _this.isPublished) || other.isPublished == _this.isPublished)&&(identical(other.authorUserId, _this.authorUserId) || other.authorUserId == _this.authorUserId)&&(identical(other.authorName, _this.authorName) || other.authorName == _this.authorName)&&(identical(other.createdAt, _this.createdAt) || other.createdAt == _this.createdAt)&&(identical(other.publishedAt, _this.publishedAt) || other.publishedAt == _this.publishedAt)&&(identical(other.viewCount, _this.viewCount) || other.viewCount == _this.viewCount)&&(identical(other.favoriteCount, _this.favoriteCount) || other.favoriteCount == _this.favoriteCount)&&(identical(other.hasQuiz, _this.hasQuiz) || other.hasQuiz == _this.hasQuiz)&&(identical(other.hasWordHighlight, _this.hasWordHighlight) || other.hasWordHighlight == _this.hasWordHighlight));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is LibraryStoryDto&&(identical(other.id, _this.id) || other.id == _this.id)&&(identical(other.title, _this.title) || other.title == _this.title)&&(identical(other.description, _this.description) || other.description == _this.description)&&(identical(other.content, _this.content) || other.content == _this.content)&&(identical(other.coverImageUrl, _this.coverImageUrl) || other.coverImageUrl == _this.coverImageUrl)&&(identical(other.genre, _this.genre) || other.genre == _this.genre)&&const DeepCollectionEquality().equals(other.categories, _this.categories)&&(identical(other.moralLesson, _this.moralLesson) || other.moralLesson == _this.moralLesson)&&(identical(other.ageBand, _this.ageBand) || other.ageBand == _this.ageBand)&&(identical(other.targetAge, _this.targetAge) || other.targetAge == _this.targetAge)&&(identical(other.source, _this.source) || other.source == _this.source)&&(identical(other.status, _this.status) || other.status == _this.status)&&(identical(other.isPublished, _this.isPublished) || other.isPublished == _this.isPublished)&&(identical(other.authorUserId, _this.authorUserId) || other.authorUserId == _this.authorUserId)&&(identical(other.authorName, _this.authorName) || other.authorName == _this.authorName)&&(identical(other.createdAt, _this.createdAt) || other.createdAt == _this.createdAt)&&(identical(other.publishedAt, _this.publishedAt) || other.publishedAt == _this.publishedAt)&&(identical(other.viewCount, _this.viewCount) || other.viewCount == _this.viewCount)&&(identical(other.favoriteCount, _this.favoriteCount) || other.favoriteCount == _this.favoriteCount)&&(identical(other.hasQuiz, _this.hasQuiz) || other.hasQuiz == _this.hasQuiz)&&(identical(other.hasWordHighlight, _this.hasWordHighlight) || other.hasWordHighlight == _this.hasWordHighlight));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
 int get hashCode {
   final _this = this as LibraryStoryDto;
-  return Object.hashAll([runtimeType,_this.id,_this.title,_this.description,_this.content,_this.coverImageUrl,_this.genre,_this.moralLesson,_this.ageBand,_this.targetAge,_this.source,_this.status,_this.isPublished,_this.authorUserId,_this.authorName,_this.createdAt,_this.publishedAt,_this.viewCount,_this.favoriteCount,_this.hasQuiz,_this.hasWordHighlight]);
+  return Object.hashAll([runtimeType,_this.id,_this.title,_this.description,_this.content,_this.coverImageUrl,_this.genre,const DeepCollectionEquality().hash(_this.categories),_this.moralLesson,_this.ageBand,_this.targetAge,_this.source,_this.status,_this.isPublished,_this.authorUserId,_this.authorName,_this.createdAt,_this.publishedAt,_this.viewCount,_this.favoriteCount,_this.hasQuiz,_this.hasWordHighlight]);
 }
 
 @override
 String toString() {
   final _this = this as LibraryStoryDto;
-  return 'LibraryStoryDto(id: ${_this.id}, title: ${_this.title}, description: ${_this.description}, content: ${_this.content}, coverImageUrl: ${_this.coverImageUrl}, genre: ${_this.genre}, moralLesson: ${_this.moralLesson}, ageBand: ${_this.ageBand}, targetAge: ${_this.targetAge}, source: ${_this.source}, status: ${_this.status}, isPublished: ${_this.isPublished}, authorUserId: ${_this.authorUserId}, authorName: ${_this.authorName}, createdAt: ${_this.createdAt}, publishedAt: ${_this.publishedAt}, viewCount: ${_this.viewCount}, favoriteCount: ${_this.favoriteCount}, hasQuiz: ${_this.hasQuiz}, hasWordHighlight: ${_this.hasWordHighlight})';
+  return 'LibraryStoryDto(id: ${_this.id}, title: ${_this.title}, description: ${_this.description}, content: ${_this.content}, coverImageUrl: ${_this.coverImageUrl}, genre: ${_this.genre}, categories: ${_this.categories}, moralLesson: ${_this.moralLesson}, ageBand: ${_this.ageBand}, targetAge: ${_this.targetAge}, source: ${_this.source}, status: ${_this.status}, isPublished: ${_this.isPublished}, authorUserId: ${_this.authorUserId}, authorName: ${_this.authorName}, createdAt: ${_this.createdAt}, publishedAt: ${_this.publishedAt}, viewCount: ${_this.viewCount}, favoriteCount: ${_this.favoriteCount}, hasQuiz: ${_this.hasQuiz}, hasWordHighlight: ${_this.hasWordHighlight})';
 }
 
 
@@ -54,7 +54,7 @@ abstract mixin class $LibraryStoryDtoCopyWith<$Res>  {
   factory $LibraryStoryDtoCopyWith(LibraryStoryDto value, $Res Function(LibraryStoryDto) _then) = _$LibraryStoryDtoCopyWithImpl;
 @useResult
 $Res call({
- int id, String title, String? description, String? content, String? coverImageUrl, String? genre, String? moralLesson, String ageBand, int? targetAge, String source, String status, bool isPublished, int? authorUserId, String? authorName, DateTime? createdAt, DateTime? publishedAt, int? viewCount, int? favoriteCount, bool? hasQuiz, bool? hasWordHighlight
+ int id, String title, String? description, String? content, String? coverImageUrl, String? genre, List<String> categories, String? moralLesson, String ageBand, int? targetAge, String source, String status, bool isPublished, int? authorUserId, String? authorName, DateTime? createdAt, DateTime? publishedAt, int? viewCount, int? favoriteCount, bool? hasQuiz, bool? hasWordHighlight
 });
 
 
@@ -71,7 +71,7 @@ class _$LibraryStoryDtoCopyWithImpl<$Res>
 
 /// Create a copy of LibraryStoryDto
 /// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') @override $Res call({Object? id = null,Object? title = null,Object? description = freezed,Object? content = freezed,Object? coverImageUrl = freezed,Object? genre = freezed,Object? moralLesson = freezed,Object? ageBand = null,Object? targetAge = freezed,Object? source = null,Object? status = null,Object? isPublished = null,Object? authorUserId = freezed,Object? authorName = freezed,Object? createdAt = freezed,Object? publishedAt = freezed,Object? viewCount = freezed,Object? favoriteCount = freezed,Object? hasQuiz = freezed,Object? hasWordHighlight = freezed,}) {
+@pragma('vm:prefer-inline') @override $Res call({Object? id = null,Object? title = null,Object? description = freezed,Object? content = freezed,Object? coverImageUrl = freezed,Object? genre = freezed,Object? categories = null,Object? moralLesson = freezed,Object? ageBand = null,Object? targetAge = freezed,Object? source = null,Object? status = null,Object? isPublished = null,Object? authorUserId = freezed,Object? authorName = freezed,Object? createdAt = freezed,Object? publishedAt = freezed,Object? viewCount = freezed,Object? favoriteCount = freezed,Object? hasQuiz = freezed,Object? hasWordHighlight = freezed,}) {
   return _then(LibraryStoryDto(
 id: null == id ? _self.id : id // ignore: cast_nullable_to_non_nullable
 as int,title: null == title ? _self.title : title // ignore: cast_nullable_to_non_nullable
@@ -79,7 +79,8 @@ as String,description: freezed == description ? _self.description : description 
 as String?,content: freezed == content ? _self.content : content // ignore: cast_nullable_to_non_nullable
 as String?,coverImageUrl: freezed == coverImageUrl ? _self.coverImageUrl : coverImageUrl // ignore: cast_nullable_to_non_nullable
 as String?,genre: freezed == genre ? _self.genre : genre // ignore: cast_nullable_to_non_nullable
-as String?,moralLesson: freezed == moralLesson ? _self.moralLesson : moralLesson // ignore: cast_nullable_to_non_nullable
+as String?,categories: null == categories ? _self.categories : categories // ignore: cast_nullable_to_non_nullable
+as List<String>,moralLesson: freezed == moralLesson ? _self.moralLesson : moralLesson // ignore: cast_nullable_to_non_nullable
 as String?,ageBand: null == ageBand ? _self.ageBand : ageBand // ignore: cast_nullable_to_non_nullable
 as String,targetAge: freezed == targetAge ? _self.targetAge : targetAge // ignore: cast_nullable_to_non_nullable
 as int?,source: null == source ? _self.source : source // ignore: cast_nullable_to_non_nullable
@@ -178,10 +179,10 @@ return $default(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( int id,  String title,  String? description,  String? content,  String? coverImageUrl,  String? genre,  String? moralLesson,  String ageBand,  int? targetAge,  String source,  String status,  bool isPublished,  int? authorUserId,  String? authorName,  DateTime? createdAt,  DateTime? publishedAt,  int? viewCount,  int? favoriteCount,  bool? hasQuiz,  bool? hasWordHighlight)?  $default,{required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( int id,  String title,  String? description,  String? content,  String? coverImageUrl,  String? genre,  List<String> categories,  String? moralLesson,  String ageBand,  int? targetAge,  String source,  String status,  bool isPublished,  int? authorUserId,  String? authorName,  DateTime? createdAt,  DateTime? publishedAt,  int? viewCount,  int? favoriteCount,  bool? hasQuiz,  bool? hasWordHighlight)?  $default,{required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case _LibraryStoryDto() when $default != null:
-return $default(_that.id,_that.title,_that.description,_that.content,_that.coverImageUrl,_that.genre,_that.moralLesson,_that.ageBand,_that.targetAge,_that.source,_that.status,_that.isPublished,_that.authorUserId,_that.authorName,_that.createdAt,_that.publishedAt,_that.viewCount,_that.favoriteCount,_that.hasQuiz,_that.hasWordHighlight);case _:
+return $default(_that.id,_that.title,_that.description,_that.content,_that.coverImageUrl,_that.genre,_that.categories,_that.moralLesson,_that.ageBand,_that.targetAge,_that.source,_that.status,_that.isPublished,_that.authorUserId,_that.authorName,_that.createdAt,_that.publishedAt,_that.viewCount,_that.favoriteCount,_that.hasQuiz,_that.hasWordHighlight);case _:
   return orElse();
 
 }
@@ -199,10 +200,10 @@ return $default(_that.id,_that.title,_that.description,_that.content,_that.cover
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( int id,  String title,  String? description,  String? content,  String? coverImageUrl,  String? genre,  String? moralLesson,  String ageBand,  int? targetAge,  String source,  String status,  bool isPublished,  int? authorUserId,  String? authorName,  DateTime? createdAt,  DateTime? publishedAt,  int? viewCount,  int? favoriteCount,  bool? hasQuiz,  bool? hasWordHighlight)  $default,) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( int id,  String title,  String? description,  String? content,  String? coverImageUrl,  String? genre,  List<String> categories,  String? moralLesson,  String ageBand,  int? targetAge,  String source,  String status,  bool isPublished,  int? authorUserId,  String? authorName,  DateTime? createdAt,  DateTime? publishedAt,  int? viewCount,  int? favoriteCount,  bool? hasQuiz,  bool? hasWordHighlight)  $default,) {final _that = this;
 switch (_that) {
 case _LibraryStoryDto():
-return $default(_that.id,_that.title,_that.description,_that.content,_that.coverImageUrl,_that.genre,_that.moralLesson,_that.ageBand,_that.targetAge,_that.source,_that.status,_that.isPublished,_that.authorUserId,_that.authorName,_that.createdAt,_that.publishedAt,_that.viewCount,_that.favoriteCount,_that.hasQuiz,_that.hasWordHighlight);case _:
+return $default(_that.id,_that.title,_that.description,_that.content,_that.coverImageUrl,_that.genre,_that.categories,_that.moralLesson,_that.ageBand,_that.targetAge,_that.source,_that.status,_that.isPublished,_that.authorUserId,_that.authorName,_that.createdAt,_that.publishedAt,_that.viewCount,_that.favoriteCount,_that.hasQuiz,_that.hasWordHighlight);case _:
   throw StateError('Unexpected subclass');
 
 }
@@ -219,10 +220,10 @@ return $default(_that.id,_that.title,_that.description,_that.content,_that.cover
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( int id,  String title,  String? description,  String? content,  String? coverImageUrl,  String? genre,  String? moralLesson,  String ageBand,  int? targetAge,  String source,  String status,  bool isPublished,  int? authorUserId,  String? authorName,  DateTime? createdAt,  DateTime? publishedAt,  int? viewCount,  int? favoriteCount,  bool? hasQuiz,  bool? hasWordHighlight)?  $default,) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( int id,  String title,  String? description,  String? content,  String? coverImageUrl,  String? genre,  List<String> categories,  String? moralLesson,  String ageBand,  int? targetAge,  String source,  String status,  bool isPublished,  int? authorUserId,  String? authorName,  DateTime? createdAt,  DateTime? publishedAt,  int? viewCount,  int? favoriteCount,  bool? hasQuiz,  bool? hasWordHighlight)?  $default,) {final _that = this;
 switch (_that) {
 case _LibraryStoryDto() when $default != null:
-return $default(_that.id,_that.title,_that.description,_that.content,_that.coverImageUrl,_that.genre,_that.moralLesson,_that.ageBand,_that.targetAge,_that.source,_that.status,_that.isPublished,_that.authorUserId,_that.authorName,_that.createdAt,_that.publishedAt,_that.viewCount,_that.favoriteCount,_that.hasQuiz,_that.hasWordHighlight);case _:
+return $default(_that.id,_that.title,_that.description,_that.content,_that.coverImageUrl,_that.genre,_that.categories,_that.moralLesson,_that.ageBand,_that.targetAge,_that.source,_that.status,_that.isPublished,_that.authorUserId,_that.authorName,_that.createdAt,_that.publishedAt,_that.viewCount,_that.favoriteCount,_that.hasQuiz,_that.hasWordHighlight);case _:
   return null;
 
 }
@@ -234,7 +235,7 @@ return $default(_that.id,_that.title,_that.description,_that.content,_that.cover
 @JsonSerializable()
 
 class _LibraryStoryDto implements LibraryStoryDto {
-  const _LibraryStoryDto({required this.id, this.title = '', this.description, this.content, this.coverImageUrl, this.genre, this.moralLesson, this.ageBand = '', this.targetAge, this.source = '', this.status = '', this.isPublished = false, this.authorUserId, this.authorName, this.createdAt, this.publishedAt, this.viewCount, this.favoriteCount, this.hasQuiz, this.hasWordHighlight});
+  const _LibraryStoryDto({required this.id, this.title = '', this.description, this.content, this.coverImageUrl, this.genre,  List<String> categories = const <String>[], this.moralLesson, this.ageBand = '', this.targetAge, this.source = '', this.status = '', this.isPublished = false, this.authorUserId, this.authorName, this.createdAt, this.publishedAt, this.viewCount, this.favoriteCount, this.hasQuiz, this.hasWordHighlight}): _categories = categories;
   factory _LibraryStoryDto.fromJson(Map<String, dynamic> json) => _$LibraryStoryDtoFromJson(json);
 
 @override final  int id;
@@ -243,6 +244,13 @@ class _LibraryStoryDto implements LibraryStoryDto {
 @override final  String? content;
 @override final  String? coverImageUrl;
 @override final  String? genre;
+ final  List<String> _categories;
+@override@JsonKey() List<String> get categories {
+  if (_categories is EqualUnmodifiableListView) return _categories;
+  // ignore: implicit_dynamic_type
+  return EqualUnmodifiableListView(_categories);
+}
+
 @override final  String? moralLesson;
 @override@JsonKey() final  String ageBand;
 @override final  int? targetAge;
@@ -271,18 +279,18 @@ Map<String, dynamic> toJson() {
 
 @override
 bool operator ==(Object other) {
-    return identical(this, other) || (other.runtimeType == runtimeType&&other is _LibraryStoryDto&&(identical(other.id, id) || other.id == id)&&(identical(other.title, title) || other.title == title)&&(identical(other.description, description) || other.description == description)&&(identical(other.content, content) || other.content == content)&&(identical(other.coverImageUrl, coverImageUrl) || other.coverImageUrl == coverImageUrl)&&(identical(other.genre, genre) || other.genre == genre)&&(identical(other.moralLesson, moralLesson) || other.moralLesson == moralLesson)&&(identical(other.ageBand, ageBand) || other.ageBand == ageBand)&&(identical(other.targetAge, targetAge) || other.targetAge == targetAge)&&(identical(other.source, source) || other.source == source)&&(identical(other.status, status) || other.status == status)&&(identical(other.isPublished, isPublished) || other.isPublished == isPublished)&&(identical(other.authorUserId, authorUserId) || other.authorUserId == authorUserId)&&(identical(other.authorName, authorName) || other.authorName == authorName)&&(identical(other.createdAt, createdAt) || other.createdAt == createdAt)&&(identical(other.publishedAt, publishedAt) || other.publishedAt == publishedAt)&&(identical(other.viewCount, viewCount) || other.viewCount == viewCount)&&(identical(other.favoriteCount, favoriteCount) || other.favoriteCount == favoriteCount)&&(identical(other.hasQuiz, hasQuiz) || other.hasQuiz == hasQuiz)&&(identical(other.hasWordHighlight, hasWordHighlight) || other.hasWordHighlight == hasWordHighlight));
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is _LibraryStoryDto&&(identical(other.id, id) || other.id == id)&&(identical(other.title, title) || other.title == title)&&(identical(other.description, description) || other.description == description)&&(identical(other.content, content) || other.content == content)&&(identical(other.coverImageUrl, coverImageUrl) || other.coverImageUrl == coverImageUrl)&&(identical(other.genre, genre) || other.genre == genre)&&const DeepCollectionEquality().equals(other.categories, _categories)&&(identical(other.moralLesson, moralLesson) || other.moralLesson == moralLesson)&&(identical(other.ageBand, ageBand) || other.ageBand == ageBand)&&(identical(other.targetAge, targetAge) || other.targetAge == targetAge)&&(identical(other.source, source) || other.source == source)&&(identical(other.status, status) || other.status == status)&&(identical(other.isPublished, isPublished) || other.isPublished == isPublished)&&(identical(other.authorUserId, authorUserId) || other.authorUserId == authorUserId)&&(identical(other.authorName, authorName) || other.authorName == authorName)&&(identical(other.createdAt, createdAt) || other.createdAt == createdAt)&&(identical(other.publishedAt, publishedAt) || other.publishedAt == publishedAt)&&(identical(other.viewCount, viewCount) || other.viewCount == viewCount)&&(identical(other.favoriteCount, favoriteCount) || other.favoriteCount == favoriteCount)&&(identical(other.hasQuiz, hasQuiz) || other.hasQuiz == hasQuiz)&&(identical(other.hasWordHighlight, hasWordHighlight) || other.hasWordHighlight == hasWordHighlight));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
 int get hashCode {
-    return Object.hashAll([runtimeType,id,title,description,content,coverImageUrl,genre,moralLesson,ageBand,targetAge,source,status,isPublished,authorUserId,authorName,createdAt,publishedAt,viewCount,favoriteCount,hasQuiz,hasWordHighlight]);
+    return Object.hashAll([runtimeType,id,title,description,content,coverImageUrl,genre,const DeepCollectionEquality().hash(_categories),moralLesson,ageBand,targetAge,source,status,isPublished,authorUserId,authorName,createdAt,publishedAt,viewCount,favoriteCount,hasQuiz,hasWordHighlight]);
 }
 
 @override
 String toString() {
-    return 'LibraryStoryDto(id: $id, title: $title, description: $description, content: $content, coverImageUrl: $coverImageUrl, genre: $genre, moralLesson: $moralLesson, ageBand: $ageBand, targetAge: $targetAge, source: $source, status: $status, isPublished: $isPublished, authorUserId: $authorUserId, authorName: $authorName, createdAt: $createdAt, publishedAt: $publishedAt, viewCount: $viewCount, favoriteCount: $favoriteCount, hasQuiz: $hasQuiz, hasWordHighlight: $hasWordHighlight)';
+    return 'LibraryStoryDto(id: $id, title: $title, description: $description, content: $content, coverImageUrl: $coverImageUrl, genre: $genre, categories: $categories, moralLesson: $moralLesson, ageBand: $ageBand, targetAge: $targetAge, source: $source, status: $status, isPublished: $isPublished, authorUserId: $authorUserId, authorName: $authorName, createdAt: $createdAt, publishedAt: $publishedAt, viewCount: $viewCount, favoriteCount: $favoriteCount, hasQuiz: $hasQuiz, hasWordHighlight: $hasWordHighlight)';
 }
 
 
@@ -293,7 +301,7 @@ abstract mixin class _$LibraryStoryDtoCopyWith<$Res> implements $LibraryStoryDto
   factory _$LibraryStoryDtoCopyWith(_LibraryStoryDto value, $Res Function(_LibraryStoryDto) _then) = __$LibraryStoryDtoCopyWithImpl;
 @override @useResult
 $Res call({
- int id, String title, String? description, String? content, String? coverImageUrl, String? genre, String? moralLesson, String ageBand, int? targetAge, String source, String status, bool isPublished, int? authorUserId, String? authorName, DateTime? createdAt, DateTime? publishedAt, int? viewCount, int? favoriteCount, bool? hasQuiz, bool? hasWordHighlight
+ int id, String title, String? description, String? content, String? coverImageUrl, String? genre, List<String> categories, String? moralLesson, String ageBand, int? targetAge, String source, String status, bool isPublished, int? authorUserId, String? authorName, DateTime? createdAt, DateTime? publishedAt, int? viewCount, int? favoriteCount, bool? hasQuiz, bool? hasWordHighlight
 });
 
 
@@ -310,7 +318,7 @@ class __$LibraryStoryDtoCopyWithImpl<$Res>
 
 /// Create a copy of LibraryStoryDto
 /// with the given fields replaced by the non-null parameter values.
-@override @pragma('vm:prefer-inline') $Res call({Object? id = null,Object? title = null,Object? description = freezed,Object? content = freezed,Object? coverImageUrl = freezed,Object? genre = freezed,Object? moralLesson = freezed,Object? ageBand = null,Object? targetAge = freezed,Object? source = null,Object? status = null,Object? isPublished = null,Object? authorUserId = freezed,Object? authorName = freezed,Object? createdAt = freezed,Object? publishedAt = freezed,Object? viewCount = freezed,Object? favoriteCount = freezed,Object? hasQuiz = freezed,Object? hasWordHighlight = freezed,}) {
+@override @pragma('vm:prefer-inline') $Res call({Object? id = null,Object? title = null,Object? description = freezed,Object? content = freezed,Object? coverImageUrl = freezed,Object? genre = freezed,Object? categories = null,Object? moralLesson = freezed,Object? ageBand = null,Object? targetAge = freezed,Object? source = null,Object? status = null,Object? isPublished = null,Object? authorUserId = freezed,Object? authorName = freezed,Object? createdAt = freezed,Object? publishedAt = freezed,Object? viewCount = freezed,Object? favoriteCount = freezed,Object? hasQuiz = freezed,Object? hasWordHighlight = freezed,}) {
   return _then(_LibraryStoryDto(
 id: null == id ? _self.id : id // ignore: cast_nullable_to_non_nullable
 as int,title: null == title ? _self.title : title // ignore: cast_nullable_to_non_nullable
@@ -318,7 +326,8 @@ as String,description: freezed == description ? _self.description : description 
 as String?,content: freezed == content ? _self.content : content // ignore: cast_nullable_to_non_nullable
 as String?,coverImageUrl: freezed == coverImageUrl ? _self.coverImageUrl : coverImageUrl // ignore: cast_nullable_to_non_nullable
 as String?,genre: freezed == genre ? _self.genre : genre // ignore: cast_nullable_to_non_nullable
-as String?,moralLesson: freezed == moralLesson ? _self.moralLesson : moralLesson // ignore: cast_nullable_to_non_nullable
+as String?,categories: null == categories ? _self._categories : categories // ignore: cast_nullable_to_non_nullable
+as List<String>,moralLesson: freezed == moralLesson ? _self.moralLesson : moralLesson // ignore: cast_nullable_to_non_nullable
 as String?,ageBand: null == ageBand ? _self.ageBand : ageBand // ignore: cast_nullable_to_non_nullable
 as String,targetAge: freezed == targetAge ? _self.targetAge : targetAge // ignore: cast_nullable_to_non_nullable
 as int?,source: null == source ? _self.source : source // ignore: cast_nullable_to_non_nullable

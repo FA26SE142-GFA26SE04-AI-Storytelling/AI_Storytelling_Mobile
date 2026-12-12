@@ -132,7 +132,7 @@ class _StoryPreviewScreenState extends ConsumerState<StoryPreviewScreen> {
                     line('Nguồn', sourceLabels[s.sourceKey]!),
                     if (s.targetAge != null)
                       line('Độ tuổi', storyAgeLabel(s.targetAge)),
-                    line('Chủ đề', s.topic),
+                    line('Chủ đề', s.topics.join(', ')),
                     if ((s.moralLesson ?? '').trim().isNotEmpty)
                       line('Bài học', s.moralLesson!.trim()),
                     if (s.words > 0) line('Độ dài', '${groupThousands(s.words)} chữ'),

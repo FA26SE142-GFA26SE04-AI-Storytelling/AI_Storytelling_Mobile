@@ -13,6 +13,8 @@ abstract class LibraryStoryDto with _$LibraryStoryDto {
     String? content,
     String? coverImageUrl,
     String? genre,
+    // Tên các chủ đề đã gắn cho truyện (xếp theo tên); API cũ không có thì rỗng.
+    @Default(<String>[]) List<String> categories,
     String? moralLesson,
     @Default('') String ageBand,
     int? targetAge,
