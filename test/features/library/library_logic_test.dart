@@ -233,4 +233,15 @@ void bannerAndNewTests() {
     );
     expect(foldVietnamese('Chú Cuội ước được bay'), 'chu cuoi uoc duoc bay');
   });
+
+  test('genres tách thể loại "A, B" của Creator', () {
+    const s = LibraryStoryDto(
+      id: 1,
+      genre: 'Động vật, Phiêu lưu',
+      categories: ['Phiêu lưu', 'Gia đình'],
+    );
+    expect(s.genres, ['Động vật', 'Phiêu lưu']);
+    expect(s.topics, ['Động vật', 'Phiêu lưu', 'Gia đình']);
+    expect(const LibraryStoryDto(id: 2).genres, ['Khác']);
+  });
 }

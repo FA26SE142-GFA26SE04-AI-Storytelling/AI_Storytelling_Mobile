@@ -16,11 +16,23 @@ extension LibraryStoryX on LibraryStoryDto {
 
   String get topic => (genre ?? '').trim().isEmpty ? 'Khác' : genre!.trim();
 
+  /// Từng thể loại: Creator có thể chọn nhiều, backend lưu dạng "A, B".
+  List<String> get genres {
+    final list = (genre ?? '')
+        .split(',')
+        .map((g) => g.trim())
+        .where((g) => g.isNotEmpty)
+        .toList();
+    return list.isEmpty ? [topic] : list;
+  }
+
   /// Thể loại kèm mọi chủ đề đã gắn, không trùng (như topicsOf của web).
   List<String> get topics {
     final named = categories.map((c) => c.trim()).where((c) => c.isNotEmpty);
-    final g = (genre ?? '').trim();
-    final all = {if (g.isNotEmpty) g, ...named}.toList();
+    final all = {
+      if ((genre ?? '').trim().isNotEmpty) ...genres,
+      ...named,
+    }.toList();
     return all.isEmpty ? [topic] : all;
   }
 
@@ -83,7 +95,8 @@ String ageLabel(String band) => switch (band) {
 };
 
 /// Tuổi cụ thể của truyện (targetAge từ API); không có thì rỗng (không hiện nhóm tuổi).
-String storyAgeLabel(int? targetAge) => targetAge != null ? '$targetAge tuổi' : '';
+String storyAgeLabel(int? targetAge) =>
+    targetAge != null ? '$targetAge tuổi' : '';
 
 /// Gộp GET /Story và GET /Story/community theo id (bản community giữ số lượt),
 /// chỉ giữ truyện đã công khai ở nhóm hiển thị, mới tạo xếp trước.
@@ -101,7 +114,8 @@ List<LibraryStoryDto> mergeLibrary(
               viewCount: byId[s.id]!.viewCount ?? 0,
               favoriteCount: byId[s.id]!.favoriteCount ?? 0,
               hasQuiz: byId[s.id]!.hasQuiz ?? s.hasQuiz,
-              hasWordHighlight: byId[s.id]!.hasWordHighlight ?? s.hasWordHighlight,
+              hasWordHighlight:
+                  byId[s.id]!.hasWordHighlight ?? s.hasWordHighlight,
             ),
     for (final s in community)
       if (!ids.contains(s.id))
@@ -192,7 +206,7 @@ class LibraryShelves {
   LibraryShelves(this.sorted, {List<LibraryStoryDto> ranked = const []})
     : latest = sorted.take(10).toList(),
       inProgress = sorted.where((s) => s.statusGroup == 'media').toList(),
-      topics = sorted.map((s) => s.topic).toSet().toList(),
+      topics = sorted.expand((s) => s.genres).toSet().toList(),
       banner = bannerStories(ranked, sorted),
       authors = collectLibraryAuthors(sorted);
 
@@ -212,7 +226,7 @@ class LibraryShelves {
       sorted.where((s) => communityAuthorId(s) == id).toList();
 
   List<LibraryStoryDto> byTopic(String? topic) =>
-      sorted.where((s) => s.topic == topic).toList();
+      sorted.where((s) => s.genres.contains(topic)).toList();
 
   List<LibraryStoryDto> bySource(String source) => source == 'all'
       ? sorted
@@ -227,7 +241,9 @@ class LibraryShelves {
 
   /// Tìm theo tên, thêm lọc theo chủ đề khi [topic] khác null.
   List<LibraryStoryDto> filter(String query, String? topic) =>
-      search(query).where((s) => topic == null || s.topic == topic).toList();
+      search(query)
+          .where((s) => topic == null || s.genres.contains(topic))
+          .toList();
 }
 
 /// Một trang khi xem trước: chữ, tranh và giọng đọc (đã sẵn sàng) của cảnh đó.
