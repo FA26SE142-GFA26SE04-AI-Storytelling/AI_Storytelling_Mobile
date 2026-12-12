@@ -103,17 +103,29 @@ class _CategoryRulesSectionState extends State<CategoryRulesSection> {
     final rules = widget.rules;
     final allowed = cats.where((c) => ruleOf(rules, c.id) == 'Allowed').length;
     final blocked = cats.where((c) => ruleOf(rules, c.id) == 'Blocked').length;
+    // Có ít nhất 1 "Cho phép" thì Backend chỉ cho đọc các chủ đề đã cho phép: chủ đề chưa chọn cũng bị chặn.
+    final limited = allowed > 0;
+    final implied = limited ? cats.length - allowed - blocked : 0;
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 8),
+        Container(
+          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
+          decoration: limited
+              ? BoxDecoration(
+                  color: tt.gold.withValues(alpha: 0.2),
+                  borderRadius: BorderRadius.circular(TtRadius.md),
+                  border: Border.all(color: tt.goldDeep),
+                )
+              : null,
           child: Text(
-            allowed == 0
-                ? 'Chưa giới hạn: mọi chủ đề không bị chặn đều được phép.'
-                : 'Chỉ cho phép $allowed chủ đề đã chọn. Chủ đề bị chặn luôn được ưu tiên.',
-            style: textTheme.bodySmall?.copyWith(color: tt.muted),
+            !limited
+                ? 'Bé được đọc mọi chủ đề, trừ chủ đề bạn bấm Chặn.'
+                : 'Bé chỉ được đọc $allowed chủ đề đã Cho phép. $implied chủ đề chưa chọn (chữ mờ) cũng bị chặn. Muốn chỉ chặn vài chủ đề, hãy bỏ hết Cho phép.',
+            style: limited
+                ? textTheme.bodyMedium?.copyWith(color: tt.text, fontWeight: FontWeight.w600)
+                : textTheme.bodySmall?.copyWith(color: tt.muted),
           ),
         ),
         if (allowed > 0 || blocked > 0) ...[
@@ -160,10 +172,13 @@ class _CategoryRulesSectionState extends State<CategoryRulesSection> {
     final blocked = ids.where((id) => ruleOf(rules, id) == 'Blocked').length;
     // Cho phép cả nhóm "Cảnh báo an toàn" bằng một cú bấm dễ bật nhầm nội dung nhạy cảm: nhóm này chỉ cho phép từng chủ đề.
     final canAllowAll = g.id != 'SafetyWarning';
+    final limited = widget.categories.any((c) => ruleOf(rules, c.id) == 'Allowed');
+    final implied = limited ? ids.length - allowed - blocked : 0;
     final summary = [
       '${g.items.length} chủ đề',
       if (allowed > 0) 'cho phép $allowed',
       if (blocked > 0) 'chặn $blocked',
+      if (implied > 0) 'chưa chọn $implied (bị chặn)',
     ].join(' · ');
 
     return Container(
@@ -255,6 +270,9 @@ class _CategoryRulesSectionState extends State<CategoryRulesSection> {
     final tt = context.tt;
     final rule = ruleOf(widget.rules, category.id);
     final isBlocked = rule == 'Blocked';
+    // Chưa chọn mà đang "chỉ cho phép" thì cũng bị chặn: chữ mờ, gạch ngang.
+    final implied = rule == null &&
+        widget.categories.any((c) => ruleOf(widget.rules, c.id) == 'Allowed');
 
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
@@ -267,9 +285,10 @@ class _CategoryRulesSectionState extends State<CategoryRulesSection> {
               category.displayName,
               maxLines: 2,
               overflow: TextOverflow.ellipsis,
-              style: Theme.of(
-                context,
-              ).textTheme.bodyMedium?.copyWith(color: tt.text),
+              style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                color: implied ? tt.muted : tt.text,
+                decoration: implied ? TextDecoration.lineThrough : null,
+              ),
             ),
           ),
           const SizedBox(width: 12),

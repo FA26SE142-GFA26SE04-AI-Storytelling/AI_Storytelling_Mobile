@@ -72,7 +72,7 @@ void main() {
       ),
     );
 
-    expect(find.text('Chưa giới hạn: mọi chủ đề không bị chặn đều được phép.'), findsOneWidget);
+    expect(find.text('Bé được đọc mọi chủ đề, trừ chủ đề bạn bấm Chặn.'), findsOneWidget);
     final seg = tester.widget<SegmentedButton<String>>(
       find.byType(SegmentedButton<String>).first,
     );

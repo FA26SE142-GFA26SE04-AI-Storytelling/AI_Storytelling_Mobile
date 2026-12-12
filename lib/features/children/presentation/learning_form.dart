@@ -338,7 +338,7 @@ class _LearningFormState extends State<LearningForm> {
         // d. Chủ đề bé yêu thích
         TtCard(
           child: _TopicInputSection(
-            title: 'Chủ đề bé yêu thích',
+            title: 'Bé thích đọc về (để gợi ý truyện)',
             titleStyle: titleStyle,
             items: widget.value.favoriteTopics,
             hintText: 'Ví dụ: khủng long',
